@@ -6,6 +6,7 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 
 export const CHANGELOG = [
+  "Recruiting: a scholarship and a visit count once. The commit % matches the interest on the card.",
   "Beta hotfix — About page (no source leak), Selection/bracket record sync, shot-chart/box match, roster layout, favicon.",
   "QA: Selection/bracket truth, no phantom Test U, hide dev tools, roster minutes, fatigue labels, copy cleanup.",
   "Box scores spread the shots. One player cannot take the whole team's offense.",

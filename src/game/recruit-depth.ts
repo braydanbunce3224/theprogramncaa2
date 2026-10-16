@@ -69,8 +69,9 @@ export function signParts(r: Recruit, state: GameState, heat: number) {
   const you = state.playerTeamId;
   const offered = r.offers.includes(you);
   const visited = r.visits.includes(you);
-  const offer = offered ? 8 : -28;
-  const visit = visited ? 6 : r.stars >= 4 ? -8 : 0;
+  // Interest on the card already includes +8 for a scholarship and +10 for a visit.
+  const offer = offered ? 0 : -28;
+  const visit = visited ? 0 : r.stars >= 4 ? -8 : 0;
   const mem = memoryBump(state, you, r);
   const battle = rivalBattle(state, r, heat);
   const press = classPressure(state, r.pos);
@@ -95,8 +96,8 @@ export function leanMathLine(r: Recruit, state: GameState, heat: number): string
   const p = signParts(r, state, heat);
   const bits = [`Interest ${heat}`];
   if (p.pipe || p.bond) bits.push(`includes pipeline +${p.pipe}${p.bond ? ` and bond +${p.bond}` : ""}`);
-  bits.push(`offer ${p.offer > 0 ? `+${p.offer}` : p.offer}`);
-  if (p.visit) bits.push(`visit ${p.visit > 0 ? `+${p.visit}` : p.visit}`);
+  if (p.offer) bits.push(`no scholarship ${p.offer}`);
+  if (p.visit) bits.push(`no visit ${p.visit}`);
   if (p.rival) bits.push(`rival battle ${p.rivalName} −${p.rival}`);
   if (p.pressure) bits.push(`${r.pos} class pressure −${p.pressure}`);
   return `${bits.join(". ")}. Asking this week is a ${p.chance}% roll.`;

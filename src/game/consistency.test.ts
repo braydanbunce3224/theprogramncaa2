@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lockSchedule, newDynasty, signGate, recruitStage } from "./engine.ts";
+import { lockSchedule, newDynasty, signGate, recruitStage, interestIn } from "./engine.ts";
+import { signParts, leanMathLine } from "./recruit-depth.ts";
 import { hydrateState, setPlayerMpg } from "./develop.ts";
 import { activeFive, intentionalFoulText, isFoulTrouble } from "./plays.ts";
 import type { Player, Recruit } from "./types.ts";
@@ -23,6 +24,42 @@ test("minutes and usage are separate controls", () => {
   const after = next.players.find((x: { id: string; mpg: number; usage?: number }) => x.id === p.id)!;
   assert.equal(after.mpg, Math.min(38, p.mpg + 4));
   assert.equal(after.usage, p.usage);
+});
+
+test("a scholarship and a visit are not counted twice", () => {
+  const born = lockSchedule(newDynasty("gonzaga", 11, { careerMode: false, identity: { first: "Ada", last: "Lane", age: 36, almaMaterId: null } }));
+  const r = born.recruits[0]!;
+  const you = born.playerTeamId;
+  const offered = {
+    ...born,
+    recruits: born.recruits.map((x) =>
+      x.id === r.id ? { ...x, offers: [...x.offers, you], visits: [...x.visits, you], interest: { ...x.interest, [you]: 55 } } : x,
+    ),
+  };
+  const kid = offered.recruits.find((x) => x.id === r.id)!;
+  const heat = interestIn(kid, you, offered);
+  const parts = signParts(kid, offered, heat);
+  assert.equal(parts.offer, 0);
+  assert.equal(parts.visit, 0);
+  const n = heat - parts.rival - parts.pressure;
+  const expected = Math.max(5, Math.min(96, Math.round(((n - (70 - 28)) / 62) * 100)));
+  assert.equal(parts.chance, expected);
+  const line = leanMathLine(kid, offered, heat);
+  assert.match(line, new RegExp(`Asking this week is a ${parts.chance}% roll`));
+  assert.doesNotMatch(line, /offer \+/);
+  assert.doesNotMatch(line, /visit \+/);
+
+  const bare = {
+    ...born,
+    recruits: born.recruits.map((x) => (x.id === r.id ? { ...x, stars: 5 as const, offers: x.offers.filter((id) => id !== you), visits: [], interest: { ...x.interest, [you]: 55 } } : x)),
+  };
+  const cold = bare.recruits.find((x) => x.id === r.id)!;
+  const coldHeat = interestIn(cold, you, bare);
+  const coldParts = signParts(cold, bare, coldHeat);
+  assert.equal(coldParts.offer, -28);
+  assert.equal(coldParts.visit, -8);
+  assert.match(leanMathLine(cold, bare, coldHeat), /no scholarship -28/);
+  assert.match(leanMathLine(cold, bare, coldHeat), /no visit -8/);
 });
 
 test("asking to commit uses the shown chance, not a hidden interest floor", () => {
