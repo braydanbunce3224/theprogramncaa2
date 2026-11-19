@@ -17,6 +17,9 @@ export interface CallOption {
   id: OffPlay | DefPlay;
   side: "off" | "def";
   label: string;
+  hint: string;
+  group: string;
+  counter: boolean;
 }
 
 export function clockLabel(half, clock) {
@@ -786,78 +789,138 @@ export function queueLate(state, choice) {
 export function offeredCalls(state): CallOption[] {
 	const live = state.liveGame;
 	if (!live || live.done) return [];
-	const youOff = liveYouOffense(state);
-	const rng = mulberry32(state.seed ^ live.clock ^ live.log.length ^ live.half * 17);
-	const youScore = live.homeId === state.playerTeamId ? live.homeScore : live.awayScore;
-	const trail = (live.homeId === state.playerTeamId ? live.awayScore : live.homeScore) - youScore;
-	const late = live.half >= 2 && live.clock <= 90;
-	const r = roster(state, state.playerTeamId);
-	const big = r.find((p) => p.pos === "C" || p.pos === "PF");
-	const wing = r.find((p) => p.pos === "SG" || p.pos === "SF");
-	const offPool = [];
-	const defPool = [];
-	if (youOff) {
-		offPool.push("motion", "pnr");
-		if (big && (big.skills?.finish ?? big.ovr) >= 58) offPool.push("post", "horns");
-		if (wing && (wing.skills?.shoot ?? wing.ovr) >= 58) offPool.push("spread", "floppy", "hammer");
-		offPool.push("iso", "push");
-		if (late || (live.half >= 2 && live.clock <= 45)) offPool.unshift("delay");
-		if (trail >= 1 && live.half >= 2 && live.clock <= 240) offPool.unshift("push");
-		if (trail >= 4) offPool.push("spread", "push", "hammer");
-		if (trail <= -6 && live.clock < 40) offPool.push("delay");
-	} else {
-		defPool.push("man", "zone", "pack");
-		const inbound = pressLegal(state);
-		if (inbound && (trail > 0 || live.lastYouOff === "push")) defPool.push("press", "trap");
-		else if (inbound) defPool.push("press");
-		else if (trail > 0 || live.lastYouOff === "push") defPool.push("trap");
-		if (live.lastYouOff === "post") defPool.push("pack", "sag");
-		if (live.lastYouOff === "spread" || live.lastYouOff === "floppy") defPool.push("pack", "switch");
-		if (live.half >= 2 && live.clock <= 150 && trail >= 1 && trail <= 10) defPool.unshift("foul");
-		if (late && trail >= 1 && trail <= 3) defPool.push("foul");
-		if (trail <= -8) defPool.push("sag", "pack");
-		defPool.push("switch");
+	const side = liveYouOffense(state) ? "off" : "def";
+	const menu = playMenu(state, side);
+	const counters = new Set(counterIds(state, side, menu));
+	return menu.map((c) => ({ ...c, counter: counters.has(c.id) }));
+}
+const OFF_ORDER = ["motion", "pnr", "post", "iso", "horns", "spread", "floppy", "hammer", "push", "delay"];
+const DEF_ORDER = ["man", "zone", "pack", "switch", "sag", "press", "trap", "foul"];
+const OFF_HINT = {
+	motion: "Cuts and an extra pass. Fewer turnovers.",
+	pnr: "Ball screen. A roll or a pull-up.",
+	post: "Feed the big. Twos and free throws.",
+	iso: "Clear a side for your best player.",
+	horns: "Two bigs at the elbows. A dive.",
+	spread: "Hunt a three.",
+	floppy: "Shooters coming off a down screen.",
+	hammer: "Backdoor, or a corner three.",
+	push: "Run before they set.",
+	delay: "Hold the ball. Run clock."
+};
+const DEF_HINT = {
+	man: "Stay with your man.",
+	zone: "2-3. Protects the paint, gives the corner.",
+	pack: "Pack the paint. Run them off the line.",
+	switch: "Switch every screen.",
+	sag: "Drop back. Take away the rim.",
+	press: "Full court. Only after a dead ball.",
+	trap: "Double the ball. Force a pass.",
+	foul: "Send them to the line."
+};
+const OFF_GROUP = {
+	motion: "Half court",
+	pnr: "Half court",
+	post: "Half court",
+	iso: "Half court",
+	horns: "Half court",
+	spread: "Shooting",
+	floppy: "Shooting",
+	hammer: "Shooting",
+	push: "Tempo",
+	delay: "Tempo"
+};
+const DEF_GROUP = {
+	man: "Half court",
+	zone: "Half court",
+	pack: "Half court",
+	switch: "Half court",
+	sag: "Half court",
+	press: "Pressure",
+	trap: "Pressure",
+	foul: "Pressure"
+};
+const OFF_ANSWER = {
+	zone: ["spread", "floppy"],
+	press: ["push", "motion"],
+	pack: ["spread", "hammer"],
+	trap: ["motion", "horns"],
+	sag: ["push", "post"],
+	switch: ["iso", "pnr"],
+	foul: ["delay"],
+	man: ["pnr", "post"]
+};
+const DEF_ANSWER = {
+	post: ["pack", "sag"],
+	spread: ["pack", "switch"],
+	floppy: ["pack", "switch"],
+	hammer: ["pack", "man"],
+	push: ["press", "trap"],
+	iso: ["trap", "pack"],
+	delay: ["foul", "man"],
+	pnr: ["switch", "trap"],
+	horns: ["zone", "man"],
+	motion: ["man", "zone"]
+};
+function counterIds(state, side, menu) {
+	const live = state.liveGame;
+	if (!live) return [];
+	const have = new Set(menu.map((c) => c.id));
+	const raw = side === "off" ? OFF_ANSWER[live.lastCpuDef] ?? [] : DEF_ANSWER[live.lastCpuOff] ?? [];
+	return raw.filter((id) => have.has(id));
+}
+export function callScout(state) {
+	const live = state.liveGame;
+	if (!live || live.done) return { line: "", counters: [] };
+	const side = liveYouOffense(state) ? "off" : "def";
+	const menu = playMenu(state, side);
+	const counters = counterIds(state, side, menu);
+	if (side === "off") {
+		const d = live.lastCpuDef;
+		if (!d || !DEF_META[d]) return { line: "Every set is on the card. The small type says what it tends to do.", counters: [] };
+		const names = counters.map((id) => OFF_META[id].label);
+		if (!names.length) return { line: `They just played ${DEF_META[d].label}.`, counters: [] };
+		return { line: `They just played ${DEF_META[d].label}. ${names.join(" or ")} is the counter.`, counters };
 	}
-	const seen = new Set();
-	const pool = (youOff ? offPool : defPool).filter((id) => {
-		if (seen.has(id)) return false;
-		seen.add(id);
+	const o = live.lastCpuOff;
+	if (!o || !OFF_META[o]) return { line: "Every defense is on the card. The small type says what it takes away.", counters: [] };
+	const names = counters.map((id) => DEF_META[id].label);
+	if (!names.length) return { line: `They just ran ${OFF_META[o].label}.`, counters: [] };
+	return { line: `They just ran ${OFF_META[o].label}. ${names.join(" or ")} is the counter.`, counters };
+}
+/** Every legal call for that side. Press needs a dead ball. Foul only when it is actually legal. */
+export function playMenu(state, side): CallOption[] {
+	const live = state.liveGame;
+	if (!live || live.done) return [];
+	const youScore = live.homeId === state.playerTeamId ? live.homeScore : live.awayScore;
+	const themScore = live.homeId === state.playerTeamId ? live.awayScore : live.homeScore;
+	let ids = side === "off" ? [...OFF_ORDER] : DEF_ORDER.filter((id) => {
+		if (id === "press" && !pressLegal(state)) return false;
+		if (id === "foul" && !foulIsLegal(live, youScore, themScore)) return false;
 		return true;
 	});
-	const shuffled = [...pool].sort(() => rng() - .5);
-	const planBoost = youOff ? live.planOff ?? [] : live.planDef ?? [];
-	const preferred = [...new Set(planBoost.filter((id) => pool.includes(id)))];
-	const rest = shuffled.filter((id) => !preferred.includes(id));
-	const take = [...preferred, ...rest];
-	const n = live.half === 2 && !live.htAdj ? 6 : 4;
-	while (take.length < n) {
-		const extra = youOff ? pick(rng, [
-			"motion",
-			"pnr",
-			"iso",
-			"push"
-		]) : pick(rng, pressLegal(state) ? [
-			"man",
-			"zone",
-			"pack",
-			"press"
-		] : [
-			"man",
-			"zone",
-			"pack",
-			"switch"
-		]);
-		if (!take.includes(extra)) take.push(extra);
-		else break;
-	}
-	return take.slice(0, n).map((id) => youOff ? {
+	const plan = new Set(side === "off" ? live.planOff ?? [] : live.planDef ?? []);
+	const order = side === "off" ? OFF_ORDER : DEF_ORDER;
+	ids.sort((a, b) => {
+		const pa = plan.has(a) ? 0 : 1;
+		const pb = plan.has(b) ? 0 : 1;
+		if (pa !== pb) return pa - pb;
+		return order.indexOf(a) - order.indexOf(b);
+	});
+	return ids.map((id) => side === "off" ? {
 		id,
-		side: "off",
-		label: OFF_META[id].label
+		side,
+		label: OFF_META[id].label,
+		hint: OFF_HINT[id],
+		group: OFF_GROUP[id],
+		counter: false
 	} : {
 		id,
-		side: "def",
-		label: DEF_META[id].label
+		side,
+		label: DEF_META[id].label,
+		hint: DEF_HINT[id],
+		group: DEF_GROUP[id],
+		counter: false
 	});
 }
 export function stepLive(state, n = 1) {
@@ -1395,7 +1458,9 @@ function onePoss(state) {
 				: live.shots,
 			lateChoice: null,
 			parked12,
-			parked2Half
+			parked2Half,
+			lastCpuOff: youOff ? live.lastCpuOff : offPlay,
+			lastCpuDef: youOff ? defPlay : live.lastCpuDef
 		}
 	};
 }

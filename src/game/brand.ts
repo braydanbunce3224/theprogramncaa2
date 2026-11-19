@@ -11,6 +11,7 @@ export const KENPOM = "KenPom";
 export const AP_POLL = "AP Poll";
 export const TOP_100 = "Top 100";
 export const FIRST_FOUR = "First Four";
+export const OPENING_ROUND = "Opening Round";
 export const SELECTION_SUNDAY = "Selection Sunday";
 export const CONFERENCE_TOURNEY = "Conference tournament";
 
@@ -30,6 +31,15 @@ export const SUNDAY_BOARD = "Bracketology";
 export const BOARD_100 = TOP_100;
 export const PLAY_IN = FIRST_FOUR;
 export const SELECTION_DAY = SELECTION_SUNDAY;
+
+/** 76-team field from 2026 on. Seasons before that keep the First Four. */
+export function playInName(season?: number | null) {
+  return season != null && season < 2026 ? FIRST_FOUR : OPENING_ROUND;
+}
+
+export function playInTag(season?: number | null) {
+  return season != null && season < 2026 ? "FF" : "OR";
+}
 
 export function outletLabel(name?: string) {
   if (!name || name === "Campus Wire" || name === "The wire" || name === "the wire") return DESK;
@@ -155,8 +165,8 @@ export function siteWord(
   return slot.homeId === you ? "Home" : "Away";
 }
 
-export function ncaaRoundLabel(slotId: string): string {
-  if (slotId.startsWith("ncaa-ff-")) return FIRST_FOUR;
+export function ncaaRoundLabel(slotId: string, season?: number | null): string {
+  if (slotId.startsWith("ncaa-ff-")) return playInName(season);
   if (slotId.startsWith("ncaa-64-")) return "1st Round";
   if (slotId.startsWith("ncaa-32-")) return "2nd Round";
   if (slotId.startsWith("ncaa-16-")) return "Sweet 16";

@@ -133,10 +133,13 @@ function moveLocalFile(key: string, raw: string) {
       return false;
     }
   }
-  try {
-    storage()?.removeItem(key);
-  } catch {
-    /* copied already — still try to free the old key next time */
+  const keepLocal = key === KEY || key === "hoops-hero.save.v7" || key === slotKey("auto");
+  if (!keepLocal) {
+    try {
+      storage()?.removeItem(key);
+    } catch {
+      /* copied already — still try to free the old key next time */
+    }
   }
   return true;
 }
@@ -227,7 +230,7 @@ function writeIndex(list: SaveMeta[]) {
     const doomed: string[] = [];
     for (let i = 0; i < s.length; i++) {
       const k = s.key(i);
-      if (k && (k.startsWith("dribble-2026.slot.") || k === KEY)) doomed.push(k);
+      if (k && k.startsWith("dribble-2026.slot.") && k !== slotKey("auto")) doomed.push(k);
     }
     for (const k of doomed) {
       try {
@@ -508,6 +511,29 @@ function dropOldestManual(keepId?: string) {
   return true;
 }
 
+function mirrorLocal(key: string, state: GameState) {
+  const s = storage();
+  if (!s) return;
+  const write = (payload: string) => {
+    s.setItem(key, payload);
+    if (key === slotKey("auto")) s.setItem(KEY, payload);
+  };
+  try {
+    write(packText(state));
+  } catch {
+    try {
+      write(packText({
+        ...state,
+        news: (state.news ?? []).slice(0, 4),
+        mail: (state.mail ?? []).slice(0, 4),
+        liveGame: null,
+      }));
+    } catch {
+      /* The phone copy is optional. The main file is still in the browser database. */
+    }
+  }
+}
+
 function putIdb(key: string, payload: string, state: GameState) {
   if (!db) return false;
   const gen = ++writeGen;
@@ -547,6 +573,7 @@ function putSlot(id: string, name: string, state: GameState, auto: boolean) {
     writeIndex(next);
   };
   if (idbOn && putIdb(key, encode(state), state)) {
+    if (auto) mirrorLocal(key, state);
     commitIndex();
     return;
   }
@@ -565,7 +592,6 @@ function putSlot(id: string, name: string, state: GameState, auto: boolean) {
   }
   try {
     s.removeItem(key);
-    s.removeItem(KEY);
   } catch {
     /* ignore */
   }
@@ -615,16 +641,10 @@ function hydrateSave(parsed: GameState): GameState {
   return state;
 }
 
-export function loadSave(): GameState | null {
+function tryHydrate(raw: string | null | undefined): GameState | null {
+  if (!raw) return null;
   try {
-    const raw = readRaw("auto");
-    if (!raw) return null;
-    let parsed: unknown;
-    try {
-      parsed = parseStored(raw);
-    } catch {
-      return null;
-    }
+    const parsed = parseStored(raw);
     if (!parsed || typeof parsed !== "object") return null;
     return hydrateSave(parsed as GameState);
   } catch (e) {
@@ -633,22 +653,31 @@ export function loadSave(): GameState | null {
   }
 }
 
-export function loadSlot(id: string): GameState | null {
-  try {
-    const raw = readRaw(id);
-    if (!raw) return null;
-    let parsed: unknown;
-    try {
-      parsed = parseStored(raw);
-    } catch {
-      return null;
-    }
-    if (!parsed || typeof parsed !== "object") return null;
-    return hydrateSave(parsed as GameState);
-  } catch (e) {
-    console.error(e);
-    return null;
+function loadCandidates(id: string): GameState | null {
+  const s = storage();
+  const key = slotKey(id);
+  const raws = [
+    readRaw(id),
+    s?.getItem(key) ?? null,
+    id === "auto" ? s?.getItem(KEY) ?? null : null,
+    id === "auto" ? s?.getItem("hoops-hero.save.v7") ?? null : null,
+  ];
+  const seen = new Set<string>();
+  for (const raw of raws) {
+    if (!raw || seen.has(raw)) continue;
+    seen.add(raw);
+    const state = tryHydrate(raw);
+    if (state) return state;
   }
+  return null;
+}
+
+export function loadSave(): GameState | null {
+  return loadCandidates("auto");
+}
+
+export function loadSlot(id: string): GameState | null {
+  return loadCandidates(id);
 }
 
 export function writeSave(state: GameState): boolean {
@@ -657,18 +686,12 @@ export function writeSave(state: GameState): boolean {
     if (!s) return false;
     const persist = (st: GameState) => {
       putSlot("auto", "Autosave", st, true);
-      try {
-        s.removeItem(KEY);
-      } catch {
-        /* ignore */
-      }
     };
     try {
       persist(state);
       return true;
     } catch {
       try {
-        s.removeItem(KEY);
         persist({
           ...state,
           news: (state.news ?? []).slice(0, 6),

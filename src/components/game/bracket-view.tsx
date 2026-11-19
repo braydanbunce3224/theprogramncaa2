@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
-import { NCAA_REGIONS, PAIR_64 } from "@/game/selection";
+import { NCAA_REGIONS, PAIR_64, fieldSize } from "@/game/selection";
 import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, type BracketOutlet } from "@/game/ranks";
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
-import { ncaaRoundLabel } from "@/game/brand";
+import { ncaaRoundLabel, playInTag } from "@/game/brand";
 
 export function BracketView() {
   const { state } = useGame();
@@ -15,7 +15,8 @@ export function BracketView() {
   const you = state.playerTeamId;
   const nextNcaa = state.schedule.find((g) => g.kind === "ncaa" && !g.resultId && (g.homeId === you || g.awayId === you));
   const anyNcaa = state.schedule.find((g) => g.kind === "ncaa" && !g.resultId);
-  const round = nextNcaa ? ncaaRoundLabel(nextNcaa.id) : anyNcaa ? ncaaRoundLabel(anyNcaa.id) : "";
+  const size = fieldSize(state.season);
+  const round = nextNcaa ? ncaaRoundLabel(nextNcaa.id, state.season) : anyNcaa ? ncaaRoundLabel(anyNcaa.id, state.season) : "";
   const lede = !locked
     ? "Projection. Not a locked bracket. This is the field if the tournament started today."
     : state.phase === "ncaa"
@@ -32,7 +33,7 @@ export function BracketView() {
       <div className="chip-row">
         {([
           ["espn", "Bracketology"],
-          ["cbs", "Field of 68"],
+          ["cbs", `Field of ${size}`],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -122,7 +123,7 @@ function EspnBoard() {
         </div>
       </div>
       <details className="espn-field">
-        <summary>Field of 68</summary>
+        <summary>Field of {fieldSize(state.season)}</summary>
         <ul>
           {sixtyEight.map((b) => (
             <li key={`${b.region}-${b.teamId}`}>
@@ -166,9 +167,9 @@ function CbsBoard() {
   return (
     <div className="rank-cbs">
       <div className="cbs-top">
-        <p className="cbs-mark">FIELD OF 68</p>
+        <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
         <p className="cbs-title">NCAA Tournament Bracket</p>
-        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${state.season}` : `Projection · ${state.season} field of 68`}</p>
+        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${state.season}` : `Projection · ${state.season} field of ${fieldSize(state.season)}`}</p>
       </div>
       <div className="chip-row cbs-regions">
         <button type="button" className={region === "all" ? "on" : ""} {...bindTap(() => setRegion("all"))}>
@@ -194,7 +195,7 @@ function CbsBoard() {
                     {teams.length ? teams.map((b) => (
                       <span key={b.teamId} className="block">
                         <span className="cbs-name">{TEAM_BY_ID[b.teamId]?.name}</span>
-                        <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? " · FF" : ""}</span>
+                        <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
                       </span>
                     )) : <span className="cbs-name">—</span>}
                   </div>
@@ -245,7 +246,7 @@ function CbsGame({ seed, bids, you, state }: { seed: number; bids: NcaaBid[]; yo
         {bids.length ? bids.map((b) => (
           <span key={b.teamId} className="block">
             <span className="cbs-name">{TEAM_BY_ID[b.teamId]?.name}</span>
-            <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? " · FF" : ""}</span>
+            <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
           </span>
         )) : <span className="cbs-name">—</span>}
       </span>

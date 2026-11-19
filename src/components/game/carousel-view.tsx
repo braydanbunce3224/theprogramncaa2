@@ -36,7 +36,7 @@ export function CarouselView() {
           <>
             <p className="sel-kicker">Recap</p>
             <h1 className="sel-title">{left ? `You took ${state.snake?.to}` : `You stayed at ${here?.name ?? "your school"}`}</h1>
-            <p className="sel-copy">{moves.length ? `${moves.length} chair${moves.length === 1 ? "" : "s"} changed.` : "No other chair changed."}</p>
+            <p className="sel-copy">{moves.length ? `${moves.length} job${moves.length === 1 ? "" : "s"} changed.` : "No other job changed."}</p>
             <ul className="mt-4 flex flex-col gap-3">
               {moves.map((m) => (
                 <li key={`${m.teamId}-${m.inName}`}>
@@ -74,7 +74,7 @@ export function CarouselView() {
                     </button>
                   );
                 })}
-                {!jobs.length && <p className="sel-copy">No chairs called. You can stay.</p>}
+                {!jobs.length && <p className="sel-copy">No jobs called. You can stay.</p>}
               </div>
             )}
           </>

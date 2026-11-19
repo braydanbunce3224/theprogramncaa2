@@ -7,6 +7,7 @@ import { hydrateState } from "../src/game/develop";
 import { packedSize, slimState } from "../src/game/persist";
 import { CONFERENCES, TEAMS } from "../src/game/teams";
 import { MAX_PER_WEEK } from "../src/game/types";
+import { fieldSize } from "../src/game/selection";
 import type { GameState } from "../src/game/types";
 
 const issues: string[] = [];
@@ -128,7 +129,7 @@ console.log("— two-year soak —");
   let g = 0;
   while (s.phase !== "offseason" && g++ < 90) s = tick(s);
   if (s.phase !== "offseason") note(`y1 stuck ${s.phase} w${s.week}`);
-  if ((s.selection?.ncaa.length ?? 0) !== 68) note(`y1 field ${s.selection?.ncaa.length}`);
+  if ((s.selection?.ncaa.length ?? 0) !== fieldSize(s.season)) note(`y1 field ${s.selection?.ncaa.length}`);
   if (!s.selection?.champ) note("y1 no champ");
   const rec = s.teams.kentucky!;
   if (rec.wins + rec.losses < 18) note(`y1 games ${rec.wins}-${rec.losses}`);
@@ -139,7 +140,7 @@ console.log("— two-year soak —");
   g = 0;
   while (s.phase !== "offseason" && g++ < 90) s = tick(s);
   if (s.phase !== "offseason") note(`y2 stuck ${s.phase}`);
-  if ((s.selection?.ncaa.length ?? 0) !== 68) note(`y2 field ${s.selection?.ncaa.length}`);
+  if ((s.selection?.ncaa.length ?? 0) !== fieldSize(s.season)) note(`y2 field ${s.selection?.ncaa.length}`);
   console.log("Y2", s.teams.kentucky!.wins, "-", s.teams.kentucky!.losses, "champ", s.selection?.champ);
 }
 

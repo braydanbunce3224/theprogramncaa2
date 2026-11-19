@@ -145,7 +145,7 @@ function NetBoard({ q, onSheet }: { q: string; onSheet: (id: string) => void }) 
     );
   }
   const you = state.playerTeamId;
-  const cut = netCutoff(rows);
+  const cut = netCutoff(rows, state.season);
   const shown = rows.filter((r) => matchQ(r.id, q));
   return (
     <div className="rank-board rank-bo">

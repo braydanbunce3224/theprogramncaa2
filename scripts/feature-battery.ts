@@ -12,6 +12,7 @@ import { hydrateState } from "../src/game/develop";
 import { packedSize, slimState } from "../src/game/persist";
 import { TEAMS } from "../src/game/teams";
 import { MAX_GAMES } from "../src/game/types";
+import { fieldSize } from "../src/game/selection";
 import type { GameState } from "../src/game/types";
 
 const issues: string[] = [];
@@ -124,7 +125,7 @@ let g = 0;
 while (s.phase !== "offseason" && g++ < 90) s = tick(s);
 if (s.phase !== "offseason") note(`stuck ${s.phase}`);
 if (!s.selection?.champ) note("no champ");
-if ((s.selection?.ncaa.length ?? 0) !== 68) note(`field ${s.selection?.ncaa.length}`);
+if ((s.selection?.ncaa.length ?? 0) !== fieldSize(s.season)) note(`field ${s.selection?.ncaa.length}`);
 console.log("SEASON", s.teams.gonzaga!.wins, "-", s.teams.gonzaga!.losses, "champ", s.selection?.champ);
 const moved = realign(s, "gonzaga", "SEC");
 if (!moved.ok) note(`realign ${moved.detail}`);

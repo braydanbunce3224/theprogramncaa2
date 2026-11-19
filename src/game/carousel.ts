@@ -98,7 +98,7 @@ interface Hire {
 /**
  * Turn the coaching carousel once, when the season ends.
  * A bad year can get a coach fired. A good year is what earns a better job.
- * Assistants get some of the open chairs. A few winners leave for the NBA.
+ * Assistants get some of the open jobs. A few winners leave for the NBA.
  * The user's own job is settled by the contract, not by this.
  */
 export function spinCarousel(state: GameState, rng: Rng): GameState {
@@ -297,7 +297,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
       inName: userName,
       kind: "jumped",
       fromSchool: schoolName(you),
-      note: `${schoolName(reserved.id)} wants you. ${userRec} at ${schoolName(you)} is why the chair is open.`,
+      note: `${schoolName(reserved.id)} wants you. ${userRec} at ${schoolName(you)} is why the job is open.`,
       record: dest ? `${dest.wins}-${dest.losses}` : userRec,
       yours: true,
       decision: "offer",
@@ -318,7 +318,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
       outName: "",
       inName: "",
       kind: "fired",
-      note: "No chair changed hands. The seats that looked hot stayed put.",
+      note: "No job changed hands. The seats that looked hot stayed put.",
       record: userRec,
       quiet: true,
     });
@@ -357,11 +357,11 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     tone: "even",
     kicker: "Carousel",
     headline: "The carousel is open",
-    dek: userFire ? "Your seat is part of it." : reserved ? "A better job is going to come up." : "One chair at a time.",
+    dek: userFire ? "Your seat is part of it." : reserved ? "A better job is going to come up." : "One job at a time.",
     byline: "The wire",
     outlet: "The News",
     grafs: ["Coaching changes land one at a time. Stay for the whole session."],
-    text: "The coaching carousel is open. Jobs move one chair at a time.",
+    text: "The coaching carousel is open. Jobs move one at a time.",
   };
 
   return {
@@ -398,7 +398,7 @@ function applyBeat(state: GameState, beat: CarouselBeat): GameState {
       id: `asst-job-${state.season}`,
       from: "Your staff",
       subject: `${beat.inName} took a head job`,
-      body: `${beat.inName} is leaving to be the head coach at ${beat.school}. The ${roleLabel(role).toLowerCase()} chair is open. Hire before the portal gets loud.`,
+      body: `${beat.inName} is leaving to be the head coach at ${beat.school}. The ${roleLabel(role).toLowerCase()} job is open. Hire before the portal gets loud.`,
       week: state.week,
       read: false,
       tone: "even",
@@ -509,7 +509,7 @@ export function stayAtSchool(state: GameState): GameState {
     }
     next = {
       ...state,
-      contractReview: review ? { ...review, resolved: true, decision: "continue", letter: `${name.split(" ")[0] || "Coach"},\n\nYou stayed. The chair is still yours.\n\n${school}` } : review,
+      contractReview: review ? { ...review, resolved: true, decision: "continue", letter: `${name.split(" ")[0] || "Coach"},\n\nYou stayed. The job is still yours.\n\n${school}` } : review,
     };
   }
 

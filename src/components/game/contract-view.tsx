@@ -139,7 +139,7 @@ export function ContractView() {
       {dreams.length > 0 && (
         <div className="rounded-xl border border-border bg-elevated p-4">
           <p className="text-xs tracking-[0.18em] text-muted uppercase">Dream jobs</p>
-          <p className="mt-1 text-sm text-muted">Titles and bids open the blue-blood chairs. Tap one to walk in.</p>
+          <p className="mt-1 text-sm text-muted">Titles and bids open the blue-blood jobs. Tap one to walk in.</p>
           <ul className="mt-3 flex flex-col gap-2">
             {dreams.map((j) => (
               <li key={j.teamId}>

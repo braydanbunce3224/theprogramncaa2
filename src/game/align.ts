@@ -1,5 +1,6 @@
 import type { ConferenceId, GameState, TeamRuntime } from "./types";
 import { CONFERENCES, TEAM_BY_ID } from "./teams";
+import { eraLabelsOn } from "./era-labels";
 import { brief } from "./wire";
 
 /** Historic leagues reused as facsimile IDs: Plains = Big Eight until 1996, Mountain = WAC until 1999, Gulf = Metro 1975–95. */
@@ -179,14 +180,6 @@ const MOVES: Move[] = [
   [2024, "texas", "SEC"],
   [2024, "oklahoma", "SEC"],
   [2013, "texas-state", "SBC"],
-  [2024, "texas-state", "P12"],
-  [2024, "washington-state", "P12"],
-  [2024, "gonzaga", "P12"],
-  [2024, "boise-state", "P12"],
-  [2024, "colorado-state", "P12"],
-  [2024, "fresno-state", "P12"],
-  [2024, "san-diego-state", "P12"],
-  [2024, "utah-state", "P12"],
 ];
 
 const MOVES_BY_TEAM = new Map<string, Move[]>();
@@ -208,7 +201,8 @@ export function activeLeagueIds(teams: Record<string, { conference: ConferenceId
 
 export function conferenceInYear(teamId: string, year: number): ConferenceId {
   const modern = TEAM_BY_ID[teamId]?.conference ?? "SEC";
-  if (year >= 2025) return modern;
+  // 2026 is the rebuilt Pac-12. 2024 and 2025 stay on the move list.
+  if (year >= 2026) return modern;
   let conf = BASE_1960[teamId] ?? modern;
   const list = MOVES_BY_TEAM.get(teamId);
   if (list) {
@@ -227,14 +221,129 @@ export function eraDecadeForSeason(season: number, started: number | null): numb
   return d;
 }
 
+function historicYear(year?: number): number | null {
+  if (eraLabelsOn()) return year ?? 2020;
+  if (year != null && year < 2026) return year;
+  return null;
+}
+
+function historicLeague(conf: ConferenceId, year: number): { name: string; short: string } {
+  switch (conf) {
+    case "P12":
+      if (year < 1968) return { name: "AAWU", short: "AAWU" };
+      if (year < 1978) return { name: "Pacific-8", short: "Pac-8" };
+      if (year < 2011) return { name: "Pacific-10", short: "Pac-10" };
+      return { name: "Pac-12", short: "Pac-12" };
+    case "B12":
+      if (year < 1996) return { name: "Big Eight", short: "Big 8" };
+      return { name: "Big 12", short: "B12" };
+    case "B10":
+      return { name: "Big Ten", short: "B1G" };
+    case "SEC":
+      return { name: "SEC", short: "SEC" };
+    case "ACC":
+      return { name: "ACC", short: "ACC" };
+    case "BE":
+      if (year < 1979) return { name: "Independents", short: "Ind." };
+      return { name: "Big East", short: "Big East" };
+    case "MW":
+      if (year < 1999) return { name: "Western Athletic", short: "WAC" };
+      return { name: "Mountain West", short: "MW" };
+    case "AAC":
+      if (year < 1995) return { name: "Metro", short: "Metro" };
+      return { name: "American", short: "AAC" };
+    case "CUSA":
+      return { name: "Conference USA", short: "C-USA" };
+    case "A10":
+      if (year < 1976) return { name: "Independents", short: "Ind." };
+      if (year < 1982) return { name: "Eastern Eight", short: "E-8" };
+      return { name: "Atlantic 10", short: "A-10" };
+    case "ASUN":
+      if (year < 1978) return { name: "Independents", short: "Ind." };
+      if (year < 2001) return { name: "Trans America", short: "TAAC" };
+      if (year < 2023) return { name: "Atlantic Sun", short: "A-Sun" };
+      return { name: "ASUN", short: "ASUN" };
+    case "CAA":
+      if (year < 1985) return { name: "ECAC South", short: "ECAC" };
+      if (year < 2023) return { name: "Colonial", short: "CAA" };
+      return { name: "Coastal Athletic", short: "CAA" };
+    case "HOR":
+      if (year < 1979) return { name: "Independents", short: "Ind." };
+      if (year < 2001) return { name: "Midwestern Collegiate", short: "MCC" };
+      return { name: "Horizon", short: "Horizon" };
+    case "SUM":
+      if (year < 1982) return { name: "Independents", short: "Ind." };
+      if (year < 2007) return { name: "Mid-Continent", short: "Mid-Con" };
+      return { name: "Summit", short: "Summit" };
+    case "BW":
+      if (year < 1969) return { name: "Independents", short: "Ind." };
+      if (year < 1988) return { name: "PCAA", short: "PCAA" };
+      return { name: "Big West", short: "BWest" };
+    case "AE":
+      if (year < 1979) return { name: "Independents", short: "Ind." };
+      if (year < 1996) return { name: "North Atlantic", short: "NAC" };
+      return { name: "America East", short: "AE" };
+    case "PAT":
+      if (year < 1990) return { name: "Eastern independents", short: "East" };
+      return { name: "Patriot", short: "Pat" };
+    case "BSOU":
+      if (year < 1983) return { name: "Independents", short: "Ind." };
+      return { name: "Big South", short: "Big South" };
+    case "SBC":
+      if (year < 1976) return { name: "Independents", short: "Ind." };
+      return { name: "Sun Belt", short: "Sun Belt" };
+    case "UAC":
+      if (year < 2023) return { name: "Western Athletic", short: "WAC" };
+      return { name: "United Athletic", short: "UAC" };
+    case "WCC":
+      if (year < 1989) return { name: "WCAC", short: "WCAC" };
+      return { name: "West Coast", short: "WCC" };
+    case "MVC":
+      return { name: "Missouri Valley", short: "MVC" };
+    case "MAC":
+      return { name: "MAC", short: "MAC" };
+    case "OVC":
+      return { name: "Ohio Valley", short: "OVC" };
+    case "IVY":
+      return { name: "Ivy League", short: "Ivy" };
+    case "MEAC":
+      if (year < 1970) return { name: "Independents", short: "Ind." };
+      return { name: "MEAC", short: "MEAC" };
+    case "SWAC":
+      return { name: "SWAC", short: "SWAC" };
+    case "SLAND":
+      if (year < 1963) return { name: "Independents", short: "Ind." };
+      return { name: "Southland", short: "Southland" };
+    case "SOC":
+      return { name: "Southern Conference", short: "SoCon" };
+    case "BSKY":
+      if (year < 1963) return { name: "Independents", short: "Ind." };
+      return { name: "Big Sky", short: "Big Sky" };
+    case "MAAC":
+      if (year < 1980) return { name: "Independents", short: "Ind." };
+      return { name: "MAAC", short: "MAAC" };
+    case "NEC":
+      if (year < 1981) return { name: "Independents", short: "Ind." };
+      return { name: "NEC", short: "NEC" };
+    case "SWC":
+      return { name: "Southwest", short: "SWC" };
+    case "IND":
+      return { name: "Independents", short: "Ind." };
+    default:
+      return { name: conf, short: conf };
+  }
+}
+
 export function leagueName(conf: ConferenceId, year?: number): string {
-  if (conf === "B12" && year != null && year < 1996) return "Plains Eight";
-  if (conf === "P12" && year != null && year < 1978) return "Pacific Eight";
-  if (conf === "P12" && year != null && year < 2011) return "Pacific Ten";
-  if (conf === "MW" && year != null && year < 1999) return "Western Athletic";
-  if (conf === "AAC" && year != null && year >= 1975 && year < 1995) return "Metro";
-  if (conf === "AAC" && year != null && year >= 2013) return CONFERENCES.find((c) => c.id === "AAC")?.name ?? "Gulf Circuit";
+  const y = historicYear(year);
+  if (y != null) return historicLeague(conf, y).name;
   return CONFERENCES.find((c) => c.id === conf)?.name ?? conf;
+}
+
+export function leagueShort(conf: ConferenceId, year?: number): string {
+  const y = historicYear(year);
+  if (y != null) return historicLeague(conf, y).short;
+  return CONFERENCES.find((c) => c.id === conf)?.short ?? conf;
 }
 
 export function alignTeamsForYear(

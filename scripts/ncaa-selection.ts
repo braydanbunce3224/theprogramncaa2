@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { lockSchedule, newDynasty, simWeek } from "../src/game/engine";
 import { activeLeagueIds } from "../src/game/align";
+import { fieldSize } from "../src/game/selection";
 import type { GameState } from "../src/game/types";
 
 function tick(state: GameState): GameState {
@@ -19,21 +20,30 @@ if (s.phase !== "selection" && s.phase !== "ncaa") {
 if (s.phase === "selection") s = tick(s);
 
 const ncaa = s.selection?.ncaa ?? [];
-assert.equal(ncaa.length, 68, `field is ${ncaa.length}`);
+const want = fieldSize(s.season);
+assert.equal(ncaa.length, want, `field is ${ncaa.length}`);
 const autos = ncaa.filter((b) => b.path === "auto");
 const al = ncaa.filter((b) => b.path === "at-large");
 const liveConfs = activeLeagueIds(s.teams);
 assert.equal(autos.length, liveConfs.length, `autos ${autos.length} leagues ${liveConfs.length}`);
-assert.equal(al.length, 68 - liveConfs.length, `at-large ${al.length}`);
-assert.equal(new Set(ncaa.map((b) => b.teamId)).size, 68, "duplicate bids");
+assert.equal(al.length, want - liveConfs.length, `at-large ${al.length}`);
+assert.equal(new Set(ncaa.map((b) => b.teamId)).size, want, "duplicate bids");
 assert.equal(new Set(autos.map((b) => b.teamId)).size, autos.length, "duplicate autos");
 assert.ok(ncaa.every((b) => b.seed >= 1 && b.seed <= 16), "seed range");
 const ff = ncaa.filter((b) => b.playIn);
-assert.equal(ff.length, 8, `First Four is ${ff.length}`);
-assert.equal(ff.filter((b) => b.path === "auto").length, 4, "FF autos");
-assert.equal(ff.filter((b) => b.path === "at-large").length, 4, "FF at-large");
-assert.ok(ff.filter((b) => b.seed === 16).length === 4, "16-seed FF");
-assert.ok(ff.filter((b) => b.seed === 11).length === 4, "11-seed FF");
+if (want >= 76) {
+  assert.equal(ff.length, 24, `Opening Round is ${ff.length}`);
+  assert.equal(ff.filter((b) => b.seed === 16 && b.path === "auto").length, 8, "16-seed autos");
+  assert.equal(ff.filter((b) => b.seed === 15 && b.path === "auto").length, 4, "15-seed autos");
+  assert.equal(ff.filter((b) => b.seed === 12 && b.path === "at-large").length, 8, "12-seed at-large");
+  assert.equal(ff.filter((b) => b.seed === 11 && b.path === "at-large").length, 4, "11-seed at-large");
+} else {
+  assert.equal(ff.length, 8, `First Four is ${ff.length}`);
+  assert.equal(ff.filter((b) => b.path === "auto").length, 4, "FF autos");
+  assert.equal(ff.filter((b) => b.path === "at-large").length, 4, "FF at-large");
+  assert.ok(ff.filter((b) => b.seed === 16).length === 4, "16-seed FF");
+  assert.ok(ff.filter((b) => b.seed === 11).length === 4, "11-seed FF");
+}
 for (const r of ["East", "West", "South", "Midwest"] as const) {
   const rows = ncaa.filter((b) => b.region === r);
   assert.ok(rows.length >= 16, r);
@@ -50,7 +60,7 @@ while (!s.selection?.champ && s.phase !== "offseason" && guard++ < 40) {
   s = tick(s);
 }
 assert.ok(s.selection?.champ, "no NCAA champion");
-assert.ok(ncaa.some((b) => b.teamId === s.selection?.champ), "champ was not in the 68");
+assert.ok(ncaa.some((b) => b.teamId === s.selection?.champ), "champ was not in the field");
 assert.ok(s.schedule.some((g) => g.id.startsWith("ncaa-ff-") && g.resultId), "First Four not played");
 assert.ok(s.schedule.some((g) => g.id.startsWith("ncaa-64-") && g.resultId), "Round of 64 missing");
 assert.ok(s.schedule.some((g) => g.id.startsWith("ncaa-title-") && g.resultId), "title game missing");

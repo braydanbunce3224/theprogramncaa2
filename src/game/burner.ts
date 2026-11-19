@@ -1912,7 +1912,7 @@ function buildCarousel(state: GameState, land: CarouselLand, rng: Rng, talkers: 
     const scoop = th.add("trilly", `${s.coach} left ${s.from} for ${s.to}. I'm not dressing that up.`, { big: true, ago: 12 });
     th.add("hopper", `${s.from} was a launch pad. That's the whole story.`, { replyTo: scoop, ago: 10 });
     th.add("reborne", `Snake. Smiled for the camera in October and already had the next job in his head.`, { replyTo: scoop, ago: 8 });
-    th.add("blur", `${s.coach} used ${s.from} to get a bigger chair. Don't call it a fit.`, { replyTo: scoop, ago: 6 });
+    th.add("blur", `${s.coach} used ${s.from} to get a bigger job. Don't call it a fit.`, { replyTo: scoop, ago: 6 });
     th.add("angelyne", `The kids stay. He doesn't. ${s.to} can have him.`, { replyTo: scoop, ago: 5 });
     th.add("sass", `I knew ${s.from} was a stepping stone the day he took it. Congratulations, I guess.`, { replyTo: scoop, ago: 4 });
   }

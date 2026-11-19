@@ -112,6 +112,9 @@ export interface LiveGame {
   done: boolean;
   lastYouOff?: OffPlay;
   lastYouDef?: DefPlay;
+  /** What the other team just ran. Used only to suggest a counter. */
+  lastCpuOff?: OffPlay;
+  lastCpuDef?: DefPlay;
   planned?: boolean;
   planOff?: OffPlay[];
   planDef?: DefPlay[];
@@ -591,6 +594,9 @@ export interface Mail {
   week: number;
   read: boolean;
   tone: "good" | "bad" | "even";
+  /** What you wrote back, if you answered. */
+  reply?: string;
+  replyId?: string;
 }
 
 export interface NewsArticle {
@@ -1088,7 +1094,7 @@ export interface GameState {
   legends?: ProgramLegend[];
   /** Coaching changes written as the carousel session plays. */
   coachMoves?: CoachMove[];
-  /** Offseason coaching carousel. One chair at a time. */
+  /** Offseason coaching carousel. One job at a time. */
   carousel?: CarouselSession | null;
   /** Set when the user leaves a school that still had them. */
   snake?: SnakeTalk | null;

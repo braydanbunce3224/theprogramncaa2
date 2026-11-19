@@ -617,7 +617,7 @@ function CardStrip() {
       <p className="desk-kicker">Expectations</p>
       <p className="desk-head">{exp.wins} projected{need != null ? ` · ${need} required` : ""}</p>
       <p className="desk-note">
-        {need == null
+        {need == null || gap == null
           ? exp.note
           : gap > 0
             ? `Roster projection: ${exp.wins} wins. Contract requirement: ${need}. That's ${gap} above this roster.`

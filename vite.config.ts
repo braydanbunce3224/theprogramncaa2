@@ -170,7 +170,17 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            preset: "node-server",
+            // grok.me (unpublished and published) is built on Vercel, which
+            // only serves the vercel preset. A node-server build has no
+            // functions there, so the site answers "Not Found".
+            // GoDaddy does not set VERCEL, so it still gets the Node server
+            // that start.mjs launches. NITRO_PRESET overrides either.
+            preset:
+              process.env.NITRO_PRESET === "node-server" || process.env.NITRO_PRESET === "vercel"
+                ? process.env.NITRO_PRESET
+                : process.env.VERCEL === "1"
+                  ? "vercel"
+                  : "node-server",
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.

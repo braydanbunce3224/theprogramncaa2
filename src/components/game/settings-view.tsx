@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAMS, teamOf } from "@/game/teams";
 import { DIFFICULTY_OPTS, settingsOf } from "@/game/engine";
-import { SAVE_VERSION } from "@/game/types";
 import { bugReport, challengeCode, CHANGELOG, downloadText, hostRoom, readRoom, writeChallengeSeed, writeRoom } from "@/game/sheet";
 import { bindTap } from "@/lib/tap";
 import type { Difficulty, GameState, LeagueSettings } from "@/game/types";
@@ -110,10 +109,14 @@ export function SettingsView() {
         <p className="text-xs tracking-[0.18em] text-muted uppercase">About</p>
         <h2 className="font-display mt-1 text-2xl">Dribble</h2>
         <p className="mt-1 text-sm text-muted">
-          A college basketball dynasty. You take a job, set the minutes, recruit, and coach the games. Championship build {SAVE_VERSION}. It resumes the last save on this device, including offline.
+          A college basketball dynasty. You take a job, set the minutes, recruit, and coach the games. Your save stays on this phone or browser when the game is updated, including offline. It is not an account. Export a file below if you ever switch websites.
         </p>
-        <p className="mt-3 text-xs tracking-[0.18em] text-muted uppercase">What's New · build {SAVE_VERSION}</p>
-        <p className="mt-1 text-sm">{CHANGELOG.split("\n")[0]}</p>
+        <p className="mt-3 text-xs tracking-[0.18em] text-muted uppercase">What's new</p>
+        <ul className="mt-2 flex flex-col gap-2">
+          {CHANGELOG.split("\n").slice(0, 6).map((line) => (
+            <li key={line} className="text-sm">{line}</li>
+          ))}
+        </ul>
         <div className="mt-3 flex flex-col gap-3">
           <a href="/privacy.html" className="flex min-h-11 items-center rounded-lg bg-bg px-3 text-sm font-semibold text-accent">
             Privacy
@@ -141,11 +144,8 @@ function DevAudit() {
   if (!dev) return null;
   return (
     <div className="sandbox-warn rounded-xl border border-loss/50 bg-elevated p-4" data-sim-test="1">
-      <p className="text-xs tracking-[0.18em] text-loss uppercase">Dev / sandbox</p>
-      <p className="mt-1 text-sm">Sim test and the endgame jumps do not change Career wins, Archives, or awards. They are not part of the season.</p>
-      {typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1" && (
-        <p className="mt-1 text-xs text-muted">Live buttons: liveControls.ts. Possessions: plays.ts onePoss. Quick-sim: sim.ts simContest.</p>
-      )}
+      <p className="text-xs tracking-[0.18em] text-loss uppercase">Sim check</p>
+      <p className="mt-1 text-sm">These buttons do not change Career wins, Archives, or awards. They are not part of the season.</p>
       <button
         type="button"
         className="mt-2 min-h-11 rounded-lg bg-bg px-3 text-sm font-semibold"

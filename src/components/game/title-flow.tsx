@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/game/store";
 import { CAREER_MAX_PRESTIGE, careerEligible, CONFERENCES, TEAM_BY_ID, TEAMS, inkOn } from "@/game/teams";
-import { conferenceInYear, leagueName } from "@/game/align";
+import { conferenceInYear, leagueName, leagueShort } from "@/game/align";
 import { hasAnySave } from "@/game/persist";
 import { PressButton } from "@/components/ui/press-button";
 import { packTitle } from "@/game/names";
@@ -53,7 +53,7 @@ const ERAS: { decade: number; kicker: string; blurb: string; tags: string[] }[] 
   {
     decade: 2020,
     kicker: "NIL and realignment",
-    blurb: "Players can get paid. By 2024 the conferences have moved and the portal is a second signing period.",
+    blurb: "Players can get paid. The big conferences move in 2024. The rebuilt Pac-12 starts in 2026.",
     tags: ["3-point line", "NIL", "Portal + realignment"],
   },
 ];
@@ -270,7 +270,7 @@ function CreateCoach() {
           </p>
           <NamesEntry from="create" />
           {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
-          {needName && <p className="mt-3 text-sm text-loss">Give me a first and last. They'll put it on the chair.</p>}
+          {needName && <p className="mt-3 text-sm text-loss">Give me a first and last. That's the name on the job.</p>}
           <label className="mt-6 block text-[11px] tracking-[0.16em] text-subtle uppercase">First name</label>
           <input
             className="mt-2 h-12 w-full rounded-lg border border-border bg-elevated px-3 text-fg"
@@ -458,7 +458,7 @@ function TeamSelect() {
           <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
             <Chip on={conf === "ALL"} onClick={() => setConf("ALL")} label="All" />
             {CONFERENCES.filter((c) => pool.some((t) => conferenceInYear(t.id, year) === c.id)).map((c) => (
-              <Chip key={c.id} on={conf === c.id} onClick={() => setConf(c.id)} label={c.short} />
+              <Chip key={c.id} on={conf === c.id} onClick={() => setConf(c.id)} label={year < 2026 ? leagueShort(c.id, year) : c.short} />
             ))}
           </div>
           <ul className="mt-2 space-y-2">
@@ -508,6 +508,9 @@ function Chip({ on, onClick, label }: { on: boolean; onClick: () => void; label:
 
 function AddSchool() {
   const createSchool = useGame((s) => s.createSchool);
+  const eraDecade = useGame((s) => s.eraDecade);
+  const selectMode = useGame((s) => s.selectMode);
+  const year = selectMode === "eras" && eraDecade != null ? eraDecade : 2026;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [mascot, setMascot] = useState("");
@@ -536,7 +539,7 @@ function AddSchool() {
         <input className="h-12 w-16 rounded-lg border border-border bg-bg" type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="School color" />
         <select className="h-12 flex-1 rounded-lg border border-border bg-bg px-2" value={conf} onChange={(e) => setConf(e.target.value as ConferenceId)}>
           {CONFERENCES.filter((c) => c.id !== "IND").map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>{year < 2026 ? leagueName(c.id, year) : c.name}</option>
           ))}
         </select>
       </div>

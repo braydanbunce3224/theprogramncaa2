@@ -9,6 +9,7 @@ import { apPoll, kenpom, netRanks } from "../src/game/ranks";
 import { TEAM_BY_ID, TEAMS, careerEligible } from "../src/game/teams";
 import { parseNameText, applyNamePack, resetNames } from "../src/game/names";
 import type { GameState } from "../src/game/types";
+import { fieldSize } from "../src/game/selection";
 
 const issues: string[] = [];
 function note(msg: string) {
@@ -137,7 +138,7 @@ if ((s.coachSkills.recruiting ?? 0) <= 50) note("coach point did not land");
 s = runTo(s, (x) => x.phase === "selection" || x.phase === "ncaa" || x.phase === "offseason");
 if (s.phase === "selection") {
   if (!s.selection?.ncaa.length) note("selection with empty field");
-  if (s.selection?.ncaa.length !== 68) note(`field ${s.selection?.ncaa.length}`);
+  if (s.selection?.ncaa.length !== fieldSize(s.season)) note(`field ${s.selection?.ncaa.length}`);
   if (s.selection?.revealed) note("selection already revealed before show");
   s = tick(s);
 }
@@ -187,7 +188,7 @@ for (let year = 2; year <= 5; year++) {
   if (s.phase !== "offseason") note(`y${year} stuck ${s.phase}`);
   if (!s.selection?.champ) note(`y${year} no champ`);
   const ncaa = s.selection?.ncaa ?? [];
-  if (ncaa.length && ncaa.length !== 68) note(`y${year} field ${ncaa.length}`);
+  if (ncaa.length && ncaa.length !== fieldSize(s.season)) note(`y${year} field ${ncaa.length}`);
   if (s.history.log.length !== year) note(`y${year} log ${s.history.log.length}`);
   const last = s.history.log[s.history.log.length - 1];
   if (last && last.wins + last.losses < 20) note(`y${year} too few games ${last.wins}-${last.losses}`);

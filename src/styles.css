@@ -2704,7 +2704,7 @@ html.title-booting .title-btn.is-queued,
 }
 .live-dock {
   flex: 0 1 auto;
-  max-height: 42dvh;
+  max-height: 48dvh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: color-mix(in srgb, var(--color-bg) 92%, #000);

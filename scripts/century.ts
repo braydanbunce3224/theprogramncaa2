@@ -11,6 +11,7 @@ import { hofScore, playthroughId } from "../src/game/hof";
 import { hydrateState } from "../src/game/develop";
 import { packedSize } from "../src/game/persist";
 import { MAX_GAMES } from "../src/game/types";
+import { fieldSize } from "../src/game/selection";
 import type { GameState } from "../src/game/types";
 
 const issues: string[] = [];
@@ -51,7 +52,7 @@ function runYear(s: GameState, tag: string): GameState {
   while (s.phase !== "offseason" && g++ < 90) s = tick(s);
   if (s.phase !== "offseason") note(`${tag}: stuck ${s.phase} w${s.week}`);
   const ncaa = s.selection?.ncaa ?? [];
-  if (ncaa.length && ncaa.length !== 68) note(`${tag}: field ${ncaa.length}`);
+  if (ncaa.length && ncaa.length !== fieldSize(s.season)) note(`${tag}: field ${ncaa.length}`);
   if (!s.selection?.champ) note(`${tag}: no champ`);
   const youRec = s.teams[s.playerTeamId];
   if (youRec && youRec.wins + youRec.losses < 18) note(`${tag}: only ${youRec.wins}-${youRec.losses} games`);

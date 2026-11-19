@@ -412,7 +412,7 @@ try {
         }
       }
       if (label === "Bracket") {
-        for (const tab of ["Bracketology", "Field of 68"]) {
+        for (const tab of ["Bracketology", "Field of 76", "Field of 68"]) {
           if (await page.getByRole("button", { name: tab }).count()) {
             await page.getByRole("button", { name: tab }).click();
             await page.waitForTimeout(150);

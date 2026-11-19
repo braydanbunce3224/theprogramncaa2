@@ -224,7 +224,7 @@ export function RecapView() {
       {banner && <TitleBurst national={Boolean(national)} />}
       <p className="recap-kicker">
         {slot?.kind === "ncaa"
-          ? [NCAA_SHORT, state.selection?.ncaa.find((b) => b.teamId === result.homeId)?.region, ncaaRoundLabel(slot.id), siteWord(slot, you ?? "")].filter(Boolean).join(" · ")
+          ? [NCAA_SHORT, state.selection?.ncaa.find((b) => b.teamId === result.homeId)?.region, ncaaRoundLabel(slot.id, state.season), siteWord(slot, you ?? "")].filter(Boolean).join(" · ")
           : `${recap.played ? "Played" : "Simulated"} · Week ${result.week} · ${siteWord(slot, you ?? "")} · ${result.minutes ?? 40} min`}
       </p>
       <h1 className="recap-hed">{recap.headline}</h1>

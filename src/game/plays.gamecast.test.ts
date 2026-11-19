@@ -167,6 +167,8 @@ test("full-court press is off the board after a miss", () => {
   const afterMiss = { ...s, liveGame: missed };
   assert.equal(pressLegal(afterMiss), false);
   assert.ok(!offeredCalls(afterMiss).some((c) => c.id === "press"), "press offered after a miss");
+  assert.ok(offeredCalls(afterMiss).some((c) => c.id === "zone"));
+  assert.ok(offeredCalls(afterMiss).every((c) => c.hint));
 
   const made = {
     ...live,
@@ -186,4 +188,16 @@ test("full-court press is off the board after a miss", () => {
   };
   const afterMake = { ...s, liveGame: made };
   assert.equal(pressLegal(afterMake), true);
+});
+
+test("your offense lists the whole playbook", () => {
+  let s = lockGamePlan(startLiveGame(stub())!);
+  const live = s.liveGame!;
+  const youPoss = live.homeId === s.playerTeamId ? "home" as const : "away" as const;
+  s = { ...s, liveGame: { ...live, poss: youPoss } };
+  const calls = offeredCalls(s);
+  for (const id of ["motion", "pnr", "post", "iso", "horns", "spread", "floppy", "hammer", "push", "delay"]) {
+    assert.ok(calls.some((c) => c.id === id), id);
+  }
+  assert.ok(calls.every((c) => c.side === "off" && c.hint));
 });

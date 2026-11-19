@@ -1,24 +1,25 @@
 import type { GameState, Player, RecruitWants } from "./types";
-import { SAVE_VERSION } from "./types";
 import { TEAM_BY_ID, teamOf } from "./teams";
 import { settingsOf } from "./league";
 import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 
 export const CHANGELOG = [
-  "Recruiting: a scholarship and a visit count once. The commit % matches the interest on the card.",
-  "Beta hotfix — About page (no source leak), Selection/bracket record sync, shot-chart/box match, roster layout, favicon.",
-  "QA: Selection/bracket truth, no phantom Test U, hide dev tools, roster minutes, fatigue labels, copy cleanup.",
+  "The NCAA field is 76 teams from 2026 on, with an opening round before the bracket of 64. Older seasons still use 68. You can answer a letter in the inbox. In a live game, every play is on the card, with a note and a counter.",
+  "Eras use the conference and school names from that year. Southwest Texas State becomes Texas State in 2003. Gonzaga is not in the Pac-12 until 2026.",
+  "A scholarship and a visit count once. The commit percentage matches the interest on the card.",
+  "Your save stays on this phone or browser when the game is updated. It is not an account, so a different website will not have it. Export a file in Settings if you ever move.",
+  "The bracket and the selection show use the same results. The shot chart matches the box score.",
   "Box scores spread the shots. One player cannot take the whole team's offense.",
-  "2-for-1 shows when you have the ball, ahead or tied, with 31–40 seconds left. God Mode can force that look.",
-  "Practice (film, scrimmage, hard) bumps one player this week. The roster shows the +1.",
+  "2-for-1 shows when you have the ball, ahead or tied, with 31–40 seconds left.",
+  "Practice bumps one player this week. The roster shows the +1.",
   "Archives keep prior champions, awards, conference tables, box scores, and retired numbers.",
-  "Add a school on Pick a school. It stays on the board, the schedule, and the standings.",
-  "Forced late-game finishes keep a real score. No more 6–1 finals.",
-  "Resume from the gym. Commissioner room code for a local league file.",
-  "100% free. No ads, no energy, no loot boxes. Optional tip in Settings.",
-  "Exhibition cups: D2, D3, and NAIA boards you can schedule in the preseason. They are not Division I.",
-  "Recruiting board shows the other schools, a leaning meter, and who in the circle is loudest.",
+  "You can add a school. It stays on the board, the schedule, and the standings.",
+  "Late games keep a real score.",
+  "You can pick the season back up from the gym.",
+  "100% free. No ads, no energy, no loot boxes.",
+  "Exhibition cups are D2, D3, and NAIA boards you can schedule before the season. They are not Division I.",
+  "The recruiting board shows the other schools, a leaning meter, and who in the circle is loudest.",
 ].join("\n");
 
 export function rivalRows(interest: Record<string, number> | undefined, committed: string | null) {
@@ -180,13 +181,12 @@ export function bugReport(state: GameState): string {
   const errs = recentErrors();
   return [
     "Dribble bug report",
-    `Build: ${SAVE_VERSION}`,
+    CHANGELOG.split("\n")[0] ?? "Dribble",
     `School: ${school}`,
     `Season ${state.season} week ${state.week} ${state.phase}`,
     `Record: ${t?.wins ?? 0}-${t?.losses ?? 0}`,
     `Seed: ${state.seed}`,
     `Difficulty: ${s.difficulty}`,
-    `Version: ${state.version}`,
     `Last errors: ${errs.length ? errs.join(" | ") : "none"}`,
     "What happened:",
   ].join("\n");

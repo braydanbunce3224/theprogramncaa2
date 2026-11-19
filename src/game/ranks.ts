@@ -1,7 +1,8 @@
-import type { GameSlot, GameState, NcaaBid } from "./types";
-import { CONFERENCES, TEAM_BY_ID } from "./teams";
+import type { ConferenceId, GameSlot, GameState, NcaaBid } from "./types";
+import { TEAM_BY_ID } from "./teams";
 import { committeeScore, projectedField } from "./selection";
 import { gamePossessions } from "./engine-util";
+import { leagueShort } from "./align";
 import { netReleaseWeek, weekDateLabel } from "./calendar";
 
 export type RankKind = "ap" | "net" | "kenpom" | "league" | "places" | "bubble" | "sheet";
@@ -272,7 +273,7 @@ export function kenpom(state: GameState): KenpomRow[] {
       rank: 0,
       wins: t.wins,
       losses: t.losses,
-      conf: confName(t.conference),
+      conf: confName(t.conference, state.season),
       adjEM: o - d,
       adjO: o,
       adjORank: rO.get(id)!,
@@ -489,13 +490,13 @@ export function recOf(state: GameState, id: string) {
   return t ? `${t.wins}-${t.losses}` : "";
 }
 
-export function confName(id: string) {
-  return CONFERENCES.find((c) => c.id === id)?.short ?? id;
+export function confName(id: string, year?: number) {
+  return leagueShort(id as ConferenceId, year);
 }
 
-export function netCutoff(rows: NetRow[]) {
+export function netCutoff(rows: NetRow[], season = 2026) {
   const als = rows.filter((r) => r.path === "at-large");
-  if (!als.length) return 68;
+  if (!als.length) return season >= 2026 ? 76 : 68;
   return Math.max(...als.map((r) => r.rank));
 }
 

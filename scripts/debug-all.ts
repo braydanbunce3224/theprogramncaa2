@@ -13,6 +13,7 @@ import { ncaaEligible } from "../src/game/compliance";
 import { reviewContract } from "../src/game/contract";
 import { TEAM_BY_ID, TEAMS, careerEligible } from "../src/game/teams";
 import { MAX_GAMES } from "../src/game/types";
+import { fieldSize } from "../src/game/selection";
 import type { GameState } from "../src/game/types";
 
 const issues: string[] = [];
@@ -28,7 +29,7 @@ function tick(s: GameState): GameState {
 function checkYear(s: GameState, tag: string) {
   if (s.phase !== "offseason") note(`${tag}: phase ${s.phase}`);
   const ncaa = s.selection?.ncaa ?? [];
-  if (ncaa.length && ncaa.length !== 68) note(`${tag}: field ${ncaa.length}`);
+  if (ncaa.length && ncaa.length !== fieldSize(s.season)) note(`${tag}: field ${ncaa.length}`);
   if (!s.selection?.champ) note(`${tag}: no champ`);
   const you = s.players.filter((p) => p.teamId === s.playerTeamId);
   if (you.length < 8 || you.length > 15) note(`${tag}: roster ${you.length}`);

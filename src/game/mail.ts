@@ -1,6 +1,6 @@
 import type { GameState, Mail } from "./types";
 import { TEAM_BY_ID } from "./teams";
-import { hashString, mulberry32, pick, type Rng } from "./rng";
+import { hashString, mulberry32, pick, clamp, type Rng } from "./rng";
 import type { GameCtx } from "./presser";
 import { adFirst, adFrom, boosterFrom, coachFirst, fanFrom } from "./voices";
 
@@ -272,4 +272,130 @@ function boosterWeekly(state: GameState, pct: number, week: number, rng: Rng): M
     week,
     tone,
   });
+}
+
+export interface MailChoice {
+  id: string;
+  label: string;
+  sent: string;
+  ad: number;
+  fans: number;
+  donors: number;
+}
+
+function whoOf(m: Mail): "ad" | "fan" | "donor" | "desk" {
+  if (m.id.startsWith("fan")) return "fan";
+  if (m.id.startsWith("bstr") || m.id.startsWith("don-") || m.id.startsWith("al-")) return "donor";
+  if (
+    m.id.startsWith("ad") ||
+    m.id.startsWith("board-") ||
+    m.id.startsWith("paper-") ||
+    m.id.startsWith("hire-") ||
+    m.id.startsWith("comp")
+  ) {
+    return "ad";
+  }
+  return "desk";
+}
+
+/** Two or three ways to answer. One reply per letter. Does not send new mail. */
+export function mailChoices(m: Mail): MailChoice[] {
+  const who = whoOf(m);
+  if (who === "desk") {
+    return [
+      { id: "got", label: "Got it.", sent: "You wrote back: got it.", ad: 1, fans: 0, donors: 0 },
+      { id: "thanks", label: "Thanks for the note.", sent: "You thanked them for writing.", ad: 0, fans: 1, donors: 0 },
+      { id: "later", label: "We'll talk after practice.", sent: "You said you'd talk after practice.", ad: 0, fans: 0, donors: 0 },
+    ];
+  }
+  if (who === "ad") {
+    if (m.tone === "bad") {
+      return [
+        { id: "office", label: "I'll come by in the morning.", sent: "You told the AD you'd be in the office in the morning.", ad: 2, fans: 0, donors: 0 },
+        { id: "floor", label: "We'll fix it on the floor.", sent: "You said the next game is the answer.", ad: 1, fans: 1, donors: 0 },
+        { id: "back", label: "It's my team. Let me coach.", sent: "You told the AD to let you coach.", ad: -2, fans: 1, donors: 0 },
+      ];
+    }
+    if (m.tone === "good") {
+      return [
+        { id: "thanks", label: "Appreciate you.", sent: "You thanked the AD.", ad: 2, fans: 0, donors: 1 },
+        { id: "next", label: "On to the next one.", sent: "You said you're on to the next game.", ad: 1, fans: 0, donors: 0 },
+        { id: "money", label: "Put that win to work.", sent: "You asked the AD to put the win to work.", ad: 0, fans: 0, donors: 2 },
+      ];
+    }
+    return [
+      { id: "ok", label: "We're fine. I'll handle it.", sent: "You told the AD you've got it.", ad: 1, fans: 0, donors: 0 },
+      { id: "talk", label: "Let's talk before practice.", sent: "You asked for a minute before practice.", ad: 1, fans: 0, donors: 0 },
+      { id: "room", label: "Keep the noise out of the locker room.", sent: "You asked the AD to keep the noise outside.", ad: -1, fans: 1, donors: 0 },
+    ];
+  }
+  if (who === "fan") {
+    if (m.tone === "bad") {
+      return [
+        { id: "hear", label: "I hear you. We'll be better.", sent: "You told the fan you heard them.", ad: 0, fans: 2, donors: 0 },
+        { id: "show", label: "Thanks for staying.", sent: "You thanked them for staying.", ad: 0, fans: 1, donors: 0 },
+        { id: "enough", label: "Booing doesn't help us.", sent: "You told them the booing doesn't help.", ad: 0, fans: -2, donors: 0 },
+      ];
+    }
+    if (m.tone === "good") {
+      return [
+        { id: "glad", label: "Glad you were there.", sent: "You said you were glad they came.", ad: 0, fans: 2, donors: 0 },
+        { id: "nephew", label: "Bring them again.", sent: "You told them to bring the group back.", ad: 0, fans: 1, donors: 1 },
+        { id: "shirt", label: "Tell a friend.", sent: "You asked them to bring a friend next time.", ad: 0, fans: 1, donors: 0 },
+      ];
+    }
+    return [
+      { id: "sat", label: "We'll see you Saturday.", sent: "You said you'd see them at the next one.", ad: 0, fans: 1, donors: 0 },
+      { id: "hard", label: "Thanks for sticking with us.", sent: "You thanked them for sticking around.", ad: 0, fans: 2, donors: 0 },
+      { id: "win", label: "A win is coming.", sent: "You told them a win is coming.", ad: 0, fans: 1, donors: 0 },
+    ];
+  }
+  if (m.tone === "bad") {
+    return [
+      { id: "compete", label: "We'll compete. Stay with us.", sent: "You asked the donor to stay with the team.", ad: 1, fans: 0, donors: 2 },
+      { id: "checks", label: "The help matters. So do wins.", sent: "You said the help matters, and so do wins.", ad: 0, fans: 0, donors: 1 },
+      { id: "job", label: "Don't make this about the job.", sent: "You told them not to make it about the job.", ad: -1, fans: 0, donors: -2 },
+    ];
+  }
+  if (m.tone === "good") {
+    return [
+      { id: "thanks", label: "Thank you. Tell the guys I said it.", sent: "You thanked the donor.", ad: 0, fans: 0, donors: 2 },
+      { id: "dinner", label: "We'll earn the next one.", sent: "You said the team will earn the next check.", ad: 1, fans: 0, donors: 1 },
+      { id: "roster", label: "If you're giving, give for the roster.", sent: "You pointed the money at the roster.", ad: 0, fans: 0, donors: 1 },
+    ];
+  }
+  return [
+    { id: "part", label: "You do your part. We'll do ours.", sent: "You said both sides have a job.", ad: 0, fans: 0, donors: 1 },
+    { id: "still", label: "Thanks for still being here.", sent: "You thanked them for staying.", ad: 0, fans: 0, donors: 2 },
+    { id: "games", label: "Let me worry about the games.", sent: "You asked them to let you coach.", ad: -1, fans: 0, donors: -1 },
+  ];
+}
+
+export function replyNote(choice: MailChoice) {
+  const bits = [
+    { n: choice.fans, up: "Fans liked the reply.", down: "Fans didn't love the reply." },
+    { n: choice.donors, up: "Donors liked the reply.", down: "Donors didn't love the reply." },
+    { n: choice.ad, up: "The AD liked the reply.", down: "The AD didn't love the reply." },
+  ].sort((a, b) => Math.abs(b.n) - Math.abs(a.n));
+  const top = bits[0];
+  if (!top || top.n === 0) return "Sent.";
+  return top.n > 0 ? top.up : top.down;
+}
+
+/** Store one reply and nudge AD, fans, or donors a little. Does not add a letter. */
+export function applyMailReply(state: GameState, mailId: string, choiceId: string): { state: GameState; note: string } {
+  const letter = state.mail.find((m) => m.id === mailId);
+  if (!letter || letter.reply) return { state, note: "" };
+  const choice = mailChoices(letter).find((c) => c.id === choiceId);
+  if (!choice) return { state, note: "" };
+  return {
+    note: replyNote(choice),
+    state: {
+      ...state,
+      adHeat: clamp((state.adHeat ?? 50) + choice.ad, 0, 100),
+      fanMood: clamp((state.fanMood ?? 50) + choice.fans, 0, 100),
+      donorMood: clamp((state.donorMood ?? 50) + choice.donors, 0, 100),
+      mail: state.mail.map((m) => (m.id === mailId ? { ...m, read: true, reply: choice.sent, replyId: choice.id } : m)),
+    },
+  };
 }

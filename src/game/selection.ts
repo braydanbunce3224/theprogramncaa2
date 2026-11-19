@@ -2,7 +2,7 @@ import type { ConferenceId, GameSlot, GameState, NcaaBid, NcaaRegion, NewsArticl
 import { WEEK_HOURS } from "./types";
 import { CONFERENCES, TEAM_BY_ID } from "./teams";
 import { conferencePlaysLeague, activeLeagueIds, leagueName } from "./align";
-import { NCAA, NIT, CBI, SELECTION_SUNDAY, FIRST_FOUR, gameKindShort } from "./brand";
+import { NCAA, NIT, CBI, SELECTION_SUNDAY, gameKindShort, playInName } from "./brand";
 import { clamp, gaussian, mulberry32, type Rng } from "./rng";
 import { enterOffseason } from "./develop";
 import { simContest } from "./sim";
@@ -14,6 +14,11 @@ import { ensureSelectionArchive } from "./archives";
 const REGIONS: NcaaRegion[] = ["East", "West", "South", "Midwest"];
 export const NCAA_REGIONS = REGIONS;
 export const PAIR_64 = [[1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15]] as const;
+
+/** Current format is 76 teams. Seasons before 2026 keep the 68-team field. */
+export function fieldSize(season: number) {
+  return season >= 2026 ? 76 : 68;
+}
 
 type NewsTone = "good" | "bad" | "even";
 
@@ -127,6 +132,65 @@ function knockout(state: GameState, ids: string[], rng: Rng): { state: GameState
   return { state: s, winner: field[0]! };
 }
 
+function confOf(state: GameState, id: string) {
+  return state.teams[id]?.conference ?? "";
+}
+
+/** Worst-first list. Pair neighbors. Swap when two share a league and a nearby swap fixes it. */
+function pairClosest(teams: { id: string }[], state: GameState): string[][] {
+  const ids = teams.map((t) => t.id);
+  const pairs: string[][] = [];
+  for (let i = 0; i + 1 < ids.length; i += 2) pairs.push([ids[i]!, ids[i + 1]!]);
+  const same = (a: string, b: string) => {
+    const c = confOf(state, a);
+    return Boolean(c) && c === confOf(state, b);
+  };
+  for (let i = 0; i < pairs.length; i++) {
+    const a = pairs[i]![0]!;
+    const b = pairs[i]![1]!;
+    if (!same(a, b)) continue;
+    for (let j = i + 1; j < pairs.length; j++) {
+      const c = pairs[j]![0]!;
+      const d = pairs[j]![1]!;
+      if (!same(a, c) && !same(b, d)) {
+        pairs[i] = [a, c];
+        pairs[j] = [b, d];
+        break;
+      }
+      if (!same(a, d) && !same(b, c)) {
+        pairs[i] = [a, d];
+        pairs[j] = [b, c];
+        break;
+      }
+    }
+  }
+  return pairs;
+}
+
+function takePlayIns(
+  spec: { seed: number; games: number; pools: { id: string }[][] }[],
+  state: GameState,
+) {
+  const used = new Set<string>();
+  const groups: { seed: number; pairs: string[][] }[] = [];
+  for (const row of spec) {
+    const bucket: { id: string }[] = [];
+    while (bucket.length < row.games * 2) {
+      let next: { id: string } | undefined;
+      for (const pool of row.pools) {
+        next = pool.find((t) => !used.has(t.id));
+        if (next) break;
+      }
+      if (!next) break;
+      used.add(next.id);
+      bucket.push(next);
+    }
+    if (bucket.length % 2 === 1) used.delete(bucket.pop()!.id);
+    groups.push({ seed: row.seed, pairs: pairClosest(bucket, state) });
+  }
+  return { groups, used };
+}
+
 function emptyBoard(): SelectionBoard {
   return { autos: {}, ncaa: [], nit: [], crown: [] };
 }
@@ -151,16 +215,29 @@ function seedField(state: GameState, autos: Record<string, string>, score?: (id:
   }
   const autoIds = [...new Set(Object.values(fixed))].filter((id) => ncaaEligible(state, id));
   const ranked = rankTeams(state, sc).filter((t) => ncaaEligible(state, t.id));
-  const atLarge = ranked.filter((t) => !autoIds.includes(t.id)).slice(0, Math.max(0, 68 - autoIds.length));
+  const size = fieldSize(state.season);
+  const atLarge = ranked.filter((t) => !autoIds.includes(t.id)).slice(0, Math.max(0, size - autoIds.length));
   const autoTeams = ranked.filter((t) => autoIds.includes(t.id));
   const fieldIds = new Set([...autoIds, ...atLarge.map((t) => t.id)]);
   const ordered = ranked.filter((t) => fieldIds.has(t.id));
+  const pathOf = (id: string): NcaaBid["path"] => (autoIds.includes(id) ? "auto" : "at-large");
+  if (size >= 76) return seedSeventySix(state, sc, autoTeams, atLarge, ordered, pathOf);
+  return seedClassic(state, sc, autoTeams, atLarge, ordered, fieldIds, pathOf);
+}
 
+function seedClassic(
+  state: GameState,
+  sc: (id: string) => number,
+  autoTeams: { id: string }[],
+  atLarge: { id: string }[],
+  ordered: { id: string }[],
+  fieldIds: Set<string>,
+  pathOf: (id: string) => NcaaBid["path"],
+): NcaaBid[] {
   const worstAutos = [...autoTeams].sort((a, b) => sc(a.id) - sc(b.id)).slice(0, 4);
   const worstAl = [...atLarge].sort((a, b) => sc(a.id) - sc(b.id)).slice(0, 4);
   const playInSet = new Set([...worstAutos, ...worstAl].map((t) => t.id));
   const locked = ordered.filter((t) => !playInSet.has(t.id));
-  const pathOf = (id: string): NcaaBid["path"] => (autoIds.includes(id) ? "auto" : "at-large");
 
   const pair4 = (teams: { id: string }[]): string[][] => {
     const ids = teams.map((t) => t.id);
@@ -204,6 +281,49 @@ function seedField(state: GameState, autos: Record<string, string>, score?: (id:
     const region = REGIONS[bids.length % REGIONS.length]!;
     bids.push({ teamId: id, seed: 16, region, path: pathOf(id), playIn: false });
     seen.add(id);
+  }
+  return bids;
+}
+
+/** 12 opening-round games: 16v16, 15v15, 12v12, 11v11. Winners fill a 64-team bracket. */
+function seedSeventySix(
+  state: GameState,
+  sc: (id: string) => number,
+  autoTeams: { id: string }[],
+  atLarge: { id: string }[],
+  ordered: { id: string }[],
+  pathOf: (id: string) => NcaaBid["path"],
+): NcaaBid[] {
+  const worst = (teams: { id: string }[]) => [...teams].sort((a, b) => sc(a.id) - sc(b.id) || a.id.localeCompare(b.id));
+  const autoW = worst(autoTeams);
+  const alW = worst(atLarge);
+  const anyW = worst(ordered);
+  const { groups, used } = takePlayIns(
+    [
+      { seed: 16, games: 4, pools: [autoW, alW, anyW] },
+      { seed: 15, games: 2, pools: [autoW, alW, anyW] },
+      { seed: 12, games: 4, pools: [alW, autoW, anyW] },
+      { seed: 11, games: 2, pools: [alW, autoW, anyW] },
+    ],
+    state,
+  );
+  const locked = ordered.filter((t) => !used.has(t.id));
+  const pairsAt = new Map(groups.map((g) => [g.seed, [...g.pairs]]));
+  const bids: NcaaBid[] = [];
+  let li = 0;
+  for (let seed = 1; seed <= 16; seed++) {
+    const pairs = pairsAt.get(seed) ?? [];
+    for (let pos = 0; pos < 4; pos++) {
+      const region = REGIONS[seed % 2 === 1 ? pos : 3 - pos]!;
+      const pair = pairs.shift();
+      if (pair) {
+        for (const id of pair) bids.push({ teamId: id, seed, region, path: pathOf(id), playIn: true });
+      } else {
+        const t = locked[li++];
+        if (!t) continue;
+        bids.push({ teamId: t.id, seed, region, path: pathOf(t.id), playIn: false });
+      }
+    }
   }
   return bids;
 }
@@ -340,8 +460,8 @@ function selectionSunday(state: GameState): GameState {
   };
   return ensureSelectionArchive(withNews(
     { ...state, selection: board, phase: "selection" },
-    item(state.week, `${SELECTION_SUNDAY}. The committee has set the field of 68.`, "even"),
-    item(state.week, `68 in the ${NCAA}. ${Object.keys(board.autos).length} auto bids, ${ncaa.filter((b) => b.path === "at-large").length} at-large.`),
+    item(state.week, `${SELECTION_SUNDAY}. The committee has set the field of ${fieldSize(state.season)}.`, "even"),
+    item(state.week, `${fieldSize(state.season)} in the ${NCAA}. ${Object.keys(board.autos).length} auto bids, ${ncaa.filter((b) => b.path === "at-large").length} at-large.`),
   ));
 }
 
@@ -353,7 +473,7 @@ export function revealSelection(state: GameState): GameState {
   const youNit = sel.nit.includes(state.playerTeamId);
   const youCrown = sel.crown.includes(state.playerTeamId);
   const path = you
-    ? `${you.seed} seed, ${you.region}, ${you.path === "auto" ? "auto bid" : "at-large"}${you.playIn ? `, ${FIRST_FOUR}` : ""}`
+    ? `${you.seed} seed, ${you.region}, ${you.path === "auto" ? "auto bid" : "at-large"}${you.playIn ? `, ${playInName(state.season)}` : ""}`
     : youNit
       ? NIT
       : youCrown

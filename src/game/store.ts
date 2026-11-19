@@ -20,6 +20,7 @@ import { forceEndgameState, forceTwoForState } from "./liveControls";
 import { addCustomSchool, type CustomSchoolInput } from "./custom-schools";
 import { noteError } from "./diag";
 import { revealSelection } from "./selection";
+import { applyMailReply } from "./mail";
 import { deleteSlot, listSaves, loadSave, loadSlot, readSaveText, saveNamed, saveText, setTutorialDone, tutorialDone, whenSavesReady, writeSave, type SaveMeta } from "./persist";
 import { readChallengeSeed } from "./sheet";
 import { applyNamePack, ensureDefaultNames, loadRealSchoolsPack, loadSavedNames, parseNamePack, resetNames as clearNames, snapshotPack } from "./names";
@@ -27,6 +28,7 @@ import { recordHof } from "./hof";
 import { advanceCarousel as stepCarousel, carouselWaiting, declineCarouselOffer as passCarousel } from "./carousel";
 import { setSoundOn } from "./audio";
 import { setHaptics } from "@/lib/tap";
+import { syncEraLabels } from "./era-labels";
 import type { FacilityKind } from "./types";
 
 const MENU_KEY = "dribble-2026.menu-view";
@@ -227,6 +229,7 @@ interface Store {
   clearFlash: () => void;
   answer: (id: string) => void;
   readMail: (id: string) => void;
+  replyMail: (mailId: string, choiceId: string) => void;
   clearFeedback: () => void;
   clearToast: () => void;
   cancelStart: () => void;
@@ -1538,7 +1541,7 @@ export const useGame = create<Store>((set, get) => ({
     let next = takeContractJob(s, teamId);
     if (!next.ok) next = openDreamJob(s, teamId);
     if (!next.ok) {
-      set({ toast: "That chair is gone." });
+      set({ toast: "That job is gone." });
       return;
     }
     apply(get, set, reseatProgram(next.state, teamId), {
@@ -1633,6 +1636,12 @@ export const useGame = create<Store>((set, get) => ({
     const s = get().state;
     if (!s) return;
     apply(get, set, markRead(s, id));
+  },
+  replyMail: (mailId, choiceId) => {
+    const s = get().state;
+    if (!s) return;
+    const { state, note } = applyMailReply(s, mailId, choiceId);
+    apply(get, set, state, note ? { toast: note } : {});
   },
   clearFeedback: () => set({ feedback: null }),
   clearToast: () => set({ toast: null }),
@@ -1763,4 +1772,10 @@ export const useGame = create<Store>((set, get) => ({
     });
   },
 }));
+
+useGame.subscribe((s) => {
+  if (s.state?.eraDecade != null) syncEraLabels(s.state.season);
+  else if (s.selectMode === "eras" && s.eraDecade != null) syncEraLabels(s.eraDecade);
+  else syncEraLabels(null);
+});
 

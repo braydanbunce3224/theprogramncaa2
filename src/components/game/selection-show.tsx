@@ -6,6 +6,7 @@ import { confName, marchCall, recOf } from "@/game/ranks";
 import { settingsOf } from "@/game/engine";
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
+import { playInName } from "@/game/brand";
 
 type Side = { seed: number; bids: NcaaBid[] };
 
@@ -64,7 +65,9 @@ export function SelectionShow() {
           <div className="sel-beat" key="intro">
             <h1 className="sel-title">The committee is walking the bracket out.</h1>
             <p className="sel-copy">
-              Dayton first, then one first-round game at a time. Four regions. Your name comes up when it comes up.
+              {state.season >= 2026
+                ? "Opening round first. Twelve games, then the bracket is 64. Your name comes up when it comes up."
+                : "First Four first, in Dayton, then one first-round game at a time. Four regions. Your name comes up when it comes up."}
             </p>
           </div>
         )}
@@ -78,7 +81,7 @@ export function SelectionShow() {
             </h1>
             <p className="sel-copy">
               {TEAM_BY_ID[youId]?.name} {recOf(state, youId)}
-              {you ? ` · ${you.path === "auto" ? "auto bid" : "at-large"}${you.playIn ? " · First Four" : ""}` : ""}
+              {you ? ` · ${you.path === "auto" ? "auto bid" : "at-large"}${you.playIn ? ` · ${playInName(state.season)}` : ""}` : ""}
             </p>
           </div>
         )}
@@ -106,7 +109,7 @@ function FirstFour({ card, state, youId }: { card: Extract<ShowCard, { kind: "ff
   const you = card.teams.some((b) => b.teamId === youId);
   return (
     <div className="sel-beat">
-      <p className="sel-kicker">First Four · Dayton</p>
+      <p className="sel-kicker">{state.season >= 2026 ? "Opening Round" : "First Four · Dayton"}</p>
       <h1 className="sel-title">
         {card.region} · {card.seed} seed
       </h1>
@@ -165,13 +168,13 @@ function SideRow({ side, state, youId }: { side: Side; state: GameState; youId: 
               <b>{school?.name ?? b.teamId}</b>
               <span>
                 {recOf(state, b.teamId)}
-                {conf ? ` · ${confName(conf)}` : ""}
+                {conf ? ` · ${confName(conf, state.season)}` : ""}
                 {b.path === "auto" ? " · Auto" : " · At-large"}
               </span>
             </p>
           );
         })}
-        {playIn && <span className="sel-ff">First Four winner</span>}
+        {playIn && <span className="sel-ff">{state.season >= 2026 ? "Opening Round winner" : "First Four winner"}</span>}
       </div>
     </div>
   );

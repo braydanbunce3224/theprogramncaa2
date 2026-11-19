@@ -1,4 +1,5 @@
 import type { Conference, ConferenceId, TeamSeed } from "./types";
+import { shownSchoolField } from "./era-labels";
 import { CAREER_MAX_PRESTIGE } from "./types";
 
 export const CONFERENCES: Conference[] = [
@@ -557,6 +558,22 @@ export const TEAMS: TeamSeed[] = RAW.map(([id, name, mascot, abbr, conference, c
   id, name, mascot, abbr, conference, city, state, color,
   prestige: floorPrestige(id, conference),
 }));
+
+function withEraName(seed: TeamSeed): TeamSeed {
+  return new Proxy(seed, {
+    get(target, prop, receiver) {
+      if (prop === "name" || prop === "mascot" || prop === "abbr") {
+        const next = shownSchoolField(target.id, prop);
+        if (next) return next;
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+}
+
+for (let i = 0; i < TEAMS.length; i++) {
+  TEAMS[i] = withEraName(TEAMS[i]!);
+}
 
 export const TEAM_BY_ID: Record<string, TeamSeed> = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
 

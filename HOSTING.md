@@ -8,6 +8,8 @@ GoDaddy builds this repo, then runs `npm start`. That starts `start.mjs`, which 
 
 Connect **feat/title-dribble-play**. `main` does not have this server.
 
+The unpublished grok.me copy is a different host. Its build sees Vercel and ships that version. This GoDaddy app does not, so `npm start` still runs the Node server. Do not force the GoDaddy build onto the Vercel preset.
+
 ## Release
 
 1. Change the game in this repository.

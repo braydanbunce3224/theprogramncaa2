@@ -311,7 +311,7 @@ export function walkContract(state: GameState): GameState {
       abrupt: true,
       jobs,
       resolved: false,
-      letter: `${coachFirst(state)},\n\nYou walked. That's your right. The deal's void.\n\nThree chairs if you still want one. Call me if you want to talk before you pick.\n\n${adFirst(state)}`,
+      letter: `${coachFirst(state)},\n\nYou walked. That's your right. The deal's void.\n\nThree jobs if you still want one. Call me if you want to talk before you pick.\n\n${adFirst(state)}`,
     },
   };
 }

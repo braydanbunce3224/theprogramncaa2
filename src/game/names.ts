@@ -1,3 +1,4 @@
+import { eraLabelYear, syncEraLabels } from "./era-labels";
 import { CONFERENCES, TEAMS } from "./teams";
 import type { ConferenceId } from "./types";
 
@@ -407,8 +408,11 @@ export function loadSavedNames() {
 }
 
 export function currentAsPack(title = packTitle()): NamePack {
+  const paused = eraLabelYear();
+  if (paused != null) syncEraLabels(null);
   const teams: Record<string, NameRow> = {};
   for (const t of TEAMS) teams[t.id] = { name: t.name, mascot: t.mascot, abbr: t.abbr };
+  if (paused != null) syncEraLabels(paused);
   const conferences: Record<string, ConfRow> = {};
   for (const c of CONFERENCES) conferences[c.id as ConferenceId] = { name: c.name, short: c.short };
   return {

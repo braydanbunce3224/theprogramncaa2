@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/game/store";
 import { teamOf } from "@/game/teams";
-import { clockLabel, crowdFill, liveYouOffense, offeredCalls, OFF_OPTS, DEF_OPTS } from "@/game/plays";
+import { clockLabel, crowdFill, liveYouOffense, offeredCalls, playMenu, callScout, OFF_OPTS, DEF_OPTS } from "@/game/plays";
 import { endgameMenu } from "@/game/liveControls";
 import { boxTotals, madeLine, playedLines } from "@/game/box";
 import { hangLine, mlLabel, spreadText } from "@/game/market";
@@ -16,7 +16,7 @@ import { ncaaRoundLabel, NCAA_SHORT, siteWord } from "@/game/brand";
 import type { DefPlay, GameSlot, GameState, LiveEvent, LiveGame, NcaaBid, OffPlay, RecapPlayer } from "@/game/types";
 
 export function GameView() {
-  const { state, runCall, runLate, simRest, simToEnd, leaveGame, lockPlan, takeTimeout, sitTrouble } = useGame();
+  const { state, runCall, runLate, simRest, simToEnd, leaveGame, lockPlan, takeTimeout, sitTrouble, callOff, callDef } = useGame();
   const live = state?.liveGame ?? undefined;
   const crowd = state && live ? crowdFill(state, live) : { home: 0.5, away: 0.2, packed: false, split: false };
   const heard = useRef("");
@@ -109,26 +109,24 @@ export function GameView() {
             <p className="text-[11px] tracking-[0.16em] text-subtle uppercase">
               {ht ? "Halftime" : youOff ? "Your ball" : "Their ball"}
             </p>
-            <p className="text-sm">
-              {ht
-                ? "Change the plan if you want, then tap a play to start the half."
-                : youOff
-                  ? "Tap one play. That runs the next line of the play-by-play."
-                  : "Tap a defense. Their trip shows up in the play-by-play."}
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {calls.map((c) => (
-                <button
-                  key={String(c.id)}
-                  type="button"
-                  {...bindTap(() => runCall(c.side, c.id))}
-                  className="min-h-14 rounded-xl border border-border bg-accent px-3 py-3 text-left text-sm font-semibold text-accent-fg"
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            <p className="text-sm">{ht ? "Change the plan if you want, then tap a play to start the half." : callScout(state).line}</p>
             <EndgameBar state={state} />
+            <CallPad calls={calls} youOff={youOff} />
+            <details className="live-more mt-2">
+              <summary>{youOff ? "Set defense for their next trip" : "Set offense for your next trip"}</summary>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {playMenu(state, youOff ? "def" : "off").map((c) => (
+                  <button
+                    key={`set-${String(c.id)}`}
+                    type="button"
+                    className="min-h-11 rounded-lg bg-elevated px-3 text-left text-sm font-semibold"
+                    {...bindTap(() => (youOff ? callDef(c.id as DefPlay) : callOff(c.id as OffPlay)))}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </details>
             <details className="live-more mt-2">
               <summary>Timeouts, sim, pace</summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -155,7 +153,7 @@ export function GameView() {
     >
       <div className="px-4 pt-6 pb-4">
       <div className="mx-auto flex w-full max-w-lg flex-col md:max-w-2xl">
-        <GymBoard live={live} home={home} away={away} youHome={youHome} slot={slot} bids={bids} wp={honestWinPct(live, youHome)} site={siteWord(slot, state.playerTeamId)} />
+        <GymBoard live={live} home={home} away={away} youHome={youHome} slot={slot} bids={bids} season={state.season} wp={honestWinPct(live, youHome)} site={siteWord(slot, state.playerTeamId)} />
         {!live.done && <FloorStrip state={state} live={live} />}
         {!live.done && (
           <div className="momentum" aria-hidden>
@@ -245,7 +243,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
       <div className="mx-auto flex w-full max-w-lg flex-col">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">
           {slot?.kind === "ncaa"
-            ? [NCAA_SHORT, bids.find((b) => b.teamId === live.homeId)?.region, ncaaRoundLabel(slot.id)].filter(Boolean).join(" · ")
+            ? [NCAA_SHORT, bids.find((b) => b.teamId === live.homeId)?.region, ncaaRoundLabel(slot.id, state.season)].filter(Boolean).join(" · ")
             : "Before tip"}
         </p>
         <h1 className="font-display mt-1 text-3xl">
@@ -258,7 +256,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm">
             <li>Leave the plan below, or change it.</li>
             <li>Tap Start game.</li>
-            <li>Every possession, tap a play. The play-by-play runs that trip.</li>
+            <li>Every possession, tap a play. The small type says what it does. A filled button is the counter.</li>
           </ol>
           <button type="button" className="mt-3 min-h-12 w-full rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(lockPlan)}>
             Start game
@@ -418,11 +416,11 @@ function seedMark(bids: NcaaBid[], teamId: string) {
   return b ? `(${b.seed}) ` : "";
 }
 
-function tvRail(slot: GameSlot | undefined, bids: NcaaBid[]) {
+function tvRail(slot: GameSlot | undefined, bids: NcaaBid[], season: number) {
   if (!slot) return null;
   if (slot.kind === "ncaa") {
     const region = bids.find((b) => b.teamId === slot.homeId)?.region;
-    return [NCAA_SHORT, region, ncaaRoundLabel(slot.id)].filter(Boolean).join(" · ");
+    return [NCAA_SHORT, region, ncaaRoundLabel(slot.id, season)].filter(Boolean).join(" · ");
   }
   if (slot.kind === "nit") return ncaaRoundLabel(slot.id);
   if (slot.kind === "crown") return ncaaRoundLabel(slot.id);
@@ -439,6 +437,7 @@ function GymBoard({
   bids,
   wp,
   site,
+  season,
 }: {
   live: LiveGame;
   home: ReturnType<typeof teamOf>;
@@ -448,12 +447,13 @@ function GymBoard({
   bids: NcaaBid[];
   wp: number;
   site: "Home" | "Away" | "Neutral";
+  season: number;
 }) {
   const { pretty, time } = periodBits(live.half, live.clock);
   const hb = bids.find((b) => b.teamId === live.homeId);
   const ab = bids.find((b) => b.teamId === live.awayId);
   const ncaa = slot?.kind === "ncaa";
-  const rail = tvRail(slot, bids);
+  const rail = tvRail(slot, bids, season);
   const youBall = (live.poss === "home") === youHome;
   const plan = OFF_OPTS.find((o) => o.id === live.offCall)?.label ?? live.offCall;
   const tactic = lateChip(live.lateChoice);
@@ -755,27 +755,45 @@ function FloorStrip({ state, live }: { state: GameState; live: LiveGame }) {
   );
 }
 
-function LiveTools({ live }: { live: LiveGame }) {
-  const { setPace, setLook } = useGame();
-  const pace = live.pace ?? "normal";
-  const looks: OffPlay[] = ["motion", "pnr", "post", "spread", "iso", "push"];
-  const label = (id: OffPlay) => OFF_OPTS.find((o) => o.id === id)?.label ?? id;
+function CallPad({ calls, youOff }: { calls: ReturnType<typeof offeredCalls>; youOff: boolean }) {
+  const { runCall } = useGame();
+  const groups: string[] = [];
+  for (const c of calls) if (!groups.includes(c.group)) groups.push(c.group);
   return (
-    <div>
-      <div className="live-strip" role="group" aria-label="Pace">
-        {(["slow", "normal", "fast"] as const).map((p) => (
-          <button key={p} type="button" className={pace === p ? "is-on" : ""} {...bindTap(() => setPace(p))}>
-            {p === "slow" ? "Slow down" : p === "fast" ? "Speed up" : "Normal"}
-          </button>
-        ))}
-      </div>
-      <div className="live-strip mt-1" role="group" aria-label="Offense">
-        {looks.map((id) => (
-          <button key={id} type="button" className={live.offCall === id ? "is-on" : ""} {...bindTap(() => setLook(id))}>
-            {label(id)}
-          </button>
-        ))}
-      </div>
+    <div className="mt-2">
+      <p className="text-[11px] tracking-[0.16em] text-subtle uppercase">{youOff ? "Your sets" : "Your defense"}</p>
+      {groups.map((group) => (
+        <div key={group} className="mt-2">
+          <p className="text-[10px] tracking-[0.16em] text-muted uppercase">{group}</p>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {calls.filter((c) => c.group === group).map((c) => (
+              <button
+                key={String(c.id)}
+                type="button"
+                {...bindTap(() => runCall(c.side, c.id))}
+                className={`min-h-14 rounded-xl border px-3 py-2 text-left ${c.counter ? "border-accent bg-accent text-accent-fg" : "border-border bg-elevated"}`}
+              >
+                <span className="block text-sm font-semibold leading-tight">{c.label}{c.counter ? " · counter" : ""}</span>
+                <span className={`mt-0.5 block text-[11px] font-normal leading-snug opacity-80 ${c.counter ? "" : "text-muted"}`}>{c.hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LiveTools({ live }: { live: LiveGame }) {
+  const { setPace } = useGame();
+  const pace = live.pace ?? "normal";
+  return (
+    <div className="live-strip" role="group" aria-label="Pace">
+      {(["slow", "normal", "fast"] as const).map((p) => (
+        <button key={p} type="button" className={pace === p ? "is-on" : ""} {...bindTap(() => setPace(p))}>
+          {p === "slow" ? "Slow down" : p === "fast" ? "Speed up" : "Normal"}
+        </button>
+      ))}
     </div>
   );
 }
