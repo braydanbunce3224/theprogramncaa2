@@ -102,6 +102,7 @@ interface Hire {
  * The user's own job is settled by the contract, not by this.
  */
 export function spinCarousel(state: GameState, rng: Rng): GameState {
+  if (state.carousel?.season === state.season) return state;
   if ((state.coachMoves ?? []).some((m) => m.season === state.season)) return state;
   const you = state.playerTeamId;
   const board = seatsOf(state);
@@ -207,11 +208,13 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     }
   }
 
-  const donors = board.filter((s) => !vacant.has(s.id) && s.prestige >= 70);
+  const donors = board.filter((s) => !vacant.has(s.id) && s.prestige >= 58);
   for (const seat of openSeats()) {
     const destP = state.teams[seat.id]?.prestige ?? byId.get(seat.id)?.prestige ?? 60;
-    const donor = donors.filter((d) => d.prestige >= destP - 4).sort((a, b) => b.prestige - a.prestige)[0];
-    const promote = Boolean(donor) && rng() < 0.62;
+    const pool = donors.filter((d) => d.id !== seat.id && d.prestige >= destP - 12 && d.prestige <= destP + 16);
+    const bag = pool.length ? pool : donors.filter((d) => d.id !== seat.id);
+    const donor = bag.length ? bag[Math.floor(rng() * bag.length)] : undefined;
+    const promote = Boolean(donor) && rng() < 0.34;
     hires.set(seat.id, {
       inName: freshName(rng, used),
       fromId: promote ? donor!.id : undefined,
@@ -450,6 +453,25 @@ function withRecap(state: GameState): GameState {
       ],
     },
   };
+}
+
+/** Apply the remaining jobs and jump to the recap card. A personal offer is left for the user. */
+export function skipCarousel(state: GameState): GameState {
+  state = withRecap(state);
+  const session = state.carousel;
+  if (!session || session.done) return state;
+  let next = state;
+  const beats = next.carousel?.beats ?? session.beats;
+  for (let i = session.index; i < beats.length; i++) {
+    const beat = next.carousel?.beats[i];
+    if (!beat || beat.recap || beat.applied) continue;
+    if (beat.yours && (beat.decision === "fire" || beat.decision === "offer")) continue;
+    next = applyBeat(next, beat);
+    next = markBeat(next, i, { applied: true });
+  }
+  const recapAt = (next.carousel?.beats ?? []).findIndex((b) => b.recap);
+  const index = recapAt >= 0 ? recapAt : Math.max(0, (next.carousel?.beats.length ?? 1) - 1);
+  return { ...next, carousel: { ...next.carousel!, index, done: false } };
 }
 
 export function advanceCarousel(state: GameState): GameState {

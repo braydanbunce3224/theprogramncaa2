@@ -137,6 +137,8 @@ export interface LiveGame {
   parked12?: boolean;
   /** Half in which the 2-for-1 look was surfaced. */
   parked2Half?: number;
+  /** Pregame win% for the user's team, 1–99. Live win% starts here. */
+  pregameYou?: number;
   /** God Mode / dev endgame jump. Closing it does not write a season result. */
   sandbox?: boolean;
 }
@@ -1098,6 +1100,8 @@ export interface GameState {
   carousel?: CarouselSession | null;
   /** Set when the user leaves a school that still had them. */
   snake?: SnakeTalk | null;
+  /** Fall year whose seniors already graduated and whose classes already advanced. Stops a second pass. */
+  rosterRolled?: number;
 }
 
 export const SAVE_VERSION = 31;

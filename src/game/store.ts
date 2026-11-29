@@ -25,7 +25,7 @@ import { deleteSlot, listSaves, loadSave, loadSlot, readSaveText, saveNamed, sav
 import { readChallengeSeed } from "./sheet";
 import { applyNamePack, ensureDefaultNames, loadRealSchoolsPack, loadSavedNames, parseNamePack, resetNames as clearNames, snapshotPack } from "./names";
 import { recordHof } from "./hof";
-import { advanceCarousel as stepCarousel, carouselWaiting, declineCarouselOffer as passCarousel } from "./carousel";
+import { advanceCarousel as stepCarousel, skipCarousel as jumpCarousel, carouselWaiting, declineCarouselOffer as passCarousel } from "./carousel";
 import { setSoundOn } from "./audio";
 import { setHaptics } from "@/lib/tap";
 import { syncEraLabels } from "./era-labels";
@@ -221,6 +221,7 @@ interface Store {
   walkDeal: () => void;
   openContract: () => void;
   advanceCarousel: () => void;
+  skipCarousel: () => void;
   declineCarouselOffer: () => void;
   patchLeague: (p: Partial<LeagueSettings>) => void;
   moveTeam: (teamId: string, conference: ConferenceId) => void;
@@ -1567,6 +1568,11 @@ export const useGame = create<Store>((set, get) => ({
     const next = stepCarousel(s);
     const done = Boolean(next.carousel?.done);
     apply(get, set, next, done ? { view: "hub" } : undefined);
+  },
+  skipCarousel: () => {
+    const s = get().state;
+    if (!s) return;
+    apply(get, set, jumpCarousel(s));
   },
   declineCarouselOffer: () => {
     const s = get().state;

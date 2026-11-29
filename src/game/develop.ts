@@ -100,9 +100,12 @@ export function prestigeFit(r, teamId) {
 		const brand = (prestige - 50) * .14;
 		return clamp(Math.round(30 + ready + brand), 12, 76);
 	}
-	const brand = (prestige - 50) * (.35 + r.stars * .08);
-	const minutes = r.stars <= 2 ? (62 - prestige) * .18 : 0;
-	return clamp(Math.round(24 + brand + minutes), 10, 74);
+	const brandLean = r.stars >= 4 ? .24 : r.stars === 3 ? .12 : .04;
+	const brand = (prestige - 50) * brandLean;
+	const minutes = r.stars <= 2 ? Math.max(0, (66 - prestige) * .28) : 0;
+	const comfort = 38 + r.stars * 12;
+	const starLean = Math.round(-Math.abs(prestige - comfort) * (r.stars >= 4 ? .72 : .4));
+	return clamp(Math.round(36 + brand + minutes + starLean), 6, 84);
 }
 export function seedHeat(r, teamId) {
 	const stored = r.interest[teamId];
@@ -193,8 +196,41 @@ export function makePlayer(opts): Player {
 		injury: null,
 		focus: "balanced",
 		growth: [],
-		usage: clamp(Math.round(opts.mpg * 2.15), 8, 38)
+		usage: clamp(Math.round(opts.mpg * 1.1), 0, 36)
 	};
+}
+/** Scale each team's usage so the shares add to 100. Minutes and ratings set the shape. */
+export function normalizeUsage(players) {
+	const by = new Map();
+	for (const p of players) {
+		const list = by.get(p.teamId) ?? [];
+		list.push(p);
+		by.set(p.teamId, list);
+	}
+	const share = new Map();
+	for (const roster of by.values()) {
+		const weights = roster.map((p) => {
+			const rate = ((p.skills?.shoot ?? p.ovr) + (p.skills?.finish ?? p.ovr)) / 2;
+			return Math.max(0, p.mpg) * (0.45 + rate / 130);
+		});
+		const sum = weights.reduce((s, n) => s + n, 0);
+		const rounded = weights.map((w) => sum > 0 ? Math.round((w / sum) * 100) : 0);
+		let drift = (sum > 0 ? 100 : 0) - rounded.reduce((s, n) => s + n, 0);
+		const order = rounded.map((n, i) => i).sort((a, b) => rounded[b] - rounded[a] || b - a);
+		let guard = 0;
+		while (drift !== 0 && order.length && guard++ < 80) {
+			const idx = order[Math.abs(drift + guard) % order.length];
+			if (drift > 0) {
+				rounded[idx]++;
+				drift--;
+			} else if (rounded[idx] > 0) {
+				rounded[idx]--;
+				drift++;
+			} else break;
+		}
+		roster.forEach((p, i) => share.set(p.id, rounded[i]));
+	}
+	return players.map((p) => ({ ...p, usage: share.get(p.id) ?? p.usage ?? 0 }));
 }
 var POS = [
 	"PG",
@@ -268,7 +304,7 @@ export function ensurePlayer(p, rng) {
 		portalSeason: Number.isFinite(p?.portalSeason) ? p.portalSeason : void 0,
 		focus: p?.focus === "shoot" || p?.focus === "finish" || p?.focus === "defense" || p?.focus === "iq" || p?.focus === "balanced" ? p.focus : "balanced",
 		growth: Array.isArray(p?.growth) ? p.growth.filter((g) => g && Number.isFinite(g.season) && Number.isFinite(g.ovr)).slice(-12) : [],
-		usage: Number.isFinite(p?.usage) ? clamp(Number(p.usage), 6, 40) : clamp(Math.round((Number.isFinite(p?.mpg) ? Number(p.mpg) : 12) * 2.15), 8, 38),
+		usage: Number.isFinite(p?.usage) ? clamp(Number(p.usage), 0, 40) : clamp(Math.round((Number.isFinite(p?.mpg) ? Number(p.mpg) : 0) * 1.1), 0, 36),
 		country: typeof p?.country === "string" ? p.country : void 0,
 		freak: Boolean(p?.freak) || void 0,
 		freakTag: typeof p?.freakTag === "string" ? p.freakTag : void 0,
@@ -653,12 +689,15 @@ export function inSeasonGrowth(state, teamId, rng) {
 		const nextOvr = compositeOvr(skills);
 		const label = key === "shoot" ? "midrange" : key === "finish" ? "finishing" : key === "defense" ? "defense" : "IQ";
 		const from = plan === "film" ? "film" : plan === "hard" ? "hard practice" : plan === "rest" ? "a light week" : "skill work";
+		const prev = (p.growth ?? []).filter((g) => g && g.season === state.season);
+		const jump = prev.reduce((n, g) => n + (g.jump || 0), 0) + 1;
+		const growth = [...(p.growth ?? []).filter((g) => !g || g.season !== state.season), { season: state.season, ovr: nextOvr, focus: p.focus ?? "balanced", jump, note: `+${jump} ${label} from ${from}` }].slice(-8);
 		return {
 			...p,
 			skills,
 			ovr: nextOvr,
 			potential: Math.max(p.potential, nextOvr),
-			growth: [...(p.growth ?? []), { season: state.season, ovr: nextOvr, focus: p.focus ?? "balanced", jump: 1, note: `+1 ${label} from ${from}` }].slice(-8)
+			growth
 		};
 	});
 }
@@ -847,6 +886,33 @@ export function closeSeason(state) {
 	recordHof(next);
 	return next;
 }
+function advanceClasses(players) {
+	return players.filter((p) => p.redshirt || p.year < 4).map((p) => {
+		if (p.redshirt) return {
+			...p,
+			redshirt: false,
+			usedRedshirt: true,
+			injury: null,
+			seasonMinutes: 0,
+			seasonGames: 0,
+			stats: void 0,
+			morale: clamp(p.morale + 2, 40, 88)
+		};
+		return {
+			...p,
+			year: Math.min(4, (p.year || 1) + 1),
+			seasonMinutes: 0,
+			seasonGames: 0,
+			careerMinutes: p.careerMinutes ?? 0,
+			careerGames: p.careerGames ?? 0,
+			career: rollCareerSafe(p.stats, p.career),
+			stats: void 0,
+			morale: clamp(p.morale + 4, 40, 88),
+			injury: null,
+			redshirt: false
+		};
+	});
+}
 export function enterOffseason(state) {
 	if (state.phase === "offseason" && state.offseasonReport) return state;
 	const closed = closeSeason(state);
@@ -869,9 +935,18 @@ export function enterOffseason(state) {
 	});
 	const you = withDraft.teams[withDraft.playerTeamId];
 	const pointsEarned = 1 + (you.wins > you.losses ? 1 : 0) + (you.confW >= 10 ? 1 : 0);
+	const graduating = withDraft.players.filter((p) => p.teamId === withDraft.playerTeamId && p.year >= 4 && !p.redshirt);
+	let rosterState = withDraft;
+	if (rosterState.rosterRolled !== rosterState.season) {
+		rosterState = {
+			...rosterState,
+			players: advanceClasses(rosterState.players),
+			rosterRolled: rosterState.season
+		};
+	}
 	const report = {
 		grew: [],
-		graduated: withDraft.players.filter((p) => p.teamId === withDraft.playerTeamId && p.year >= 4 && !p.redshirt).map((p) => ({
+		graduated: graduating.map((p) => ({
 			name: `${p.first} ${p.last}`,
 			ovr: p.ovr
 		})),
@@ -879,19 +954,19 @@ export function enterOffseason(state) {
 		walkons: [],
 		pointsEarned
 	};
-	const school = TEAM_BY_ID[withDraft.playerTeamId];
-	const year = withDraft.history.log[withDraft.history.log.length - 1];
+	const school = TEAM_BY_ID[rosterState.playerTeamId];
+	const year = rosterState.history.log[rosterState.history.log.length - 1];
 	const extra = year ? `${year.wins}-${year.losses}${year.confTitle ? ", conference title" : ""}${year.run === "title" ? ", national title" : year.run === "f4" ? ", Final Four" : year.run === "e8" ? ", Elite Eight" : year.run === "s16" ? ", Sweet 16" : year.ncaaBid ? ", NCAA bid" : year.run === "nit" ? ", NIT" : year.run === "crown" ? ", CBI" : ""}.` : "";
 	const honor = yoursPoy ? ` ${yoursPoy.name} is national player of the year.` : awards.some((a) => a.yours && a.kind === "all-american") ? " An All-American on the roster." : "";
 	const opened = openCamp({
-		...withDraft,
+		...rosterState,
 		phase: "offseason",
 		liveGame: null,
 		pendingPresser: null,
 		pendingStory: null,
 		skillPoints: (closed.skillPoints ?? 0) + pointsEarned,
 		offseasonReport: report,
-		news: [brief(closed.week, `Offseason opens in ${school.name}`, [`${school.name} closed the year ${extra.trim() || "without a banner"}.${honor} You earned ${pointsEarned} coaching point${pointsEarned === 1 ? "" : "s"} for the summer.`, "Film first. Then stay-or-go. Then camp. Then the portal, if it's that kind of year. Then whoever is still in the gym."], year?.title || year?.confTitle ? "good" : "even", "Notebook"), ...withDraft.news].slice(0, 60)
+		news: [brief(closed.week, `Offseason opens in ${school.name}`, [`${school.name} closed the year ${extra.trim() || "without a banner"}.${honor} You earned ${pointsEarned} coaching point${pointsEarned === 1 ? "" : "s"} for the summer.`, "Film first. Then stay-or-go. Then camp. Then the portal, if it's that kind of year. Then whoever is still in the gym."], year?.title || year?.confTitle ? "good" : "even", "Notebook"), ...rosterState.news].slice(0, 60)
 	});
 	const carded = {
 		...opened,
@@ -947,33 +1022,13 @@ export function nextSeason(state) {
 		reportCard: makeReportCard(state)
 	};
 	const commits = resolveCommits(state, rng);
-	let players = state.players.filter((p) => p.redshirt || p.year < 4);
-	players = players.map((p) => {
-		if (p.redshirt) return {
-			...p,
-			redshirt: false,
-			usedRedshirt: true,
-			injury: null,
-			seasonMinutes: 0,
-			seasonGames: 0,
-			stats: void 0,
-			career: p.career,
-			morale: clamp(p.morale + 2, 40, 88)
-		};
-		return {
-			...p,
-			year: p.year + 1,
-			seasonMinutes: 0,
-			seasonGames: 0,
-			careerMinutes: p.careerMinutes ?? 0,
-			careerGames: p.careerGames ?? 0,
-			career: rollCareerSafe(p.stats, p.career),
-			stats: void 0,
-			morale: clamp(p.morale + 4, 40, 88),
-			injury: null,
-			redshirt: false
-		};
-	});
+	let players = state.rosterRolled === state.season ? state.players.map((p) => ({
+		...p,
+		seasonMinutes: 0,
+		seasonGames: 0,
+		stats: void 0,
+		injury: null
+	})) : advanceClasses(state.players);
 	const incoming = [];
 	const byTeam = {};
 	for (const r of commits) {
@@ -1042,11 +1097,13 @@ export function nextSeason(state) {
 			roster = roster.filter((p) => !cut.has(p.id));
 		}
 		roster.sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+		const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
 		for (let idx = 0; idx < roster.length; idx++) {
-			roster[idx].mpg = idx < 5 ? 28 : idx < 8 ? 18 : 8;
+			roster[idx].mpg = minutes[idx] ?? 0;
 		}
 		rosterOf.set(team.id, roster);
 	}
+	players = normalizeUsage(players);
 	bustChemCache();
 	const teams = Object.fromEntries(Object.values(state.teams).map((t) => [t.id, {
 		...t,
@@ -1294,5 +1351,30 @@ export function recruitsFor(seed, season): Recruit[] {
 		const name = randomPersonName(rng, used);
 		out.push(makeJuco(season, n, stars, rng, used, name));
 	});
-	return out;
+	return seedRecruitBoard(out, rng);
+}
+function seedRecruitBoard(recruits, rng) {
+	const band = (lo, hi) => TEAMS.filter((t) => t.prestige >= lo && t.prestige < hi).map((t) => t.id);
+	const powers = band(80, 200);
+	const high = band(70, 80);
+	const mid = band(58, 70);
+	const low = band(0, 58);
+	const shuffle = (arr) => {
+		const a = [...arr];
+		for (let i = a.length - 1; i > 0; i--) {
+			const j = Math.floor(rng() * (i + 1));
+			const t = a[i];
+			a[i] = a[j];
+			a[j] = t;
+		}
+		return a;
+	};
+	return recruits.map((r) => {
+		const pool = r.stars >= 5 ? powers : r.stars === 4 ? [...powers, ...high] : r.stars === 3 ? [...high, ...mid] : [...mid, ...low];
+		const want = r.stars >= 5 ? 7 : r.stars === 4 ? 5 : r.stars === 3 ? 3 : 2;
+		const offers = shuffle(pool).slice(0, Math.min(want, pool.length));
+		const interest = { ...(r.interest ?? {}) };
+		for (const id of offers) if (interest[id] == null) interest[id] = prestigeFit(r, id);
+		return { ...r, offers, interest };
+	});
 }

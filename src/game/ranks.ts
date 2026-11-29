@@ -553,7 +553,10 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   const next = gamesLeft.sort((x, y) => x.week - y.week)[0];
   const quadNext = next ? gameQuad(state, next, teamId) : null;
   let need = "Play the next game.";
-  if (path === "auto") need = "Win the league and the bid is yours.";
+  const you = teamId;
+  const conf = state.teams[you]?.conference;
+  const wonAuto = Boolean((conf && state.selection?.autos?.[conf] === you) || state.selection?.confTourney === you || state.selection?.ncaa?.some((b) => b.teamId === you && b.path === "auto"));
+  if (path === "auto") need = wonAuto ? "Auto bid. You won the conference tournament." : "Projected auto bid. Win the league and it is yours.";
   else if (path === "at-large" && (n?.rank ?? 99) <= 40) need = "You're in good shape. Don't drop a bad loss.";
   else if (path === "at-large") need = "A Quad 1 win would lock it. A Quad 4 loss would hurt.";
   else if (path === "bubble") need = q1w === 0 ? "You need a Quad 1 win." : "Win the games in front of you. A bad loss can knock you out.";
@@ -575,6 +578,21 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
     need,
     quadNext,
   };
+}
+
+export function autoBidLabel(state: GameState, path: string): string {
+  if (path === "at-large") return "At-large";
+  if (path === "bubble") return "On the bubble";
+  if (path === "nit") return "NIT";
+  if (path !== "auto") return "Outside the field";
+  const you = state.playerTeamId;
+  const conf = state.teams[you]?.conference;
+  const won = Boolean(
+    (conf && state.selection?.autos?.[conf] === you)
+    || state.selection?.confTourney === you
+    || state.selection?.ncaa?.some((b) => b.teamId === you && b.path === "auto"),
+  );
+  return won ? "Auto bid" : "Projected auto bid";
 }
 
 /** One line for Gym, Selection Day, and the résumé once the field is locked. */

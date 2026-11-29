@@ -78,8 +78,9 @@ function sk(p: Player, key: keyof Player["skills"]): number {
 }
 
 function usageW(p: Player): number {
-  const usg = p.usage ?? p.mpg * 2.15;
-  return Math.max(0.4, p.mpg) * (0.55 + usg / 50) * (0.7 + sk(p, "shoot") * 0.4 + sk(p, "finish") * 0.45);
+  const usg = p.usage ?? Math.max(1, Math.round(p.mpg * 0.9));
+  const rate = 0.62 + sk(p, "shoot") * 0.28 + sk(p, "finish") * 0.34;
+  return Math.max(0.08, usg) * rate;
 }
 
 function pickWeighted(rng: Rng, players: Player[], weight: (p: Player) => number): Player {

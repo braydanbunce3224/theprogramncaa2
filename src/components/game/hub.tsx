@@ -7,7 +7,7 @@ import { teamChemistry } from "@/game/chemistry";
 import { contractLine, contractProgress } from "@/game/contract";
 import { complianceLabel, complianceNote } from "@/game/compliance";
 import { tapeLine, teamTape } from "@/game/analytics";
-import { hangLine, mlLabel, spreadText } from "@/game/market";
+import { hangLine, boardLine } from "@/game/market";
 import { COACH_AXES } from "@/game/develop";
 import { bindTap } from "@/lib/tap";
 import { CBI, NCAA, NIT, gameKindShort, phaseLabel, outletLabel, siteWord } from "@/game/brand";
@@ -18,8 +18,8 @@ import { gymTease } from "@/game/gym";
 import { rivalryTease } from "@/game/rivalry";
 import { downloadText, seasonReport } from "@/game/sheet";
 import { siteRecordLine } from "@/game/present";
-import { netHoldLine, netReleased, weekDateLabel } from "@/game/calendar";
-import { marchCall } from "@/game/ranks";
+import { netHoldLine, netReleased, weekDateLabel, momentYear } from "@/game/calendar";
+import { marchCall, autoBidLabel } from "@/game/ranks";
 
 export function Hub() {
   const { state, simWeek, simGame, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, saveNow, setAssisted, openContract, openRecap } = useGame();
@@ -52,7 +52,7 @@ export function Hub() {
       <div className="scoreboard">
         <p className="scoreboard-kicker">
           {identityName(state.identity)} · {phaseLabel(state.phase, state.week)}
-          {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ""} · {state.season}
+          {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${momentYear(state)}`}
         </p>
         <h1 className="scoreboard-name">{school.name}</h1>
         <div className="scoreboard-leds">
@@ -172,7 +172,7 @@ export function Hub() {
           <p className="text-xs tracking-[0.16em] text-muted uppercase">{seasonRun.active ? "Simulating the year" : "Season sim"}</p>
           <p className="font-display mt-1 text-2xl">
             {phaseLabel(state.phase, state.week)}
-            {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ""} · {t.wins}-{t.losses}
+            {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${momentYear(state)}`} · {t.wins}-{t.losses}
           </p>
           {seasonRun.active && (
             <button type="button" className="mt-3 min-h-12 rounded-lg bg-accent px-4 font-semibold text-accent-fg" {...bindTap(stopSeason)}>
@@ -241,7 +241,7 @@ export function Hub() {
       {off && state.offseasonReport && (
         <div className="rounded-xl bg-elevated p-4 panel">
           <p className="text-xs tracking-widest text-muted uppercase">Development report</p>
-          <p className="font-display mt-1 text-2xl">{state.season} film</p>
+          <p className="font-display mt-1 text-2xl">{momentYear(state)} film</p>
           <ul className="mt-3 space-y-1 text-sm">
             {state.offseasonReport.grew.length === 0 && <li className="text-muted">No big jumps this summer.</li>}
             {state.offseasonReport.grew.map((g) => (
@@ -512,9 +512,18 @@ function ResumeStrip() {
   if (!state || state.phase === "preseason" || state.phase === "offseason") return null;
   const r = resumeOf(state);
   const locked = Boolean(state.selection?.ncaa?.length);
+  const bid = autoBidLabel(state, r.path);
   const tag = locked
     ? marchCall(state)
-    : r.path === "auto" ? "Auto bid" : r.path === "at-large" ? `In as a ${r.seed}` : r.path === "bubble" ? "On the bubble" : r.path === "nit" ? "NIT" : "Outside the field";
+    : r.path === "auto"
+      ? bid
+      : r.path === "at-large"
+        ? `In as a ${r.seed}`
+        : r.path === "bubble"
+          ? "On the bubble"
+          : r.path === "nit"
+            ? "NIT"
+            : "Outside the field";
   return (
     <button type="button" className="desk-tile" {...bindTap(() => openRanks("bubble"))}>
       <p className="desk-kicker">Résumé</p>
@@ -611,20 +620,13 @@ function CardStrip() {
   }
   if (!exp) return null;
   const need = state.contract?.clauses.find((c) => c.kind === "wins")?.target;
-  const gap = need == null ? null : need - exp.wins;
   return (
     <div className="desk-tile">
       <p className="desk-kicker">Expectations</p>
       <p className="desk-head">{exp.wins} projected{need != null ? ` · ${need} required` : ""}</p>
       <p className="desk-note">
-        {need == null || gap == null
-          ? exp.note
-          : gap > 0
-            ? `Roster projection: ${exp.wins} wins. Contract requirement: ${need}. That's ${gap} above this roster.`
-            : gap < 0
-              ? `Roster projection: ${exp.wins} wins. Contract requirement: ${need}. This roster is ${-gap} ahead of the job.`
-              : `Roster projection: ${exp.wins} wins. That matches the contract.`}
-        {exp.ncaa ? " A bid is in range." : ""}
+        {exp.note}
+        {need != null ? ` The contract asks for ${need}.` : ""}
       </p>
     </div>
   );
@@ -690,7 +692,7 @@ function MarketStrip() {
   const line = next ? hangLine(state, next) : null;
   const home = line ? TEAM_BY_ID[line.homeId] : null;
   const away = line ? TEAM_BY_ID[line.awayId] : null;
-  const fav = line && home && away ? spreadText(line.homeSpread, home.abbr, away.abbr) : null;
+  const fav = line && home && away ? boardLine(line, home.abbr, away.abbr) : null;
   return (
     <button
       type="button"
@@ -699,7 +701,7 @@ function MarketStrip() {
     >
       <p className="desk-kicker">Betting odds</p>
       <p className="desk-head">
-        {fav && line ? `${fav} · ${mlLabel(line.mlHome)} / ${mlLabel(line.mlAway)}` : "Lines"}
+        {fav ?? "Lines"}
       </p>
       <p className="desk-note">{line ? `O/U ${line.total} · ${Math.round(line.pHome * 100)}% home` : "Spread, moneyline, total"}</p>
     </button>

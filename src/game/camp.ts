@@ -139,14 +139,16 @@ function applyPoints(p: Player, n: number, focus: DevFocus, rng: Rng): Player {
 
 function recordGrowth(p: Player, before: number, season: number, focus: DevFocus): Player {
   const jump = p.ovr - before;
-  const row = { season, ovr: p.ovr, focus, jump };
-  const growth = [...(p.growth ?? []).filter((g) => g.season !== season), row].slice(-12);
-  return { ...p, growth };
+  const prev = (p.growth ?? []).filter((g) => g.season === season);
+  if (jump === 0) return p;
+  const rest = (p.growth ?? []).filter((g) => g.season !== season);
+  const row = { season, ovr: p.ovr, focus, jump: prev.reduce((n, g) => n + (g.jump || 0), 0) + jump };
+  return { ...p, growth: [...rest, row].slice(-12) };
 }
 
 export function lockCamp(state: GameState, rng?: Rng): GameState {
   const camp = state.camp;
-  if (camp && camp.locked && camp.season === state.season && camp.jumps.length) return state;
+  if (camp?.locked && camp.season === state.season) return state;
   const r = rng ?? mulberry32(state.seed ^ (state.season * 104729) ^ 0xc4);
   const you = state.playerTeamId;
   const devYou = state.coachSkills?.development ?? 46;

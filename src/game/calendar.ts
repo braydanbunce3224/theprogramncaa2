@@ -14,7 +14,18 @@ export function weekStart(season: number, week: number): Date {
 
 export function weekDateLabel(season: number, week: number): string {
   const d = weekStart(season, week);
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
+/** Calendar year for a screen. `season` stays the fall year. January through the summer read as season+1. */
+export function momentYear(state: { season: number; phase: string; week: number }): number {
+  if (state.phase === "preseason" || state.week <= 0 && state.phase === "regular") return state.season;
+  if (state.phase === "regular") return weekStart(state.season, Math.max(1, state.week)).getUTCFullYear();
+  return state.season + 1;
+}
+
+export function seasonSpan(season: number): string {
+  return `${season}–${String(season + 1).slice(-2)}`;
 }
 
 /** First regular-season week whose Monday falls in December. */

@@ -83,7 +83,7 @@
   --font-site: "Pixelify Sans", "Trebuchet MS", sans-serif;
   --font-display: "Pixelify Sans", "Trebuchet MS", sans-serif;
   --font-sans: "Pixelify Sans", "Trebuchet MS", sans-serif;
-  --font-hud: "Press Start 2P", "Pixelify Sans", monospace;
+  --font-hud: "Pixelify Sans", "Trebuchet MS", sans-serif;
   --vv-top: 0px;
   --vv-bottom: 0px;
   --vv-height: 100dvh;
@@ -115,7 +115,9 @@
     font-family: var(--font-sans);
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    text-rendering: auto;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "clig" 0, "dlig" 0, "calt" 0;
     overscroll-behavior: none;
     touch-action: manipulation;
     max-width: 100%;
@@ -201,12 +203,13 @@ html.is-framed .app-frame {
   position: fixed;
   left: 0.75rem;
   right: 0.75rem;
-  bottom: calc(var(--vv-bottom, 0px) + var(--dock-h) + 0.75rem);
+  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  bottom: auto;
   z-index: 35;
   pointer-events: none;
 }
 .feedback-dock > * {
-  pointer-events: auto;
+  pointer-events: none;
 }
 .flash-card {
   border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
@@ -1630,7 +1633,7 @@ html.title-booting .title-btn.is-queued,
   column-gap: 0.75rem;
   min-height: 2.75rem;
 }
-.min-row input { grid-column: 1 / -1; }
+.min-row input { grid-column: 1 / -1; accent-color: var(--color-accent); height: 1.75rem; width: 100%; }
 .min-name {
   min-width: 0;
   overflow: hidden;

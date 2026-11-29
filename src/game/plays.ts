@@ -10,6 +10,7 @@ import { clampPlayerFta, ftaCap, teamFtaCap, liveMinutes } from "./engine-util";
 import { reconcileFinal, logBoxFaults } from "./scoreFloor";
 import { gymLiveEdge, gymCrowd } from "./gym";
 import { rivalryEdge } from "./rivalry";
+import { hangLine } from "./market";
 import { fatigueOf } from "./program";
 import { FOUL_CLOCK, TWO_FOR_HI, TWO_FOR_LO, endgameMenu } from "./liveControls";
 
@@ -27,6 +28,12 @@ export function clockLabel(half, clock) {
 	const m = Math.floor(total / 60);
 	const s = total % 60;
 	return `${half >= 3 ? `OT${half - 2}` : `H${half}`} ${m}:${s.toString().padStart(2, "0")}`;
+}
+function finalLine(live) {
+	const home = TEAM_BY_ID[live.homeId]?.name ?? "Home";
+	const away = TEAM_BY_ID[live.awayId]?.name ?? "Away";
+	if ((live.awayScore ?? 0) > (live.homeScore ?? 0)) return `Final: ${away} ${live.awayScore}, ${home} ${live.homeScore}.`;
+	return `Final: ${home} ${live.homeScore}, ${away} ${live.awayScore}.`;
 }
 function roster(state, teamId) {
 	return availableRoster(state, teamId);
@@ -57,9 +64,10 @@ function pickPlayer(rng, r, prefer) {
 		careerGames: 0
 	};
 	const w = use.map((p) => {
-		const usg = p.usage ?? p.mpg * 2.15;
+		const usg = p.usage ?? Math.max(1, Math.round((p.mpg ?? 8) * 0.9));
 		const skill = prefer?.includes("C") || prefer?.includes("PF") ? p.skills?.finish ?? p.ovr : prefer?.includes("SG") || prefer?.includes("SF") ? p.skills?.shoot ?? p.ovr : ((p.skills?.shoot ?? p.ovr) + (p.skills?.finish ?? p.ovr) + (p.skills?.iq ?? p.ovr)) / 3;
-		return Math.max(1, p.mpg * 1.2 + usg * .85 + skill * .55);
+		const preferBonus = prefer?.includes(p.pos) ? 1.7 : prefer ? 0.62 : 1;
+		return Math.max(0.12, usg * (0.5 + skill / 180) * preferBonus);
 	});
 	let t = rng() * w.reduce((s, n) => s + n, 0);
 	for (let i = 0; i < use.length; i++) {
@@ -275,7 +283,7 @@ function clash(off, def) {
 	} else if (def === "trap") {
 		to += .08;
 		note = "Trap came.";
-	} else note = "Play whistled dead.";
+	} else note = "";
 	return {
 		two,
 		three,
@@ -495,6 +503,9 @@ export function startLiveGame(state) {
 	const away = teamOf(g.awayId);
 	if (!home || !away) return null;
 	const plan = state.gamePlan;
+	const line = hangLine(state, g);
+	const youHome = g.homeId === state.playerTeamId;
+	const pregameYou = Math.round((youHome ? line.pHome : 1 - line.pHome) * 100);
 	const live = {
 		slotId: g.id,
 		homeId: g.homeId,
@@ -525,7 +536,8 @@ export function startLiveGame(state) {
 		awayLines: availableRoster(state, g.awayId).slice(0, 13).map(blankLine),
 		timeoutsHome: 4,
 		timeoutsAway: 4,
-		shots: []
+		shots: [],
+		pregameYou
 	};
 	return {
 		...state,
@@ -1015,7 +1027,7 @@ export function simRestLive(state, opts = {}) {
 				...live,
 				log: [{
 					t: "Final",
-					text: `Final: ${TEAM_BY_ID[live.homeId]?.name} ${live.homeScore}, ${TEAM_BY_ID[live.awayId]?.name} ${live.awayScore}.`,
+					text: finalLine(live),
 					homeScore: live.homeScore,
 					awayScore: live.awayScore,
 					kind: "period"
@@ -1399,7 +1411,7 @@ function onePoss(state) {
 			});
 			finished.log = [{
 				t: "Final",
-				text: `Final: ${TEAM_BY_ID[finished.homeId]?.name} ${finished.homeScore}, ${TEAM_BY_ID[finished.awayId]?.name} ${finished.awayScore}.`,
+				text: finalLine(finished),
 				homeScore: finished.homeScore,
 				awayScore: finished.awayScore,
 				kind: "period"

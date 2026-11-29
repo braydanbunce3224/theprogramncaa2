@@ -1,5 +1,6 @@
 import { useGame } from "@/game/store";
 import { FOCUS_OPTS, campOf, classLabel } from "@/game/engine";
+import { momentYear } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 export function CampView() {
@@ -15,7 +16,7 @@ export function CampView() {
         ← Gym
       </button>
       <div>
-        <p className="text-xs tracking-[0.18em] text-muted uppercase">{state.season} · training camp</p>
+        <p className="text-xs tracking-[0.18em] text-muted uppercase">{momentYear(state)} · training camp</p>
         <h1 className="font-display mt-1 text-3xl">Camp</h1>
         <p className="mt-1 text-sm text-muted">
           {locked

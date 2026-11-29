@@ -1,5 +1,6 @@
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
+import { momentYear } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 const KIND: Record<string, string> = {
@@ -10,14 +11,15 @@ const KIND: Record<string, string> = {
 };
 
 export function CarouselView() {
-  const { state, advanceCarousel, declineCarouselOffer, takeJob } = useGame();
+  const { state, advanceCarousel, declineCarouselOffer, takeJob, skipCarousel } = useGame();
   if (!state?.carousel) return null;
   const session = state.carousel;
   const beat = session.beats[Math.min(session.index, session.beats.length - 1)];
   if (!beat || session.done) return null;
 
-  const n = session.beats.length;
-  const progress = n > 1 ? session.index / (n - 1) : 1;
+  const jobsOnly = session.beats.filter((b) => !b.recap && !b.quiet && !(b.yours && (b.decision === "fire" || b.decision === "offer")));
+  const jobN = jobsOnly.length;
+  const jobAt = jobsOnly.filter((b) => session.beats.indexOf(b) <= session.index).length;
   const choosing = Boolean(beat.yours && (beat.decision === "fire" || beat.decision === "offer"));
   const here = TEAM_BY_ID[state.playerTeamId];
   const jobs = (state.contractReview?.jobs ?? []).filter((j) => j.teamId !== state.playerTeamId && TEAM_BY_ID[j.teamId]);
@@ -28,9 +30,9 @@ export function CarouselView() {
     <div className="app-frame sel-show">
       <div className="sel-bar" />
       <div className="app-scroll sel-inner">
-        <p className="sel-kicker">Coaching carousel · {state.season}</p>
+        <p className="sel-kicker">Coaching carousel · {momentYear(state)}</p>
         <div className="sel-progress" aria-hidden>
-          <span style={{ width: `${Math.round(progress * 100)}%` }} />
+          <span style={{ width: `${Math.round((session.index / Math.max(1, session.beats.length - 1)) * 100)}%` }} />
         </div>
         {beat.recap ? (
           <>
@@ -49,17 +51,11 @@ export function CarouselView() {
         ) : (
           <>
             <p className="sel-kicker">
-              {session.index + 1} of {n}
-              {beat.quiet ? "" : ` · ${KIND[beat.kind] ?? "Move"}`}
+              {beat.recap ? "Recap" : choosing ? "Your seat" : beat.quiet ? "Quiet week" : `${jobAt} of ${jobN}`}
+              {!beat.quiet && !beat.recap && !choosing ? ` · ${KIND[beat.kind] ?? "Move"}` : ""}
             </p>
             <h1 className="sel-title">{choosing ? "Your call" : beat.school}</h1>
             <p className="sel-copy">{beat.note}</p>
-            {!beat.quiet && !choosing && (
-              <p className="sel-copy">
-                {beat.outName} out{beat.inName && beat.inName !== beat.outName ? `. ${beat.inName} in.` : "."}
-                {beat.record ? ` ${beat.record}.` : ""}
-              </p>
-            )}
             {choosing && (
               <div className="mt-4 flex flex-col gap-2">
                 {jobs.map((j) => {
@@ -84,6 +80,11 @@ export function CarouselView() {
         {choosing && (
           <button type="button" className="sel-btn" {...bindTap(declineCarouselOffer)}>
             Stay at {here?.name ?? "your school"}
+          </button>
+        )}
+        {!choosing && !beat.recap && (
+          <button type="button" className="sel-btn" {...bindTap(skipCarousel)}>
+            Skip to recap
           </button>
         )}
         {!choosing && (

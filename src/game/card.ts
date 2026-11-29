@@ -3,6 +3,9 @@ import { clamp } from "./rng";
 import { TEAM_BY_ID } from "./teams";
 import { promiseLine } from "./locker";
 import { yourAwards } from "./awards";
+import { clauseLive } from "./contract";
+
+const LETTERS = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"];
 
 function letterOf(score: number) {
   if (score >= 92) return "A";
@@ -17,14 +20,33 @@ function letterOf(score: number) {
   return "F";
 }
 
+function capLetter(letter: string, cap: string) {
+  const i = LETTERS.indexOf(letter);
+  const c = LETTERS.indexOf(cap);
+  if (i < 0 || c < 0) return letter;
+  return i < c ? cap : letter;
+}
+
+function efficiencyRank(state: GameState, teamId: string) {
+  const ids = Object.keys(state.teams).filter((id) => !state.teams[id]?.guest);
+  const em = (id: string) => {
+    const rot = state.players.filter((p) => p.teamId === id && !p.redshirt).sort((a, b) => b.ovr - a.ovr).slice(0, 8);
+    const ovr = rot.length ? rot.reduce((n, p) => n + p.ovr, 0) / rot.length : 62 + ((state.teams[id]?.prestige ?? 50) - 50) * 0.3;
+    const t = state.teams[id];
+    return (ovr - 70) * 1.35 + (t?.wins ?? 0) * 0.35 - (t?.losses ?? 0) * 0.35;
+  };
+  const order = ids.map((id) => ({ id, em: em(id) })).sort((a, b) => b.em - a.em || a.id.localeCompare(b.id));
+  const rank = order.findIndex((r) => r.id === teamId) + 1;
+  return { rank: rank > 0 ? rank : order.length, n: Math.max(2, order.length) };
+}
+
 export function makeExpectations(state: GameState): Expectations {
-  const t = state.teams[state.playerTeamId];
-  const prestige = t?.prestige ?? TEAM_BY_ID[state.playerTeamId]?.prestige ?? 60;
-  const rot = state.players.filter((p) => p.teamId === state.playerTeamId && !p.redshirt).sort((a, b) => b.ovr - a.ovr);
-  const talent = rot.slice(0, 8).reduce((n, p) => n + p.ovr, 0) / Math.max(1, Math.min(8, rot.length));
-  const wins = clamp(Math.round(7 + (prestige - 50) * 0.26 + (talent - 72) * 0.35), 6, 27);
-  const ncaa = prestige >= 74 || wins >= 20 || talent >= 80;
-  const note = `Projection, not the contract. This roster looks like a ${wins}-win team. ${ncaa ? "An NCAA bid is in range." : "An NCAA bid would be a bonus."}`;
+  const id = state.playerTeamId;
+  const { rank, n } = efficiencyRank(state, id);
+  const pct = clamp(0.78 - 0.56 * ((rank - 1) / (n - 1)), 0.16, 0.9);
+  const wins = clamp(Math.round(pct * 30), 5, 28);
+  const ncaa = rank <= 55 || wins >= 22;
+  const note = `Projection, not the contract. Efficiency rank ${rank} looks like a ${wins}-win team. ${ncaa ? "An NCAA bid is in range." : "An NCAA bid would be a bonus."}`;
   return { wins, ncaa, note };
 }
 
@@ -56,10 +78,16 @@ export function makeReportCard(state: GameState): SeasonCard {
   const compScore = clamp(92 - heat * 1.4, 20, 96);
   const awards = yourAwards(state).length;
   const awardScore = clamp(50 + awards * 10, 50, 98);
+  const clauses = (state.contract?.clauses ?? []).map((c) => clauseLive(state, c));
+  const missed = clauses.filter((c) => !c.met);
+  const clauseScore = clauses.length ? clamp(82 - missed.length * 26 + (clauses.length - missed.length) * 4, 16, 96) : 70;
+  const moodN = Math.round((state.adHeat + state.fanMood + state.donorMood) / 3);
 
   const grades = [
     grade("Wins", winScore, `${you.wins}-${you.losses} against a ${exp.wins}-win ask.`),
     grade("March", postScore, title ? "National champion." : ncaa ? "NCAA Tournament bid." : exp.ncaa ? "Missed the tournament." : "No bid expected."),
+    grade("Contract", clauseScore, missed.length ? `Missed ${missed.map((c) => c.label).join(", ")}.` : "Every clause was met."),
+    grade("Building", clamp(moodN, 20, 96), `AD ${state.adHeat} · fans ${state.fanMood} · donors ${state.donorMood}.`),
     grade("Development", devScore, campJumps ? `${campJumps} jump${campJumps === 1 ? "" : "s"} in camp.` : "No jumps."),
     grade("Locker room", lockerScore, promiseLine(state)),
     grade("Class", recScore, `${signed.length} signed · ${stars} stars in the class.`),
@@ -67,9 +95,19 @@ export function makeReportCard(state: GameState): SeasonCard {
     grade("Awards", awardScore, awards ? `${awards} national honor${awards === 1 ? "" : "s"}.` : "Nobody on the lists."),
   ];
 
-  const overallN = grades.reduce((n, g) => n + (g.letter.startsWith("A") ? 90 : g.letter.startsWith("B") ? 75 : g.letter.startsWith("C") ? 58 : g.letter.startsWith("D") ? 42 : 28), 0) / grades.length;
+  const weight = (label: string) => (label === "Wins" || label === "Contract" ? 2 : label === "Building" ? 1.5 : 1);
+  const band = (letter: string) => letter.startsWith("A") ? 90 : letter.startsWith("B") ? 75 : letter.startsWith("C") ? 58 : letter.startsWith("D") ? 42 : 28;
+  let num = 0;
+  let den = 0;
+  for (const g of grades) {
+    const w = weight(g.label);
+    num += band(g.letter) * w;
+    den += w;
+  }
   const bump = conf ? 4 : 0;
-  const overall = letterOf(overallN + bump + (title ? 8 : 0));
+  let overall = letterOf(num / den + bump + (title ? 8 : 0));
+  const missedWins = missed.some((c) => c.kind === "wins") || you.wins + 2 < exp.wins;
+  if (!title && !ncaa && missedWins && state.adHeat <= 48) overall = capLetter(overall, "C");
   const school = TEAM_BY_ID[you.id]?.name ?? "the program";
   const letter =
     overall.startsWith("A")

@@ -2,6 +2,7 @@ import { useGame } from "@/game/store";
 import { awardLine, awardRace } from "@/game/engine";
 import { TEAM_BY_ID } from "@/game/teams";
 import { bindTap } from "@/lib/tap";
+import { seasonSpan } from "@/game/calendar";
 
 export function AwardsView() {
   const { state, setView } = useGame();
@@ -24,7 +25,7 @@ export function AwardsView() {
         <p className="text-xs tracking-[0.18em] text-muted uppercase">Awards</p>
         <h1 className="font-display mt-1 text-3xl">Awards</h1>
         <p className="mt-1 text-sm text-muted">
-          {year.length ? `${state.season} lists are in. They use points, boards, assists, and wins — not a random name.` : "Watch list only until the year closes. Nobody has won it yet."}
+          {year.length ? `${seasonSpan(state.season)} lists are in. They use points, boards, assists, and wins — not a random name.` : "Watch list only until the year closes. Nobody has won it yet."}
         </p>
       </div>
       {state.watch && state.watch.length > 0 && (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
-import { interestIn, intlLabel, isTargeted, lastFit, portalAfford, portalChance, portalInterest, portalOf, portalOpen, reasonLine, recruitStage, recruitingProgress, scholarshipsLeft, settingsOf, signChance, signGate, fogTape, heatMark, nationalBoard, FreakKinds, freakLine } from "@/game/engine";
+import { interestIn, intlLabel, isTargeted, lastFit, portalAfford, portalChance, portalInterest, portalOf, portalOpen, reasonLine, recruitStage, recruitingProgress, scholarshipsLeft, settingsOf, signChance, signGate, fogTape, heatMark, nationalBoard, FreakKinds, freakLine, recruitBoard } from "@/game/engine";
 import { circleLine, commitWord, pipelineLine, poachWatch, rivalRows, signingBlurb } from "@/game/sheet";
 import { classShapeLine, leanMathLine } from "@/game/recruit-depth";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
@@ -92,7 +92,7 @@ export function RecruitingView() {
           {state.cpuRecruit ? " · staff's working" : ""}
         </p>
         <p className="mt-1 text-xs text-muted">
-          {prog.taken}/{prog.spots} spots filled.
+          {prog.returning + prog.taken}/{prog.spots} spots filled.
           {" "}
           {left} scholarship{left === 1 ? "" : "s"} left.
           Other schools are in on the same names. An elite player rarely commits in week one.
@@ -297,7 +297,7 @@ export function RecruitingView() {
                 <span style={{ width: `${interest}%` }} />
               </div>
               {(() => {
-                const battle = rivalRows(r.interest, r.committedTo);
+                const battle = recruitBoard(r, state);
                 const word = signed || signedElse ? "" : commitWord(settingsOf(state).flipsOn, Boolean(r.committedTo));
                 return (
                   <div className="mt-2 text-xs text-muted">

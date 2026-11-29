@@ -3,6 +3,7 @@ import { useGame } from "@/game/store";
 import { bindTap } from "@/lib/tap";
 import { outletLabel } from "@/game/brand";
 import { presentNews } from "@/game/wire";
+import { seasonSpan } from "@/game/calendar";
 import type { NewsArticle } from "@/game/types";
 
 function ArticleBody({ a, featured }: { a: NewsArticle; featured?: boolean }) {
@@ -76,7 +77,7 @@ export function NewsView() {
 
   return (
     <div className="wire-sheet">
-      <p className="wire-mast">News · {state.season}</p>
+      <p className="wire-mast">News · {seasonSpan(state.season)}</p>
       <h1 className="font-display text-3xl">News</h1>
       <p className="mt-1 text-sm text-muted">Recaps and notes from around the country.</p>
       <ArticleBody a={feature} featured />

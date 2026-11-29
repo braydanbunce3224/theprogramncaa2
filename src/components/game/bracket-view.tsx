@@ -6,6 +6,7 @@ import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, t
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
 import { ncaaRoundLabel, playInTag } from "@/game/brand";
+import { momentYear } from "@/game/calendar";
 
 export function BracketView() {
   const { state } = useGame();
@@ -78,9 +79,9 @@ function EspnBoard() {
         <span className="espn-by">
           {state.selection?.ncaa.length
             ? state.phase === "ncaa"
-              ? `Locked bracket · ${state.season}`
-              : `Locked field · ${state.season}`
-            : `Projection · ${state.season}`}
+              ? `Locked bracket · ${momentYear(state)}`
+              : `Locked field · ${momentYear(state)}`
+            : `Projection · ${momentYear(state)}`}
         </span>
       </div>
       <div className="chip-row espn-regions">
@@ -164,12 +165,13 @@ function CbsBoard() {
   }, [state, field]);
   if (!state || !bubble) return null;
   const you = state.playerTeamId;
+  const locked = Boolean(state.selection?.ncaa.length);
   return (
     <div className="rank-cbs">
       <div className="cbs-top">
         <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
         <p className="cbs-title">NCAA Tournament Bracket</p>
-        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${state.season}` : `Projection · ${state.season} field of ${fieldSize(state.season)}`}</p>
+        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${momentYear(state)}` : `Projection · ${momentYear(state)} field of ${fieldSize(state.season)}`}</p>
       </div>
       <div className="chip-row cbs-regions">
         <button type="button" className={region === "all" ? "on" : ""} {...bindTap(() => setRegion("all"))}>
@@ -195,7 +197,7 @@ function CbsBoard() {
                     {teams.length ? teams.map((b) => (
                       <span key={b.teamId} className="block">
                         <span className="cbs-name">{TEAM_BY_ID[b.teamId]?.name}</span>
-                        <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
+                        <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? (locked ? " · AUTO" : " · PROJ") : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
                       </span>
                     )) : <span className="cbs-name">—</span>}
                   </div>
@@ -212,8 +214,8 @@ function CbsBoard() {
             const b = seedTeams(regionTeams(field, region), lo);
             return (
               <div key={`${region}-${hi}`} className="cbs-pair">
-                <CbsGame seed={hi} bids={a} you={you} state={state} />
-                <CbsGame seed={lo} bids={b} you={you} state={state} />
+                <CbsGame seed={hi} bids={a} you={you} state={state} locked={locked} />
+                <CbsGame seed={lo} bids={b} you={you} state={state} locked={locked} />
               </div>
             );
           })}
@@ -237,7 +239,7 @@ function CbsBoard() {
   );
 }
 
-function CbsGame({ seed, bids, you, state }: { seed: number; bids: NcaaBid[]; you: string; state: GameState }) {
+function CbsGame({ seed, bids, you, state, locked }: { seed: number; bids: NcaaBid[]; you: string; state: GameState; locked: boolean }) {
   const mine = bids.some((x) => x.teamId === you);
   return (
     <div className={`cbs-game ${mine ? "you" : ""}`}>
@@ -246,7 +248,7 @@ function CbsGame({ seed, bids, you, state }: { seed: number; bids: NcaaBid[]; yo
         {bids.length ? bids.map((b) => (
           <span key={b.teamId} className="block">
             <span className="cbs-name">{TEAM_BY_ID[b.teamId]?.name}</span>
-            <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? " · AUTO" : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
+            <span className="cbs-rec">{recOf(state, b.teamId)}{b.path === "auto" ? (locked ? " · AUTO" : " · PROJ") : ""}{b.playIn ? ` · ${playInTag(state.season)}` : ""}</span>
           </span>
         )) : <span className="cbs-name">—</span>}
       </span>

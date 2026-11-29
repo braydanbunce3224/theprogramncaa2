@@ -11,7 +11,7 @@ import { listCustomSchools, loadCustomSchools } from "./custom-schools";
 import { simContest, scaleLiveMinutes } from "./sim";
 import { gameCtx } from "./presser";
 import { afterGameMail, weeklyStakeholderMail } from "./mail";
-import { makePlayer, recruitsFor, inSeasonGrowth, nextSeason as rollSeason, spendCoachPoint, setPlayerMpg, setPlayerUsage, DEFAULT_COACH, emptyHistory, enterOffseason, recruitInterest, seedHeat, prestigeFit } from "./develop";
+import { makePlayer, recruitsFor, inSeasonGrowth, nextSeason as rollSeason, spendCoachPoint, setPlayerMpg, setPlayerUsage, DEFAULT_COACH, emptyHistory, enterOffseason, recruitInterest, seedHeat, prestigeFit, normalizeUsage } from "./develop";
 import { simRestLive, startLiveGame, stepLive } from "./plays";
 export { simRestLive, startLiveGame, stepLive, offeredCalls, OFF_OPTS, DEF_OPTS, crowdFill, clockLabel, liveYouOffense } from "./plays";
 import { continuePostseason } from "./selection";
@@ -100,6 +100,7 @@ function rosterFor(seed: number, teamId: string, prestige: number): Player[] {
   const rng = mulberry32(seed ^ hashString(teamId));
   const used = new Set<string>();
   const out: Player[] = [];
+  const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
   for (let i = 0; i < 13; i++) {
     const pos = (["PG", "SG", "SF", "PF", "C"] as const)[i % 5];
     const base = 68 + (prestige - 50) * 0.32;
@@ -114,11 +115,11 @@ function rosterFor(seed: number, teamId: string, prestige: number): Player[] {
       year: 1 + (i % 4),
       teamId,
       ovr,
-      mpg: i < 5 ? 26 : i < 8 ? 12 : 6,
+      mpg: minutes[i] ?? 0,
       rng,
     }));
   }
-  return out;
+  return normalizeUsage(out);
 }
 
 function roundRobinRounds(ids: string[]): { home: string; away: string }[][] {
@@ -148,17 +149,27 @@ function mirrorRounds(rounds: { home: string; away: string }[][]) {
   return rounds.map((pairs) => pairs.map((p) => ({ home: p.away, away: p.home })));
 }
 
-function packConfWeeks(roundCount: number, weeks: number[]): number[] {
-  if (roundCount <= weeks.length) return weeks.slice(0, roundCount);
-  const out = [...weeks];
-  const extra = roundCount - weeks.length;
-  const doubles: number[] = [];
-  for (let i = weeks.length - 1; i >= 1 && doubles.length < extra; i--) doubles.push(weeks[i]!);
-  for (let i = 0; doubles.length < extra && i < weeks.length; i++) {
-    const w = weeks[i]!;
-    if (!doubles.includes(w)) doubles.push(w);
+function packConfWeeks(rounds: { home: string; away: string }[][], weeks: number[]): number[] {
+  const load = new Map(weeks.map((w) => [w, 0]));
+  const used = new Map<number, Set<string>>();
+  const out: number[] = [];
+  for (const pairs of rounds) {
+    const keys = pairs.map((p) => (p.home < p.away ? `${p.home}|${p.away}` : `${p.away}|${p.home}`));
+    const order = [...weeks].sort((a, b) => (load.get(a)! - load.get(b)!) || a - b);
+    let week = weeks[weeks.length - 1] ?? 9;
+    for (const w of order) {
+      if ((load.get(w) ?? 0) >= 2) continue;
+      const have = used.get(w);
+      if (have && keys.some((k) => have.has(k))) continue;
+      week = w;
+      break;
+    }
+    const have = used.get(week) ?? new Set<string>();
+    for (const k of keys) have.add(k);
+    used.set(week, have);
+    load.set(week, (load.get(week) ?? 0) + 1);
+    out.push(week);
   }
-  out.push(...doubles.slice(0, extra));
   return out;
 }
 
@@ -218,12 +229,36 @@ function rebalanceHomeAway(slots: GameSlot[]): GameSlot[] {
   return out;
 }
 
+function gamesInRounds(id: string, rounds: { home: string; away: string }[][]) {
+  let n = 0;
+  for (const pairs of rounds) for (const p of pairs) if (p.home === id || p.away === id) n++;
+  return n;
+}
+
+function confRoundsFor(members: string[]) {
+  const once = roundRobinRounds(members);
+  const mirror = mirrorRounds(once);
+  const onceN = gamesInRounds(members[0]!, once);
+  const full = onceN * 2;
+  const target = full >= 18 && full <= 20 ? full : 18;
+  const rounds = [...once];
+  const played = (id: string) => gamesInRounds(id, rounds);
+  const queue = [...mirror, ...once, ...mirror, ...once];
+  for (const row of queue) {
+    if (members.every((id) => played(id) >= target)) break;
+    if (members.some((id) => played(id) >= 20)) break;
+    rounds.push(row);
+  }
+  const got = played(members[0]!);
+  return { rounds, doubled: got === full && full >= 18 && full <= 20 };
+}
+
 function confSchedule(seed: number, teams: Record<string, TeamRuntime>): GameSlot[] {
   const rng = mulberry32(seed ^ 0xc0ff);
   const slots: GameSlot[] = [];
   let n = 0;
   const confWeeks: number[] = [];
-  for (let w = 6; w <= REGULAR_WEEKS; w++) confWeeks.push(w);
+  for (let w = 9; w <= REGULAR_WEEKS; w++) confWeeks.push(w);
   for (const conf of CONFERENCES) {
     if (!conferencePlaysLeague(conf.id)) continue;
     const members = Object.values(teams).filter((t) => t.conference === conf.id).map((t) => t.id);
@@ -234,16 +269,12 @@ function confSchedule(seed: number, teams: Record<string, TeamRuntime>): GameSlo
       members[i] = members[j]!;
       members[j] = tmp;
     }
-    const once = roundRobinRounds(members);
-    const double = members.length <= 11 && (members.length - 1) * 2 <= 20;
-    let rounds = double ? [...once, ...mirrorRounds(once)] : once;
-    if (!double && members.length % 2 === 0 && rounds.length % 2 === 1 && rounds.length > 2) {
-      rounds = rounds.slice(0, -1);
-    }
-    const weeks = packConfWeeks(rounds.length, confWeeks);
+    const built = confRoundsFor(members);
+    const rounds = built.rounds;
+    const weeks = packConfWeeks(rounds, confWeeks);
     const confSlots: GameSlot[] = [];
     rounds.forEach((pairs, ri) => {
-      const week = weeks[ri] ?? 6;
+      const week = weeks[ri] ?? confWeeks[confWeeks.length - 1] ?? 9;
       for (const p of pairs) {
         confSlots.push({
           id: `c-${conf.id}-${n++}`,
@@ -255,7 +286,7 @@ function confSchedule(seed: number, teams: Record<string, TeamRuntime>): GameSlo
         });
       }
     });
-    slots.push(...(double ? confSlots : rebalanceHomeAway(confSlots)));
+    slots.push(...(built.doubled ? confSlots : rebalanceHomeAway(confSlots)));
   }
   return slots;
 }
@@ -759,9 +790,18 @@ function fillBoard(state: GameState): GameSlot[] {
     booked.add(`${g.week}|${lo}|${hiId}`);
   }
 
-  const early = [1, 2, 3, 4, 5];
+  const early = [1, 2, 3, 4, 5, 6, 7, 8];
   const allW: number[] = [];
   for (let w = 1; w <= REGULAR_WEEKS; w++) allW.push(w);
+  const confN = new Int16Array(n);
+  for (const g of slots) {
+    if (g.kind !== "conference") continue;
+    const hi = indexOf.get(g.homeId);
+    const ai = indexOf.get(g.awayId);
+    if (hi != null) confN[hi]++;
+    if (ai != null) confN[ai]++;
+  }
+  const poolFor = (ai: number, bi: number) => (confN[ai]! >= 8 || confN[bi]! >= 8 ? early : allW);
 
   const tryPair = (ai: number, bi: number, pool: number[]) => {
     if (ai === bi) return false;
@@ -801,7 +841,7 @@ function fillBoard(state: GameState): GameSlot[] {
       for (let k = 0; k < n; k++) {
         const b = (start + k) % n;
         if (b === youI) continue;
-        if (tryPair(youI, b, allW)) {
+        if (tryPair(youI, b, poolFor(youI, b))) {
           hit = true;
           break;
         }
@@ -812,7 +852,6 @@ function fillBoard(state: GameState): GameSlot[] {
 
   for (let pass = 0; pass < 10; pass++) {
     let added = 0;
-    const pool = pass < 4 ? early : allW;
     for (let a = 0; a < n; a++) {
       if (total[a] >= MAX_GAMES) continue;
       const start = Math.floor(rng() * n);
@@ -820,7 +859,7 @@ function fillBoard(state: GameState): GameSlot[] {
       for (let k = 0; k < n && tries < 4 && total[a] < MAX_GAMES; k++) {
         const b = (start + k) % n;
         if (b === a || total[b] >= MAX_GAMES) continue;
-        if (tryPair(a, b, pool)) {
+        if (tryPair(a, b, poolFor(a, b))) {
           added++;
           tries++;
         }
@@ -1398,6 +1437,21 @@ export function interestIn(r: Recruit, teamId: string, state?: GameState) {
   const heat = recruitInterest(r, teamId) + (mem ? mem.pipe + mem.bond : pipelineBonus(r, teamId));
   const extra = state && teamId === state.playerTeamId ? recruitBias(state) + staffRecruitBonus(state) : 0;
   return clamp(heat + extra, 0, 99);
+}
+
+/** Same number the card shows, for every school on the offer list. */
+export function recruitBoard(r: Recruit, state: GameState) {
+  const ids = new Set<string>([...r.offers, ...Object.keys(r.interest ?? {})]);
+  if (r.committedTo) ids.add(r.committedTo);
+  const you = state.playerTeamId;
+  if (r.offers.includes(you) || r.visits.includes(you) || you in (r.interest ?? {})) ids.add(you);
+  const rows = [...ids]
+    .map((id) => ({ id, name: TEAM_BY_ID[id]?.name ?? id, n: interestIn(r, id, state) }))
+    .filter((row) => row.n > 0)
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+    .slice(0, 4);
+  const lean = r.committedTo ? (TEAM_BY_ID[r.committedTo]?.name ?? "") : rows[0]?.name ?? "";
+  return { rows, lean };
 }
 
 export function isTargeted(r: Recruit, teamId: string) {

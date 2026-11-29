@@ -190,16 +190,22 @@ function biggestRun(log: LiveEvent[]): { side: "home" | "away"; pts: number } | 
 }
 
 function keyFromLog(log: LiveEvent[], winnerHome: boolean): string | null {
-  const scoring = log.filter((e) => (e.pts ?? 0) > 0 && e.text);
-  if (!scoring.length) return null;
-  const late = [...scoring].reverse().find((e) => e.t.includes("H2") || e.t.includes("OT"));
-  const hit = late ?? scoring[scoring.length - 1]!;
-  const run = biggestRun(log);
-  if (run && run.pts >= 8) {
-    const who = run.side === "home" ? "the home side" : "the visitors";
-    return `A ${run.pts}-0 run from ${who} flipped the floor. ${hit.text}`;
+  const chrono = [...log].reverse();
+  const dead = (s?: string) => !s || /whistled dead/i.test(s);
+  const scoring = chrono.filter((e) => (e.pts ?? 0) > 0 && e.text && !dead(e.text));
+  const run = biggestRun(chrono);
+  if (!scoring.length) {
+    const last = [...chrono].reverse().find((e) => e.text && e.kind && e.kind !== "period" && !dead(e.text) && !dead(e.impact));
+    return last?.text ?? null;
   }
-  return hit.impact ? `${hit.t}: ${hit.impact}` : hit.text;
+  const late = [...scoring].reverse().find((e) => e.t.includes("H2") || e.t.includes("OT")) ?? scoring[scoring.length - 1]!;
+  const line = dead(late.impact) ? late.text : late.impact!;
+  if (run && run.pts >= 6) {
+    const winnerRan = run.side === "home" ? winnerHome : !winnerHome;
+    const who = winnerRan ? "the winner" : run.side === "home" ? "the home side" : "the visitors";
+    return `${who === "the winner" ? "The winner" : who.charAt(0).toUpperCase() + who.slice(1)} ripped off a ${run.pts}-0 run. ${line}`;
+  }
+  return line;
 }
 
 function told(site: string, winner: string, loser: string, how: string) {

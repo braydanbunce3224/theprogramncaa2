@@ -20,6 +20,10 @@ export function honestWinPct(live: LiveGame, youHome: boolean): number {
   const them = youHome ? live.awayScore : live.homeScore;
   const diff = you - them;
   const timeLeft = Math.max(0, live.clock) + (live.half === 1 ? 1200 : 0);
+  if (live.pregameYou != null && timeLeft >= 1500 && Math.abs(diff) <= 6) {
+    const w = clamp((timeLeft - 1200) / 1200, 0, 1);
+    p = live.pregameYou * w + p * (1 - w);
+  }
   const youPf = pfSum(youHome ? live.homeLines : live.awayLines);
   const themPf = pfSum(youHome ? live.awayLines : live.homeLines);
   if (timeLeft < 900 && youPf >= 10) p -= Math.min(5, youPf - 9);

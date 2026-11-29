@@ -2,8 +2,8 @@ import { Fragment, useMemo, useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
 import { leagueName } from "@/game/align";
-import { apPoll, kenpom, netCutoff, netRanks, netBoardLine, recOf, teamLabel, resumeOf, remainingSos, bubbleLists, espnField, teamSheet, type RankKind, type SheetGame } from "@/game/ranks";
-import { netHoldLine, netReleased } from "@/game/calendar";
+import { apPoll, kenpom, netCutoff, netRanks, netBoardLine, recOf, teamLabel, resumeOf, remainingSos, bubbleLists, espnField, teamSheet, autoBidLabel, type RankKind, type SheetGame } from "@/game/ranks";
+import { netHoldLine, netReleased, seasonSpan } from "@/game/calendar";
 import { toughestPlaces } from "@/game/gym";
 import { bindTap } from "@/lib/tap";
 
@@ -219,7 +219,7 @@ function KenpomBoard({ q }: { q: string }) {
       <div className="kp-top">
         <p className="kp-brand">KenPom</p>
       </div>
-      <p className="kp-title">{state.season} Adjusted college basketball ratings</p>
+      <p className="kp-title">{seasonSpan(state.season)} Adjusted college basketball ratings</p>
       <p className="kp-meta">
         Adjusted to average D-I on a neutral floor. Recent games weighted more. Through week {state.week} ({state.results.length} games) · {rows.length} teams
       </p>
@@ -330,7 +330,7 @@ function BubbleBoard({ q }: { q: string }) {
   const field = espnField(state);
   const lists = bubbleLists(state, field, netLive ? net : kenpom(state));
   const shown = net.filter((r) => matchQ(r.id, q)).slice(0, 80);
-  const pathLine = card.path === "auto" ? "Auto bid" : card.path === "at-large" ? `At-large · ${card.seed} seed` : card.path === "bubble" ? "On the bubble" : card.path === "nit" ? "NIT range" : "Out of the picture";
+  const pathLine = card.path === "auto" ? autoBidLabel(state, "auto") : card.path === "at-large" ? `At-large · ${card.seed} seed` : card.path === "bubble" ? "On the bubble" : card.path === "nit" ? "NIT range" : "Out of the picture";
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-xl border border-border bg-elevated p-4">

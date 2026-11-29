@@ -3,6 +3,7 @@ import { useGame } from "@/game/store";
 import { bindTap } from "@/lib/tap";
 import { inkOn, teamOf } from "@/game/teams";
 import { catalogOf, podcastTicker, showOf, showsFor } from "@/game/podcast";
+import { seasonSpan } from "@/game/calendar";
 import type { PodcastEpisode, PodcastShowId } from "@/game/types";
 
 function EpisodeBody({ ep, featured }: { ep: PodcastEpisode; featured?: boolean }) {
@@ -78,7 +79,7 @@ export function PodcastsView() {
 
   return (
     <div className="pod-sheet">
-      <p className="pod-mast">{show.network} · {state.season}</p>
+      <p className="pod-mast">{show.network} · {seasonSpan(state.season)}</p>
       <h1 className="font-display text-3xl">Podcasts</h1>
       <p className="mt-1 text-sm text-muted">
         {show.id === "catican" ? "Four friends. New one every week." : show.tagline}

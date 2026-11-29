@@ -3,8 +3,8 @@ import { useGame } from "@/game/store";
 import { teamOf } from "@/game/teams";
 import { clockLabel, crowdFill, liveYouOffense, offeredCalls, playMenu, callScout, OFF_OPTS, DEF_OPTS } from "@/game/plays";
 import { endgameMenu } from "@/game/liveControls";
-import { boxTotals, madeLine, playedLines } from "@/game/box";
-import { hangLine, mlLabel, spreadText } from "@/game/market";
+import { boxTotals, madeLine } from "@/game/box";
+import { hangLine, boardLine } from "@/game/market";
 import { gymName, gymOf } from "@/game/gym";
 import { eraHasShotClock, rivalryLine, seriesVs, settingsOf, liveScout } from "@/game/engine";
 import { honestWinPct } from "@/game/present";
@@ -265,7 +265,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
         </div>
         <p className="mt-1 text-sm text-muted">
           {siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
-          {line ? ` · ${spreadText(line.homeSpread, home.abbr, away.abbr)} · O/U ${line.total} · ${youHome ? mlLabel(line.mlHome) : mlLabel(line.mlAway)}` : ""}
+          {line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
         </p>
         {series && (
           <p className="mt-1 text-xs text-muted">
@@ -456,7 +456,8 @@ function GymBoard({
   const ncaa = slot?.kind === "ncaa";
   const rail = tvRail(slot, bids, season);
   const youBall = (live.poss === "home") === youHome;
-  const plan = OFF_OPTS.find((o) => o.id === live.offCall)?.label ?? live.offCall;
+  const offPlan = OFF_OPTS.find((o) => o.id === live.offCall)?.label ?? live.offCall;
+  const defPlan = DEF_OPTS.find((o) => o.id === live.defCall)?.label ?? live.defCall;
   const tactic = lateChip(live.lateChoice);
   const homeFouls = (live.homeLines ?? []).reduce((s, r) => s + (r.pf ?? 0), 0);
   const awayFouls = (live.awayLines ?? []).reduce((s, r) => s + (r.pf ?? 0), 0);
@@ -464,9 +465,9 @@ function GymBoard({
     <div className="gym-sticky">
       <div className={`gym-board${ncaa ? " is-ncaa" : ""}`} role="group" aria-label={live.done ? `Final. ${home.name} ${live.homeScore}, ${away.name} ${live.awayScore}` : undefined}>
         <div className={`gym-side ${youHome ? "is-you" : ""}`}>
-          <p className="gym-tag">{ncaa && hb ? `${hb.seed}` : home.abbr}</p>
+          <p className="gym-tag">{ncaa && hb ? `${hb.seed}` : home.name}</p>
           <p className="gym-abbr">{home.abbr}</p>
-          {live.done && <p className="gym-tag">{home.name}</p>}
+          {live.done && live.homeScore > live.awayScore && <p className="gym-tag">Winner</p>}
           <p className="gym-score">{live.homeScore}</p>
           {live.poss === "home" && !live.done && <span className="gym-ball" aria-label="Has the ball" />}
         </div>
@@ -479,9 +480,9 @@ function GymBoard({
           )}
         </div>
         <div className={`gym-side ${youHome ? "" : "is-you"}`}>
-          <p className="gym-tag">{ncaa && ab ? `${ab.seed}` : away.abbr}</p>
+          <p className="gym-tag">{ncaa && ab ? `${ab.seed}` : away.name}</p>
           <p className="gym-abbr">{away.abbr}</p>
-          {live.done && <p className="gym-tag">{away.name}</p>}
+          {live.done && live.awayScore > live.homeScore && <p className="gym-tag">Winner</p>}
           <p className="gym-score">{live.awayScore}</p>
           {live.poss === "away" && !live.done && <span className="gym-ball" aria-label="Has the ball" />}
         </div>
@@ -497,14 +498,21 @@ function GymBoard({
       )}
       {!live.done && (
         <div className="bug-chips">
-          <span className="bug-chip">{youBall ? "Ball" : "Defense"} · {plan}</span>
+          <span className="bug-chip">{youBall ? `Ball · ${offPlan}` : `Defense · ${defPlan}`}</span>
           {tactic && <span className="bug-chip is-hot">{tactic}</span>}
           {live.defCall === "foul" && !tactic && <span className="bug-chip is-hot">Foul</span>}
         </div>
       )}
       {live.sandbox && <p className="gym-test">Test game — not counted.</p>}
       {live.done && (
-        <p className="gym-rail">{away.name} {live.awayScore}, {home.name} {live.homeScore} · Final · {site}</p>
+        <p className="gym-rail">
+          {live.homeScore === live.awayScore
+            ? `${home.name} ${live.homeScore}, ${away.name} ${live.awayScore}`
+            : live.homeScore > live.awayScore
+              ? `${home.name} ${live.homeScore}, ${away.name} ${live.awayScore}`
+              : `${away.name} ${live.awayScore}, ${home.name} ${live.homeScore}`}
+          {" · Final · "}{site}
+        </p>
       )}
       {rail && <p className="gym-rail">{rail}</p>}
     </div>
@@ -867,8 +875,9 @@ function LiveBox({
   awayName: string;
   final?: boolean;
 }) {
-  const h = playedLines(home);
-  const a = playedLines(away);
+  const checked = (rows?: RecapPlayer[]) => (rows ?? []).filter((p) => (p.min ?? 0) > 0.05);
+  const h = checked(home);
+  const a = checked(away);
   if (!h.length && !a.length) return null;
   return (
     <div className="mt-6 grid gap-3 md:grid-cols-2">
@@ -882,7 +891,7 @@ function MiniBox({ title, rows, final }: { title: string; rows: RecapPlayer[]; f
   const [copied, setCopied] = useState(false);
   if (!rows.length) return null;
   const team = boxTotals(rows);
-  const share = [`${title}${final ? " final" : ""}`, ...[...rows, team].map((p) => `${p.name}  ${p.pts} pts  ${p.reb} reb  ${p.ast} ast`)].join("\n");
+  const share = [`${title}${final ? " final" : ""}`, ...[...rows, team].map((p) => `${p.name}  ${Math.round(p.min)} min  ${p.pts} pts  ${p.reb} reb  ${p.ast} ast`)].join("\n");
   return (
     <div className="recap-box">
       <div className="flex items-center justify-between gap-2">
@@ -901,6 +910,7 @@ function MiniBox({ title, rows, final }: { title: string; rows: RecapPlayer[]; f
         <thead>
           <tr>
             <th className="recap-name">Player</th>
+            <th>MIN</th>
             <th>PTS</th>
             <th>REB</th>
             <th>AST</th>
@@ -917,6 +927,7 @@ function MiniBox({ title, rows, final }: { title: string; rows: RecapPlayer[]; f
           {[...rows, team].map((p) => (
             <tr key={p.id}>
               <td className="recap-name">{p.name}</td>
+              <td data-k="MIN">{Math.round(p.min)}</td>
               <td data-k="PTS">{p.pts}</td>
               <td data-k="REB">{p.reb}</td>
               <td data-k="AST">{p.ast}</td>

@@ -37,7 +37,7 @@ put("WCC", [
 ]);
 put("MW", [
   "air-force", "arizona", "arizona-state", "byu", "colorado-state", "new-mexico",
-  "utah", "utep", "wyoming", "hawaii", "san-jose-state", "fresno-state", "utah-state",
+  "utah", "utep", "wyoming", "hawaii", "uc-davis", "san-jose-state", "fresno-state", "utah-state",
   "san-diego-state", "nevada", "unlv", "boise-state",
 ]);
 put("SOC", [

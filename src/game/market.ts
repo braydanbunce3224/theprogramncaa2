@@ -111,6 +111,18 @@ export function spreadText(homeSpread: number, homeAbbr: string, awayAbbr: strin
   return `${awayAbbr} ${-homeSpread}`;
 }
 
+/** Spread and moneyline for the same side, so a favorite is never printed as a dog. */
+export function boardLine(line: MarketLine, homeAbbr: string, awayAbbr: string) {
+  const homeFav = line.homeSpread < 0 || (line.homeSpread === 0 && line.pHome >= 0.5);
+  const favAbbr = homeFav ? homeAbbr : awayAbbr;
+  const dogAbbr = homeFav ? awayAbbr : homeAbbr;
+  const favSpread = homeFav ? line.homeSpread : -line.homeSpread;
+  const favMl = homeFav ? line.mlHome : line.mlAway;
+  const dogMl = homeFav ? line.mlAway : line.mlHome;
+  const spread = favSpread === 0 ? "PK" : `${favSpread}`;
+  return `${favAbbr} ${spread} (${mlLabel(favMl)}) · ${dogAbbr} ${mlLabel(dogMl)}`;
+}
+
 export function teamAbbr(id: string) {
   return TEAM_BY_ID[id]?.abbr ?? id;
 }

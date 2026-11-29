@@ -4,7 +4,7 @@ import { bindTap } from "@/lib/tap";
 import { AppFrame } from "@/components/game/app-frame";
 
 const STEPS = [
-  { title: "Gym", body: "This is home. Play the next game or sim it. Set your offense and defense, or let the staff call it. You get four timeouts, plus one in overtime. Career mode starts you at a smaller program. Pick a Team lets you take any school." },
+  { title: "Gym", body: "This is home. Play the next game or sim it. Set your offense and defense, or let the staff call it. You get four timeouts, plus one in overtime. Career mode starts you at a smaller program. Pick a school lets you take any school." },
   { title: "Schedule", body: "Fill the non-conference. Home, away, or a holiday tournament. The season is 30 games. Rivalry games show the trophy name. Hit Begin Season when you're ready." },
   { title: "Recruiting", body: "Scout, offer, host a visit, then sign. 48 means he's listening. 68 means he's close. An offer uses a scholarship. The national board is the top 100. Prospects is the rest of the class still available." },
   { title: "Roster", body: "You set minutes and usage. Talk to your players, and keep the promises you make. Redshirt someone before he plays. Name a captain." },
