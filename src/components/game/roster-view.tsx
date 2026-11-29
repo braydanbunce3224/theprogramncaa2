@@ -3,6 +3,7 @@ import { useGame } from "@/game/store";
 import { SKILL_LABEL } from "@/game/develop";
 import { teamChemistry } from "@/game/chemistry";
 import { classLabel, canRedshirt, playedThisSeason, isOut, FOCUS_OPTS, PROMISE_OPTS, livePromises, traitOf, isStarter, captainOf, fatigueOf } from "@/game/engine";
+import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 export function RosterView() {
@@ -106,7 +107,7 @@ export function RosterView() {
                   </p>
                   {p.growth && p.growth.length > 0 && (
                     <p className="mt-1 text-xs text-muted">
-                      Growth: {p.growth.slice(-3).map((g) => g.note || `${g.season} ${g.ovr}`).join(" · ")}
+                      Growth: {p.growth.slice(-3).map((g) => g.note || `${seasonSpan(g.season)} ${g.ovr}`).join(" · ")}
                     </p>
                   )}
                   <div className="mt-3 flex flex-col gap-2">

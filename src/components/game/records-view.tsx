@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
 import { bookLines, conferenceLeaders, fmtRate, leadersOf, rivalryTease, yourRivals } from "@/game/engine";
+import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 import type { LeaderRow, LeaderSnap } from "@/game/types";
 
@@ -79,7 +80,7 @@ function LeadersPanel({ snap, label }: { snap: LeaderSnap; label: string }) {
   const meta = cats.find((c) => c.id === cat)!;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted">{label} · through week {snap.week} · {snap.season}. Need a handful of games to show.</p>
+      <p className="text-xs text-muted">{label} · through week {snap.week} · {seasonSpan(snap.season)}. Need a handful of games to show.</p>
       <div className="chip-row">
         {cats.map((c) => (
           <button

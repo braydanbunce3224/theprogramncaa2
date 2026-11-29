@@ -1,5 +1,6 @@
 import { useGame } from "@/game/store";
 import { bandLabel, draftWaiting, mockBoard } from "@/game/engine";
+import { seasonSpan } from "@/game/calendar";
 import { teamOf } from "@/game/teams";
 import { bindTap } from "@/lib/tap";
 import { PRO_TEAMS } from "@/game/depth";
@@ -122,7 +123,7 @@ export function DraftView() {
               const school = first ? schoolOf(first.teamId) : "";
               return (
                 <li key={row.season} className="text-sm">
-                  <span className="font-semibold">{row.season}</span>
+                  <span className="font-semibold">{seasonSpan(row.season)}</span>
                   <span className="text-muted">
                     {" "}
                     · {row.picks.length} names

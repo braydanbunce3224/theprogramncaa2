@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
-import { interestIn, intlLabel, isTargeted, lastFit, portalAfford, portalChance, portalInterest, portalOf, portalOpen, reasonLine, recruitStage, recruitingProgress, scholarshipsLeft, settingsOf, signChance, signGate, fogTape, heatMark, nationalBoard, FreakKinds, freakLine, recruitBoard } from "@/game/engine";
+import { interestIn, intlLabel, isTargeted, lastFit, portalAfford, portalChance, portalInterest, portalOf, portalOpen, reasonLine, recruitStage, recruitingProgress, scholarshipsLeft, settingsOf, signChance, signGate, fogTape, heatMark, nationalBoard, FreakKinds, freakLine, recruitBoard, yourOffer } from "@/game/engine";
 import { circleLine, commitWord, pipelineLine, poachWatch, rivalRows, signingBlurb } from "@/game/sheet";
 import { classShapeLine, leanMathLine } from "@/game/recruit-depth";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
@@ -236,7 +236,7 @@ export function RecruitingView() {
       <ul className="flex flex-col gap-2">
         {shown.map((r, i) => {
           const interest = interestIn(r, you, state);
-          const offered = r.offers.includes(you);
+          const offered = yourOffer(r, state);
           const signed = r.committedTo === you;
           const signedElse = Boolean(r.committedTo && r.committedTo !== you);
           const schoolElse = signedElse ? TEAM_BY_ID[r.committedTo!] : null;
@@ -287,6 +287,9 @@ export function RecruitingView() {
                     {signedElse ? `${elsewhere} · ${schoolElse?.name ?? "elsewhere"}` : STAGE[stage]}
                     {!signed && !signedElse ? (gate ? ` · ${gate}` : ` · ${chance}% to ${verbalWindow ? "commit" : "sign"}`) : ""}
                   </p>
+                  {!signed && !signedElse && !offered && r.offers.length > 0 && (
+                    <p className="mt-1 text-xs text-muted">Other schools offered. Your scholarship is not out.</p>
+                  )}
                 </div>
                 <span className="jersey-ovr">
                   {interest}

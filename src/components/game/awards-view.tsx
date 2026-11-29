@@ -117,7 +117,7 @@ export function AwardsView() {
           {yours.slice(0, 24).map((a) => (
             <li key={`${a.season}-${a.kind}-${a.playerId}-${a.team}`} className="flex justify-between gap-2">
               <span>{awardLine(a)}</span>
-              <span className="text-muted tabular-nums">{a.season}</span>
+              <span className="text-muted tabular-nums">{seasonSpan(a.season)}</span>
             </li>
           ))}
         </ul>

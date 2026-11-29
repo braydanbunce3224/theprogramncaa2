@@ -1,4 +1,4 @@
-import type { ConferenceId, GameSlot, GameState, NcaaBid, NcaaRegion, NewsArticle, SelectionBoard } from "./types";
+import type { ConferenceId, GameSlot, GameState, Mail, NcaaBid, NcaaRegion, NewsArticle, SelectionBoard } from "./types";
 import { WEEK_HOURS } from "./types";
 import { CONFERENCES, TEAM_BY_ID } from "./teams";
 import { conferencePlaysLeague, activeLeagueIds, leagueName } from "./align";
@@ -10,6 +10,7 @@ import { withRecap } from "./recap";
 import { ncaaEligible } from "./compliance";
 import { brief } from "./wire";
 import { ensureSelectionArchive } from "./archives";
+import { adFrom } from "./voices";
 
 const REGIONS: NcaaRegion[] = ["East", "West", "South", "Midwest"];
 export const NCAA_REGIONS = REGIONS;
@@ -113,23 +114,132 @@ function knockout(state: GameState, ids: string[], rng: Rng): { state: GameState
   let field = [...ids];
   let s = state;
   let n = 0;
-  while (field.length > 1) {
+  let guard = 0;
+  while (field.length > 1 && guard++ < 8) {
+    const size = nextPow2(field.length);
     const next: string[] = [];
-    for (let i = 0; i < field.length; i += 2) {
-      const a = field[i]!;
-      const b = field[i + 1];
-      if (!b) {
-        next.push(a);
-        continue;
-      }
-      n++;
-      s = playNeutral(s, a, b, s.week, "conf-tourney", `cpu-ct-${a}-${b}-${n}`, rng);
-      const last = s.results[s.results.length - 1]!;
-      next.push(last.homeScore > last.awayScore ? a : b);
+    for (let i = 0; i < size / 2; i++) {
+      const a = field[i];
+      const b = field[size - 1 - i];
+      if (a && b) {
+        n++;
+        s = playNeutral(s, a, b, s.week, "conf-tourney", `cpu-ct-${a}-${b}-${n}`, rng);
+        const last = s.results[s.results.length - 1]!;
+        next.push(last.homeScore > last.awayScore ? a : b);
+      } else if (a) next.push(a);
+      else if (b) next.push(b);
     }
+    if (next.length >= field.length) break;
     field = next;
   }
   return { state: s, winner: field[0]! };
+}
+
+/** Real tournament shape for each facsimile league. `take` is who qualifies. */
+const TOURNEY_RULE: Record<ConferenceId, { take: number | "all"; site: "neutral" | "campus"; finalNeutral?: boolean }> = {
+  AE: { take: "all", site: "campus" },
+  AAC: { take: "all", site: "neutral" },
+  ACC: { take: "all", site: "neutral" },
+  ASUN: { take: "all", site: "campus", finalNeutral: true },
+  A10: { take: "all", site: "neutral" },
+  BE: { take: "all", site: "neutral" },
+  BSKY: { take: "all", site: "campus" },
+  BSOU: { take: "all", site: "campus" },
+  B10: { take: "all", site: "neutral" },
+  B12: { take: "all", site: "neutral" },
+  BW: { take: 8, site: "neutral" },
+  CAA: { take: "all", site: "neutral" },
+  CUSA: { take: "all", site: "neutral" },
+  HOR: { take: "all", site: "campus" },
+  IVY: { take: 4, site: "campus" },
+  MAAC: { take: "all", site: "neutral" },
+  MAC: { take: "all", site: "neutral" },
+  MEAC: { take: "all", site: "campus" },
+  MVC: { take: "all", site: "neutral" },
+  MW: { take: "all", site: "neutral" },
+  NEC: { take: "all", site: "campus" },
+  OVC: { take: "all", site: "campus", finalNeutral: true },
+  PAT: { take: "all", site: "campus" },
+  P12: { take: "all", site: "neutral" },
+  SEC: { take: "all", site: "neutral" },
+  SOC: { take: "all", site: "campus" },
+  SLAND: { take: "all", site: "campus" },
+  SWAC: { take: "all", site: "neutral" },
+  SUM: { take: "all", site: "neutral" },
+  SBC: { take: "all", site: "neutral" },
+  UAC: { take: "all", site: "neutral" },
+  WCC: { take: "all", site: "neutral" },
+  SWC: { take: "all", site: "neutral" },
+  IND: { take: 0, site: "neutral" },
+};
+
+function tourneyRule(conf: ConferenceId) {
+  return TOURNEY_RULE[conf] ?? { take: "all" as const, site: "neutral" as const };
+}
+
+function qualifyingIds(state: GameState, conf: ConferenceId): string[] {
+  const order = confOrder(state, conf).map((t) => t.id);
+  const rule = tourneyRule(conf);
+  if (rule.take === 0) return [];
+  if (rule.take === "all") return order;
+  return order.slice(0, Math.min(rule.take, order.length));
+}
+
+function placeOf(state: GameState, conf: ConferenceId, teamId: string) {
+  const i = confOrder(state, conf).findIndex((t) => t.id === teamId);
+  return i < 0 ? confOrder(state, conf).length : i + 1;
+}
+
+function ordinal(n: number) {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  if (n % 10 === 1) return `${n}st`;
+  if (n % 10 === 2) return `${n}nd`;
+  if (n % 10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
+function roundSite(conf: ConferenceId, teamsLeft: number): GameSlot["site"] {
+  const rule = tourneyRule(conf);
+  if (rule.site === "neutral") return "neutral";
+  if (rule.finalNeutral && teamsLeft <= 2) return "neutral";
+  return "home";
+}
+
+function pairTourneySlots(field: string[], week: number, conf: ConferenceId): GameSlot[] {
+  const size = nextPow2(Math.max(field.length, 2));
+  const site = roundSite(conf, field.length);
+  const slots: GameSlot[] = [];
+  for (let i = 0; i < size / 2; i++) {
+    const a = field[i];
+    const b = field[size - 1 - i];
+    if (!a || !b) continue;
+    slots.push({ id: `${ctPrefix(conf)}${week}-${i}`, week, homeId: a, awayId: b, site, kind: "conf-tourney" });
+  }
+  return slots;
+}
+
+function tourneyLine(state: GameState, conf: ConferenceId, field: string[], slots: GameSlot[]) {
+  const you = state.playerTeamId;
+  const league = leagueName(conf, state.season);
+  if (!field.includes(you)) return `Missed the ${league} tournament, finished ${ordinal(placeOf(state, conf, you))}.`;
+  const mine = slots.find((g) => g.homeId === you || g.awayId === you);
+  if (!mine) return `Bye in the ${league} tournament. The next round is yours.`;
+  if (mine.site === "neutral") return `${league} tournament at a neutral site.`;
+  if (mine.homeId === you) return `${league} tournament. You host.`;
+  return `${league} tournament. You're on the road.`;
+}
+
+function missLetter(state: GameState, line: string): Mail {
+  return {
+    id: `ct-miss-${state.season}`,
+    from: adFrom(state),
+    subject: "Conference tournament",
+    body: `${line} The rest of the league still plays. The winner takes the automatic bid. Your record stays where the regular season left it.`,
+    week: state.week,
+    read: false,
+    tone: "bad",
+  };
 }
 
 function confOf(state: GameState, id: string) {
@@ -344,27 +454,30 @@ function startUserTourney(state: GameState, rng: Rng): GameState {
   if (state.schedule.some((g) => g.kind === "conf-tourney" && g.id.startsWith(ctPrefix(conf)))) {
     return advanceUserTourney(state);
   }
-  let field = confOrder(state, conf).map((t) => t.id);
-  if (field.length > 8) field = field.slice(0, 8);
+  const field = qualifyingIds(state, conf);
+  const league = leagueName(conf, state.season);
   if (field.length < 2) {
-    const board = { ...emptyBoard(), ...state.selection, autos: { ...state.selection?.autos, [conf]: field[0] ?? state.playerTeamId } };
+    const only = field[0] ?? state.playerTeamId;
+    const confLine = only === state.playerTeamId ? `You won the ${league} tournament.` : `Missed the ${league} tournament.`;
+    const board = { ...emptyBoard(), ...state.selection, autos: { ...state.selection?.autos, [conf]: only }, confTourney: only, confField: field, confLine };
     return { ...state, selection: board };
   }
-  const size = nextPow2(field.length);
-  const week = Math.max(state.week + 1, 19);
-  const slots: GameSlot[] = [];
-  for (let i = 0; i < size / 2; i++) {
-    const a = field[i];
-    const b = field[size - 1 - i];
-    if (!a || !b) continue;
-    slots.push(addSlot(week, a, b, "conf-tourney", `${ctPrefix(conf)}${week}-${i}`));
+  if (!field.includes(state.playerTeamId)) {
+    const { state: s, winner } = knockout(state, field, rng);
+    const confLine = tourneyLine(state, conf, field, []);
+    const board = { ...emptyBoard(), ...s.selection, autos: { ...s.selection?.autos, [conf]: winner }, confTourney: winner, confField: field, confLine };
+    const letter = missLetter(s, confLine);
+    const mail = s.mail.some((m) => m.id === letter.id) ? s.mail : [letter, ...s.mail].slice(0, 40);
+    return withNews({ ...s, selection: board, mail }, item(s.week, confLine, "bad"));
   }
+  const week = Math.max(state.week + 1, 19);
+  const slots = pairTourneySlots(field, week, conf);
+  const confLine = tourneyLine(state, conf, field, slots);
   if (!slots.length) {
     const { state: s, winner } = knockout(state, field, rng);
-    const board = { ...emptyBoard(), ...s.selection, autos: { ...s.selection?.autos, [conf]: winner }, confTourney: winner, confField: field };
+    const board = { ...emptyBoard(), ...s.selection, autos: { ...s.selection?.autos, [conf]: winner }, confTourney: winner, confField: field, confLine };
     return { ...s, selection: board };
   }
-  const league = leagueName(conf, state.season);
   return withNews(
     {
       ...state,
@@ -372,16 +485,15 @@ function startUserTourney(state: GameState, rng: Rng): GameState {
       week,
       schedule: [...state.schedule, ...slots],
       recruitingHours: WEEK_HOURS,
-      selection: { ...emptyBoard(), ...state.selection, confField: field },
+      selection: { ...emptyBoard(), ...state.selection, confField: field, confLine },
     },
-    item(week, `${league} tournament tips this week.`),
+    item(week, `${league} tournament tips this week. ${confLine}`),
   );
 }
 
 function tourneySlotMap(state: GameState, conf: ConferenceId, stopBeforeId?: string) {
   const frozen = state.selection?.confField?.filter(Boolean);
-  let field = frozen?.length ? frozen.slice() : confOrder(state, conf).map((t) => t.id);
-  if (field.length > 8) field = field.slice(0, 8);
+  const field = frozen?.length ? frozen.slice() : qualifyingIds(state, conf);
   const map = new Map<number, string>();
   field.forEach((id, i) => map.set(i, id));
   const played = state.schedule
@@ -422,26 +534,42 @@ function advanceUserTourney(state: GameState): GameState {
   const alive = [...map.entries()].sort((a, b) => a[0] - b[0]);
   if (alive.length <= 1) {
     const champ = alive[0]?.[1] ?? state.playerTeamId;
-    const board = { ...emptyBoard(), ...state.selection, autos: { ...state.selection?.autos, [conf]: champ }, confTourney: champ };
+    const league = leagueName(conf, state.season);
+    const youIn = Boolean(state.selection?.confField?.includes(state.playerTeamId));
+    const confLine = champ === state.playerTeamId
+      ? `You won the ${league} tournament. That is the automatic bid.`
+      : youIn
+        ? `Out of the ${league} tournament. ${TEAM_BY_ID[champ]?.name ?? "The winner"} takes the automatic bid.`
+        : state.selection?.confLine;
+    const board = { ...emptyBoard(), ...state.selection, autos: { ...state.selection?.autos, [conf]: champ }, confTourney: champ, confLine };
     return { ...state, selection: board };
   }
   const played = state.schedule.filter((g) => g.kind === "conf-tourney" && g.id.startsWith(ctPrefix(conf)) && g.resultId);
   const lastWeek = played.length ? Math.max(...played.map((g) => g.week)) : state.week;
   const week = lastWeek + 1;
   const rs = nextPow2(alive.length);
+  const site = roundSite(conf, alive.length);
   const slots: GameSlot[] = [];
   for (let i = 0; i < rs / 2; i++) {
     const a = map.get(i);
     const b = map.get(rs - 1 - i);
     if (!a || !b) continue;
-    slots.push(addSlot(week, a, b, "conf-tourney", `${ctPrefix(conf)}${week}-${i}`));
+    slots.push({ id: `${ctPrefix(conf)}${week}-${i}`, week, homeId: a, awayId: b, site, kind: "conf-tourney" });
   }
   if (!slots.length) {
     const champ = alive[0]![1];
     const board = { ...emptyBoard(), ...state.selection, autos: { ...state.selection?.autos, [conf]: champ }, confTourney: champ };
     return { ...state, selection: board };
   }
-  return { ...state, phase: "conference", week, schedule: [...state.schedule, ...slots] };
+  const field = state.selection?.confField ?? qualifyingIds(state, conf);
+  const confLine = tourneyLine(state, conf, field, slots);
+  return {
+    ...state,
+    phase: "conference",
+    week,
+    schedule: [...state.schedule, ...slots],
+    selection: { ...emptyBoard(), ...state.selection, confLine },
+  };
 }
 
 function selectionSunday(state: GameState): GameState {
@@ -457,6 +585,9 @@ function selectionSunday(state: GameState): GameState {
     nit,
     crown,
     revealed: false,
+    confTourney: state.selection?.confTourney,
+    confField: state.selection?.confField,
+    confLine: state.selection?.confLine,
   };
   return ensureSelectionArchive(withNews(
     { ...state, selection: board, phase: "selection" },
@@ -668,10 +799,9 @@ export function continuePostseason(state: GameState): GameState {
   for (const c of CONFERENCES) {
     if (!conferencePlaysLeague(c.id)) continue;
     if (c.id === userConf || board.autos[c.id]) continue;
-    const field = confOrder(s, c.id).map((t) => t.id);
+    const field = qualifyingIds(s, c.id);
     if (field.length < 2) continue;
-    const cut = field.length > 8 ? field.slice(0, 8) : field;
-    const k = knockout(s, cut, rng);
+    const k = knockout(s, field, rng);
     s = k.state;
     board = { ...emptyBoard(), ...s.selection, autos: { ...board.autos, ...s.selection?.autos, [c.id]: k.winner } };
     s = { ...s, selection: board };

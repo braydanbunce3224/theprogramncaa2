@@ -428,7 +428,7 @@ function PlacesBoard({ q }: { q: string }) {
       <div className="places-top">
         <p className="places-brand">Toughest places to play</p>
         <p className="places-sub">
-          Historical home court, then this dynasty's actual nights in the gym · {state.season} · week {state.week} · {homeGames} home games in
+          Historical home court, then this dynasty's actual nights in the gym · {seasonSpan(state.season)} · week {state.week} · {homeGames} home games in
         </p>
       </div>
       <div className="rank-scroller">

@@ -1,6 +1,6 @@
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
-import { momentYear } from "@/game/calendar";
+import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 const KIND: Record<string, string> = {
@@ -30,7 +30,7 @@ export function CarouselView() {
     <div className="app-frame sel-show">
       <div className="sel-bar" />
       <div className="app-scroll sel-inner">
-        <p className="sel-kicker">Coaching carousel · {momentYear(state)}</p>
+        <p className="sel-kicker">Coaching carousel · {seasonSpan(state.season)}</p>
         <div className="sel-progress" aria-hidden>
           <span style={{ width: `${Math.round((session.index / Math.max(1, session.beats.length - 1)) * 100)}%` }} />
         </div>

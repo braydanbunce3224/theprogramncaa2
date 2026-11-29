@@ -1,6 +1,6 @@
 import { useGame } from "@/game/store";
 import { FOCUS_OPTS, campOf, classLabel } from "@/game/engine";
-import { momentYear } from "@/game/calendar";
+import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 export function CampView() {
@@ -16,7 +16,7 @@ export function CampView() {
         ← Gym
       </button>
       <div>
-        <p className="text-xs tracking-[0.18em] text-muted uppercase">{momentYear(state)} · training camp</p>
+        <p className="text-xs tracking-[0.18em] text-muted uppercase">{seasonSpan(state.season)} · training camp</p>
         <h1 className="font-display mt-1 text-3xl">Camp</h1>
         <p className="mt-1 text-sm text-muted">
           {locked
@@ -90,7 +90,7 @@ export function CampView() {
               )}
               {p.growth && p.growth.length > 0 && (
                 <p className="mt-2 text-xs text-muted">
-                  History: {p.growth.slice(-4).map((g) => `${g.season} ${g.ovr}${g.jump ? `(${g.jump > 0 ? "+" : ""}${g.jump})` : ""}`).join(" · ")}
+                  History: {p.growth.slice(-4).map((g) => `${seasonSpan(g.season)} ${g.ovr}${g.jump ? `(${g.jump > 0 ? "+" : ""}${g.jump})` : ""}`).join(" · ")}
                 </p>
               )}
             </li>

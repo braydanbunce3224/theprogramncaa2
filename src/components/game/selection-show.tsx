@@ -7,7 +7,7 @@ import { settingsOf } from "@/game/engine";
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
 import { playInName } from "@/game/brand";
-import { momentYear } from "@/game/calendar";
+import { seasonSpan } from "@/game/calendar";
 
 type Side = { seed: number; bids: NcaaBid[] };
 
@@ -58,7 +58,7 @@ export function SelectionShow() {
     <div className={`app-frame sel-show ${quiet ? "is-quiet" : ""}`}>
       <div className="sel-bar" />
       <div className="app-scroll sel-inner">
-        <p className="sel-kicker">Selection Sunday · {momentYear(state)}</p>
+        <p className="sel-kicker">Selection Sunday · {seasonSpan(state.season)}</p>
         <div className="sel-progress" aria-hidden>
           <span style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>

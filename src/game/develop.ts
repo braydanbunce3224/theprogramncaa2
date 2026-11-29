@@ -25,6 +25,7 @@ import { makeReportCard } from "./card";
 import { bustChemCache } from "./chemistry";
 import { tickPodcasts, hydratePodcasts } from "./podcast";
 import { ensureProgram } from "./program";
+import { adFrom } from "./voices";
 
 export const SKILL_LABEL = [
 	{
@@ -752,7 +753,7 @@ function resolveCommits(state, rng) {
 	let recruits = state.recruits.map((r) => {
 		if (r.committedTo) return r;
 		const heat = recruitInterest(r, you);
-		if (r.offers.includes(you) && heat >= 48 && rng() < .55 + heat / 280) return {
+		if (r.offers.includes(you) && (r.userOffered || state.cpuRecruit) && heat >= 48 && rng() < .55 + heat / 280) return {
 			...r,
 			committedTo: you
 		};
@@ -787,7 +788,7 @@ function resolveCommits(state, rng) {
 	const portalIn = portalOf(state).transfers.filter((t) => t.committedTo === you).length;
 	let need = Math.max(0, 13 - returning - signed - portalIn);
 	if (need > 0) {
-		const pool = recruits.filter((r) => !r.committedTo && r.offers.includes(you)).sort((a, b) => recruitInterest(b, you) - recruitInterest(a, you) || b.ovr - a.ovr);
+		const pool = recruits.filter((r) => !r.committedTo && r.offers.includes(you) && (r.userOffered || state.cpuRecruit)).sort((a, b) => recruitInterest(b, you) - recruitInterest(a, you) || b.ovr - a.ovr);
 		const take = new Set(pool.slice(0, need).map((r) => r.id));
 		if (take.size) recruits = recruits.map((r) => take.has(r.id) ? {
 			...r,
@@ -944,6 +945,37 @@ export function enterOffseason(state) {
 			rosterRolled: rosterState.season
 		};
 	}
+	const youId = rosterState.playerTeamId;
+	let yoursNow = rosterState.players.filter((p) => p.teamId === youId);
+	if (yoursNow.length < 10) {
+		const fillRng = mulberry32(rosterState.seed ^ rosterState.season * 9176);
+		const used = new Set(yoursNow.map((p) => `${p.first} ${p.last}`.toLowerCase()));
+		const added = [];
+		const players = rosterState.players.slice();
+		let i = 0;
+		const prestige = TEAM_BY_ID[youId]?.prestige ?? rosterState.teams[youId]?.prestige ?? 55;
+		while (yoursNow.length < 10) {
+			const p = walkOn(youId, prestige, i++, fillRng, used, rosterState.season);
+			players.push(p);
+			yoursNow.push(p);
+			used.add(`${p.first} ${p.last}`.toLowerCase());
+			added.push(`${p.first} ${p.last}`);
+		}
+		const note = {
+			id: `walkon-summer-${rosterState.season}`,
+			from: adFrom(rosterState),
+			subject: "Roster was under 10",
+			body: `Graduation left the gym short of 10. Staff brought in ${added.join(", ")} so you can still practice. More spots get filled when the next season opens.`,
+			week: rosterState.week,
+			read: false,
+			tone: "even"
+		};
+		rosterState = {
+			...rosterState,
+			players,
+			mail: rosterState.mail.some((m) => m.id === note.id) ? rosterState.mail : [note, ...rosterState.mail].slice(0, 40)
+		};
+	}
 	const report = {
 		grew: [],
 		graduated: graduating.map((p) => ({
@@ -1055,7 +1087,8 @@ export function nextSeason(state) {
 		if (list) list.push(p);
 		else rosterOf.set(p.teamId, [p]);
 	}
-	for (const team of TEAMS) {
+	const schools = TEAMS.some((t) => t.id === state.playerTeamId) ? TEAMS : [...TEAMS, { id: state.playerTeamId, prestige: state.teams[state.playerTeamId]?.prestige ?? TEAM_BY_ID[state.playerTeamId]?.prestige ?? 55 }];
+	for (const team of schools) {
 		const roster = rosterOf.get(team.id) ?? [];
 		const spots = Math.max(0, 13 - roster.length);
 		(byTeam[team.id] ?? []).sort((a, b) => b.ovr - a.ovr).slice(0, spots).forEach((r, i) => {
@@ -1070,8 +1103,25 @@ export function nextSeason(state) {
 		rosterOf.set(team.id, roster);
 	}
 	const walkons = [];
+	const topped = [];
+	const youId = state.playerTeamId;
+	let youRoster = rosterOf.get(youId) ?? [];
+	const shortAt = youRoster.length;
+	if (shortAt < 10) {
+		const take = commits.filter((r) => !r.committedTo && r.stars <= 2).sort((a, b) => b.ovr - a.ovr || a.stars - b.stars);
+		for (const r of take) {
+			if (youRoster.length >= 10) break;
+			const p = recruitToPlayer(r, youId, 8, rng, youRoster.length);
+			players.push(p);
+			youRoster.push(p);
+			r.committedTo = youId;
+			topped.push({ name: `${p.first} ${p.last}`, ovr: p.ovr });
+			incoming.push({ name: `${p.first} ${p.last}`, ovr: p.ovr });
+		}
+		rosterOf.set(youId, youRoster);
+	}
 	const nextYear = state.season + 1;
-	for (const team of TEAMS) {
+	for (const team of schools) {
 		let roster = rosterOf.get(team.id) ?? [];
 		let i = 0;
 		const used = new Set(roster.map((p) => `${p.first} ${p.last}`.toLowerCase()));
@@ -1133,13 +1183,25 @@ export function nextSeason(state) {
 		incoming,
 		walkons
 	};
+	const addedNames = [...topped.map((w) => w.name), ...walkons.map((w) => w.name)];
+	const rosterMail = addedNames.length ? [{
+		id: `walkon-${season}`,
+		from: adFrom(state),
+		subject: shortAt < 10 ? "Roster was under 10" : "Walk-ons are in the gym",
+		body: shortAt < 10
+			? `Graduation left ${shortAt} players, under the minimum of 10. Staff filled it with ${addedNames.join(", ")}. The roster opens at 13.`
+			: `${addedNames.length} walk-on${addedNames.length === 1 ? "" : "s"} took the open spots so the roster stays at 13: ${addedNames.join(", ")}.`,
+		week: 0,
+		read: false,
+		tone: "even"
+	}] : [];
 	return {
 		...state,
 		season,
 		week: 0,
 		phase: "preseason",
 		players,
-		recruits: recruitsFor(state.seed, season),
+		recruits: recruitsFor(state.seed, season, state.playerTeamId),
 		schedule: [],
 		results: [],
 		liveGame: null,
@@ -1156,6 +1218,7 @@ export function nextSeason(state) {
 		promises: (state.promises ?? []).filter((p) => p.kept != null).slice(-24),
 		expectations: null,
 		talksThisWeek: 0,
+		mail: rosterMail.length ? [...rosterMail, ...state.mail].slice(0, 40) : state.mail,
 		identity: {
 			...state.identity,
 			age: Math.min(82, state.identity.age + 1)
@@ -1207,7 +1270,7 @@ function makeJuco(season, n, stars, rng, _used, name) {
 	};
 }
 
-export function recruitsFor(seed, season): Recruit[] {
+export function recruitsFor(seed, season, skipOfferId): Recruit[] {
 	const rng = mulberry32(seed ^ season * 7919);
 	const out = [];
 	const used = /* @__PURE__ */ new Set();
@@ -1351,9 +1414,9 @@ export function recruitsFor(seed, season): Recruit[] {
 		const name = randomPersonName(rng, used);
 		out.push(makeJuco(season, n, stars, rng, used, name));
 	});
-	return seedRecruitBoard(out, rng);
+	return seedRecruitBoard(out, rng, skipOfferId);
 }
-function seedRecruitBoard(recruits, rng) {
+function seedRecruitBoard(recruits, rng, skipOfferId) {
 	const band = (lo, hi) => TEAMS.filter((t) => t.prestige >= lo && t.prestige < hi).map((t) => t.id);
 	const powers = band(80, 200);
 	const high = band(70, 80);
@@ -1372,7 +1435,7 @@ function seedRecruitBoard(recruits, rng) {
 	return recruits.map((r) => {
 		const pool = r.stars >= 5 ? powers : r.stars === 4 ? [...powers, ...high] : r.stars === 3 ? [...high, ...mid] : [...mid, ...low];
 		const want = r.stars >= 5 ? 7 : r.stars === 4 ? 5 : r.stars === 3 ? 3 : 2;
-		const offers = shuffle(pool).slice(0, Math.min(want, pool.length));
+		const offers = shuffle(pool).filter((id) => id !== skipOfferId).slice(0, Math.min(want, pool.length));
 		const interest = { ...(r.interest ?? {}) };
 		for (const id of offers) if (interest[id] == null) interest[id] = prestigeFit(r, id);
 		return { ...r, offers, interest };

@@ -1,6 +1,7 @@
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
 import { classLabel, isStarter, captainOf, fatigueOf, playerAwardsOf, settingsOf } from "@/game/engine";
+import { seasonSpan } from "@/game/calendar";
 import { SKILL_LABEL } from "@/game/develop";
 import { bindTap } from "@/lib/tap";
 
@@ -97,7 +98,7 @@ export function PlayerView() {
           <p className="text-xs tracking-[0.18em] text-muted uppercase">Development log</p>
           <ul className="mt-2 space-y-1 text-sm">
             {p.growth.slice(-6).map((x, i) => (
-              <li key={`${x.season}-${i}`}>{x.season} · {x.ovr} ovr{x.note ? ` · ${x.note}` : ` · +${x.jump}`}</li>
+              <li key={`${x.season}-${i}`}>{seasonSpan(x.season)} · {x.ovr} ovr{x.note ? ` · ${x.note}` : ` · +${x.jump}`}</li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">

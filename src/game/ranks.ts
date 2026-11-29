@@ -562,6 +562,10 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   else if (path === "bubble") need = q1w === 0 ? "You need a Quad 1 win." : "Win the games in front of you. A bad loss can knock you out.";
   else if (state.phase === "preseason" || (n?.wins ?? 0) + (n?.losses ?? 0) < 4) need = "Too early. Build the résumé.";
   else need = "The NCAA Tournament is a long shot. Win the league or stack quality wins.";
+  if (teamId === state.playerTeamId && state.selection?.confLine) {
+    const line = state.selection.confLine;
+    if (line.startsWith("Missed") || state.phase === "conference") need = line;
+  }
   return {
     teamId,
     net: n?.rank ?? 200,

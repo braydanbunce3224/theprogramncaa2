@@ -1,6 +1,7 @@
 import type { GameState } from "./types";
 import { TEAM_BY_ID } from "./teams";
 import { identityName } from "./engine-util";
+import { seasonSpan } from "./calendar";
 
 const KEY = "dribble-2026.hof.v1";
 const MAX = 12;
@@ -43,16 +44,16 @@ function highlightOf(state: GameState) {
   const hist = state.history;
   const log = hist.log ?? [];
   const banner = [...log].reverse().find((l) => l.title);
-  if (banner) return `${banner.season} national title`;
+  if (banner) return `${seasonSpan(banner.season)} national title`;
   const poy = [...log].reverse().find((l) => l.poy);
-  if (poy?.poy) return `${poy.season} ${poy.poy} POY`;
+  if (poy?.poy) return `${seasonSpan(poy.season)} ${poy.poy} POY`;
   const league = [...log].reverse().find((l) => l.confTitle);
   if (hist.titles > 1) return `${hist.titles} national titles`;
-  if (league) return `${league.season} conference title`;
+  if (league) return `${seasonSpan(league.season)} conference title`;
   const bid = [...log].reverse().find((l) => l.ncaaBid);
-  if (bid) return `${bid.season} NCAA bid`;
+  if (bid) return `${seasonSpan(bid.season)} NCAA bid`;
   const best = [...log].sort((a, b) => b.wins - a.wins || a.losses - b.losses)[0];
-  if (best) return `${best.season} ${best.wins}-${best.losses}`;
+  if (best) return `${seasonSpan(best.season)} ${best.wins}-${best.losses}`;
   return `${hist.wins}-${hist.losses}`;
 }
 

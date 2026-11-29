@@ -480,6 +480,8 @@ export interface Recruit {
   heatWas?: number;
   /** One commitment ask per week. A miss stays a miss if the save is reopened. */
   signAsk?: { season: number; week: number; hit: boolean };
+  /** True only after you, or assisted recruiting, put a scholarship on the table. */
+  userOffered?: boolean;
 }
 
 export interface TeamRuntime {
@@ -712,6 +714,8 @@ export interface SelectionBoard {
   crownChamp?: string;
   confTourney?: string;
   confField?: string[];
+  /** One line for the user's conference tournament: a game, a bye, or a miss. */
+  confLine?: string;
   revealed?: boolean;
 }
 
@@ -1069,6 +1073,8 @@ export interface GameState {
   awards?: Award[];
   reportCard?: SeasonCard | null;
   expectations?: Expectations | null;
+  /** AD, fan, and donor mood when this season's schedule locked. Grade compares against it. */
+  openMood?: { ad: number; fan: number; donor: number };
   gamePlan?: GamePlan | null;
   talksThisWeek?: number;
   settings?: LeagueSettings;

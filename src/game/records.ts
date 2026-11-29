@@ -1,6 +1,7 @@
 import type { CountStats, GameResult, GameState, RecordBook } from "./types";
 import { TEAM_BY_ID, teamOf } from "./teams";
 import { siteRecordLine } from "./present";
+import { seasonSpan } from "./calendar";
 
 export function emptyBook(teamId: string): RecordBook {
   return { teamId, allW: 0, allL: 0, titles: 0, longestHome: 0 };
@@ -137,17 +138,17 @@ export function bookLines(state: GameState) {
     { k: "This job", v: `${book.allW}-${book.allL}` },
     { k: "This season", v: siteRecordLine(state) },
   ];
-  if (best) lines.push({ k: "Best season", v: `${best.season} · ${best.w}-${best.l}` });
+  if (best) lines.push({ k: "Best season", v: `${seasonSpan(best.season)} · ${best.w}-${best.l}` });
   if (book.biggestWin) {
     const opp = TEAM_BY_ID[book.biggestWin.oppId]?.name ?? book.biggestWin.oppId;
-    lines.push({ k: "Biggest win", v: `${book.biggestWin.pf}–${book.biggestWin.pa} vs ${opp} (${book.biggestWin.season})` });
+    lines.push({ k: "Biggest win", v: `${book.biggestWin.pf}–${book.biggestWin.pa} vs ${opp} (${seasonSpan(book.biggestWin.season)})` });
   }
   if (book.worstLoss) {
     const opp = TEAM_BY_ID[book.worstLoss.oppId]?.name ?? book.worstLoss.oppId;
-    lines.push({ k: "Worst loss", v: `${book.worstLoss.pf}–${book.worstLoss.pa} vs ${opp} (${book.worstLoss.season})` });
+    lines.push({ k: "Worst loss", v: `${book.worstLoss.pf}–${book.worstLoss.pa} vs ${opp} (${seasonSpan(book.worstLoss.season)})` });
   }
   if (book.playerGame && book.playerGame.pts < 70) {
-    lines.push({ k: "Single-game", v: `${book.playerGame.name} ${book.playerGame.pts} vs ${TEAM_BY_ID[book.playerGame.oppId]?.abbr ?? ""} (${book.playerGame.season})` });
+    lines.push({ k: "Single-game", v: `${book.playerGame.name} ${book.playerGame.pts} vs ${TEAM_BY_ID[book.playerGame.oppId]?.abbr ?? ""} (${seasonSpan(book.playerGame.season)})` });
   }
   if ((book.longestHome ?? 0) > 0) lines.push({ k: "Longest home win streak", v: `W${book.longestHome}` });
   const cur = live?.homeStreak ?? 0;

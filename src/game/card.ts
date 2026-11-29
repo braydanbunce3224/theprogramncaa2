@@ -1,6 +1,5 @@
 import type { CardGrade, Expectations, GameState, SeasonCard } from "./types";
 import { clamp } from "./rng";
-import { TEAM_BY_ID } from "./teams";
 import { promiseLine } from "./locker";
 import { yourAwards } from "./awards";
 import { clauseLive } from "./contract";
@@ -20,11 +19,10 @@ function letterOf(score: number) {
   return "F";
 }
 
-function capLetter(letter: string, cap: string) {
+function shiftLetter(letter: string, steps: number) {
   const i = LETTERS.indexOf(letter);
-  const c = LETTERS.indexOf(cap);
-  if (i < 0 || c < 0) return letter;
-  return i < c ? cap : letter;
+  if (i < 0) return letter;
+  return LETTERS[Math.max(0, Math.min(LETTERS.length - 1, i + steps))]!;
 }
 
 function efficiencyRank(state: GameState, teamId: string) {
@@ -60,7 +58,6 @@ export function makeReportCard(state: GameState): SeasonCard {
   const sel = state.selection;
   const ncaa = Boolean(sel?.ncaa?.some((b) => b.teamId === you.id));
   const title = sel?.champ === you.id;
-  const conf = sel?.confTourney === you.id || sel?.autos?.[you.conference] === you.id;
 
   const winScore = clamp(55 + (you.wins - exp.wins) * 6 + (you.losses === 0 ? 8 : 0), 20, 99);
   const postScore = title ? 99 : ncaa ? (exp.ncaa ? 86 : 94) : exp.ncaa ? 38 : 70;
@@ -95,28 +92,36 @@ export function makeReportCard(state: GameState): SeasonCard {
     grade("Awards", awardScore, awards ? `${awards} national honor${awards === 1 ? "" : "s"}.` : "Nobody on the lists."),
   ];
 
-  const weight = (label: string) => (label === "Wins" || label === "Contract" ? 2 : label === "Building" ? 1.5 : 1);
-  const band = (letter: string) => letter.startsWith("A") ? 90 : letter.startsWith("B") ? 75 : letter.startsWith("C") ? 58 : letter.startsWith("D") ? 42 : 28;
-  let num = 0;
-  let den = 0;
-  for (const g of grades) {
-    const w = weight(g.label);
-    num += band(g.letter) * w;
-    den += w;
-  }
-  const bump = conf ? 4 : 0;
-  let overall = letterOf(num / den + bump + (title ? 8 : 0));
-  const missedWins = missed.some((c) => c.kind === "wins") || you.wins + 2 < exp.wins;
-  if (!title && !ncaa && missedWins && state.adHeat <= 48) overall = capLetter(overall, "C");
-  const school = TEAM_BY_ID[you.id]?.name ?? "the program";
-  const letter =
-    overall.startsWith("A")
-      ? `Great year at ${school}.`
-      : overall.startsWith("B")
-        ? `Solid year. The next one still has to be good.`
-        : overall.startsWith("C")
-          ? `Average year. The AD is going to want more.`
-          : `Not good enough. They're going to look at other coaches.`;
+  const delta = you.wins - exp.wins;
+  let overall =
+    delta >= 8 ? "A" :
+    delta >= 5 ? "A-" :
+    delta >= 3 ? "B+" :
+    delta >= 1 ? "B" :
+    delta === 0 ? "C+" :
+    delta >= -2 ? "C" :
+    delta >= -4 ? "C-" :
+    delta >= -8 ? "D" : "F";
+  const missedWins = missed.some((c) => c.kind === "wins");
+  const metWins = clauses.some((c) => c.kind === "wins" && c.met);
+  const open = state.openMood ?? { ad: 55, fan: 60, donor: 58 };
+  const adDelta = state.adHeat - open.ad;
+  const moodDelta = (state.adHeat + state.fanMood + state.donorMood - (open.ad + open.fan + open.donor)) / 3;
+  const supportDown = adDelta <= -6 || moodDelta <= -4;
+  const supportUp = !supportDown && (adDelta >= 6 || moodDelta >= 4);
+  if (missedWins) overall = shiftLetter(overall, 1);
+  else if (metWins) overall = shiftLetter(overall, -1);
+  if (supportDown) overall = shiftLetter(overall, 1);
+  else if (supportUp) overall = shiftLetter(overall, -1);
+  if (title) {
+    const floor = LETTERS.indexOf("A-");
+    if (LETTERS.indexOf(overall) > floor) overall = "A-";
+  } else if (ncaa && !exp.ncaa) overall = shiftLetter(overall, -1);
+  const letter = [
+    `${you.wins} wins vs ${exp.wins} projected`,
+    missedWins ? "contract clause missed" : metWins ? "contract met" : "",
+    supportDown ? "AD approval down" : supportUp ? "the building is behind you" : "",
+  ].filter(Boolean).join(", ");
 
   return {
     season: state.season,

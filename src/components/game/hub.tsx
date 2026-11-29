@@ -18,7 +18,7 @@ import { gymTease } from "@/game/gym";
 import { rivalryTease } from "@/game/rivalry";
 import { downloadText, seasonReport } from "@/game/sheet";
 import { siteRecordLine } from "@/game/present";
-import { netHoldLine, netReleased, weekDateLabel, momentYear } from "@/game/calendar";
+import { netHoldLine, netReleased, weekDateLabel, seasonSpan } from "@/game/calendar";
 import { marchCall, autoBidLabel } from "@/game/ranks";
 
 export function Hub() {
@@ -52,7 +52,7 @@ export function Hub() {
       <div className="scoreboard">
         <p className="scoreboard-kicker">
           {identityName(state.identity)} · {phaseLabel(state.phase, state.week)}
-          {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${momentYear(state)}`}
+          {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${seasonSpan(state.season)}`}
         </p>
         <h1 className="scoreboard-name">{school.name}</h1>
         <div className="scoreboard-leds">
@@ -172,7 +172,7 @@ export function Hub() {
           <p className="text-xs tracking-[0.16em] text-muted uppercase">{seasonRun.active ? "Simulating the year" : "Season sim"}</p>
           <p className="font-display mt-1 text-2xl">
             {phaseLabel(state.phase, state.week)}
-            {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${momentYear(state)}`} · {t.wins}-{t.losses}
+            {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${seasonSpan(state.season)}`} · {t.wins}-{t.losses}
           </p>
           {seasonRun.active && (
             <button type="button" className="mt-3 min-h-12 rounded-lg bg-accent px-4 font-semibold text-accent-fg" {...bindTap(stopSeason)}>
@@ -230,10 +230,13 @@ export function Hub() {
           </button>
         </div>
       )}
-      {(state.phase === "ncaa" || state.phase === "nit" || state.phase === "crown" || state.phase === "conference") && (
+      {(state.phase === "ncaa" || state.phase === "nit" || state.phase === "crown" || (state.phase === "conference" && !state.selection?.confLine)) && (
         <p className="text-sm text-muted">
           {state.phase === "conference" ? "Conference tournament." : state.phase === "ncaa" ? `${NCAA}.` : state.phase === "nit" ? `${NIT}.` : `${CBI}.`}
         </p>
+      )}
+      {state.selection?.confLine && state.phase !== "regular" && state.phase !== "preseason" && (
+        <p className="rounded-xl bg-elevated px-4 py-3 text-sm font-semibold">{state.selection.confLine}</p>
       )}
 
       {off && <LastRunBanner />}
@@ -241,7 +244,7 @@ export function Hub() {
       {off && state.offseasonReport && (
         <div className="rounded-xl bg-elevated p-4 panel">
           <p className="text-xs tracking-widest text-muted uppercase">Development report</p>
-          <p className="font-display mt-1 text-2xl">{momentYear(state)} film</p>
+          <p className="font-display mt-1 text-2xl">{seasonSpan(state.season)} film</p>
           <ul className="mt-3 space-y-1 text-sm">
             {state.offseasonReport.grew.length === 0 && <li className="text-muted">No big jumps this summer.</li>}
             {state.offseasonReport.grew.map((g) => (
@@ -365,7 +368,7 @@ export function Hub() {
           <ul className="mt-3 space-y-1.5 text-sm">
             {state.history.log.slice().reverse().slice(0, 12).map((y) => (
               <li key={y.season} className="flex flex-wrap justify-between gap-2">
-                <span className="font-semibold">{y.season}</span>
+                <span className="font-semibold">{seasonSpan(y.season)}</span>
                 <span className="tabular-nums text-muted">
                   {y.wins}-{y.losses}
                   {y.confTitle ? " · conference" : ""}
@@ -613,7 +616,7 @@ function CardStrip() {
     return (
       <button type="button" className="desk-tile" {...bindTap(() => setView("contract"))}>
         <p className="desk-kicker">Season review</p>
-        <p className="desk-head">{card.overall} · {card.season}</p>
+        <p className="desk-head">{card.overall} · {seasonSpan(card.season)}</p>
         <p className="desk-note">{card.letter}</p>
       </button>
     );
@@ -642,7 +645,7 @@ function AwardsStrip() {
     <button type="button" className="desk-tile" {...bindTap(() => setView("awards"))}>
       <p className="desk-kicker">Awards</p>
       <p className="desk-head">{mine.length ? `${mine.length} honor${mine.length === 1 ? "" : "s"}` : last ? last.name : "Lists"}</p>
-      <p className="desk-note">{mine[0] ? `${mine[0].name} · ${mine[0].kind}` : last ? `National player of the year · ${last.season}` : "No awards yet."}</p>
+      <p className="desk-note">{mine[0] ? `${mine[0].name} · ${mine[0].kind}` : last ? `National player of the year · ${seasonSpan(last.season)}` : "No awards yet."}</p>
     </button>
   );
 }

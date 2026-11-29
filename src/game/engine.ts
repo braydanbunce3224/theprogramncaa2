@@ -347,7 +347,7 @@ export function newDynasty(
     playerTeamId: teamId,
     teams: aligned,
     players,
-    recruits: recruitsFor(seed, season),
+    recruits: recruitsFor(seed, season, teamId),
     schedule,
     results: [],
     mail: [
@@ -882,6 +882,7 @@ export function lockSchedule(state: GameState): GameState {
     schedule,
     week: youNext?.week ?? 1,
     expectations: makeExpectations(state),
+    openMood: { ad: state.adHeat, fan: state.fanMood, donor: state.donorMood },
     recruitingHours: WEEK_HOURS + staffHourBonus(state),
     recruits: stampHeat(state).recruits,
     events: rematchEvents({ ...state, schedule }),
@@ -1520,6 +1521,15 @@ function rollWatch(state: GameState): GameState["watch"] {
     }));
 }
 
+export function yourOffer(r: Recruit, state: GameState): boolean {
+  const you = state.playerTeamId;
+  if (r.userOffered) return true;
+  if (!r.offers.includes(you)) return false;
+  if (state.cpuRecruit) return true;
+  if (r.visits.includes(you)) return true;
+  return false;
+}
+
 export function recruitStage(r: Recruit, teamId: string, state?: GameState): "signed" | "verbal" | "close" | "leaning" | "offered" | "visited" | "scouted" | "board" {
   if (r.committedTo === teamId) {
     const flips = state ? settingsOf(state).flipsOn : false;
@@ -1527,7 +1537,7 @@ export function recruitStage(r: Recruit, teamId: string, state?: GameState): "si
     return flips && !late ? "verbal" : "signed";
   }
   const heat = interestIn(r, teamId, state);
-  const offered = r.offers.includes(teamId);
+  const offered = state && teamId === state.playerTeamId ? yourOffer(r, state) : r.offers.includes(teamId);
   if (offered && heat >= 68) return "close";
   if (offered && heat >= 48) return "leaning";
   if (offered) return "offered";
@@ -1549,12 +1559,12 @@ export function recruitingProgress(state: GameState) {
   const signedRec = state.recruits.filter((r) => r.committedTo === you);
   const signed = signedRec.length;
   const portalIn = portalPaper(state).incoming;
-  const paper = state.recruits.filter((r) => r.offers.includes(you) && r.committedTo !== you).length + portalPaper(state).offered;
+  const paper = state.recruits.filter((r) => yourOffer(r, state) && r.committedTo !== you).length + portalPaper(state).offered;
   const spots = SCHOLARSHIPS;
   const left = Math.max(0, spots - returning - signed - portalIn);
   const open = left;
-  const close = state.recruits.filter((r) => r.committedTo !== you && r.offers.includes(you) && interestIn(r, you, state) >= 68).length;
-  const leaning = state.recruits.filter((r) => r.committedTo !== you && r.offers.includes(you) && interestIn(r, you, state) >= 48 && interestIn(r, you, state) < 68).length;
+  const close = state.recruits.filter((r) => r.committedTo !== you && yourOffer(r, state) && interestIn(r, you, state) >= 68).length;
+  const leaning = state.recruits.filter((r) => r.committedTo !== you && yourOffer(r, state) && interestIn(r, you, state) >= 48 && interestIn(r, you, state) < 68).length;
   const visited = state.recruits.filter((r) => r.visits.includes(you)).length;
   const targets = state.recruits.filter((r) => isTargeted(r, you) && r.committedTo !== you).length;
   return {
@@ -1597,7 +1607,7 @@ export function scoutRecruit(state: GameState, id: string): { state: GameState; 
 export function offerRecruit(state: GameState, id: string): { state: GameState; feedback: Feedback } {
   const r = state.recruits.find((x) => x.id === id);
   if (!r) return { state, feedback: { title: "Gone", detail: "", parts: [] } };
-  if (r.offers.includes(state.playerTeamId)) return { state, feedback: { title: "Already offered", detail: `${r.first} ${r.last}`, parts: [] } };
+  if (yourOffer(r, state)) return { state, feedback: { title: "Already offered", detail: `${r.first} ${r.last}`, parts: [] } };
   if (scholarshipsLeft(state) <= 0) return { state, feedback: { title: "No scholarships", detail: "You're out of scholarships this class.", parts: [] } };
   const paid = spendHours(state, 2);
   if (!paid) return { state, feedback: { title: "No hours", detail: "Wait until next week.", parts: [] } };
@@ -1611,7 +1621,8 @@ export function offerRecruit(state: GameState, id: string): { state: GameState; 
   const recruits = paid.recruits.map((x) => {
     if (x.id !== id) return x;
     const interest = { ...x.interest, [state.playerTeamId]: clamp(seedHeat(x, state.playerTeamId) + bump, 0, 99) };
-    return { ...x, offers: [...x.offers, state.playerTeamId], interest };
+    const offers = x.offers.includes(state.playerTeamId) ? x.offers : [...x.offers, state.playerTeamId];
+    return { ...x, offers, userOffered: true, interest };
   });
   const offered = absorbBoard(state, { ...paid, recruits });
   return {
@@ -1671,7 +1682,7 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
   if (!r) return { state, feedback: { title: "Gone", detail: "", parts: [] } };
   if (r.committedTo === state.playerTeamId) return { state, feedback: { title: "Already in", detail: `${r.first} ${r.last}`, parts: [] } };
   if (scholarshipsLeft(state) <= 0) return { state, feedback: { title: "No scholarships", detail: "", parts: [] } };
-  if (!r.offers.includes(state.playerTeamId) && !settingsOf(state).godMode) {
+  if (!yourOffer(r, state) && !settingsOf(state).godMode) {
     return { state, feedback: { title: "No offer", detail: "Put a scholarship on the table first.", parts: [] } };
   }
   if (settingsOf(state).godMode) {
@@ -1697,6 +1708,7 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
           signAsk: { season: state.season, week: state.week, hit },
           committedTo: hit ? state.playerTeamId : x.committedTo,
           offers: x.offers.includes(state.playerTeamId) ? x.offers : [...x.offers, state.playerTeamId],
+          userOffered: hit || x.userOffered ? true : x.userOffered,
         }
       : x,
   );

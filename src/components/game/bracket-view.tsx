@@ -6,7 +6,7 @@ import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, t
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
 import { ncaaRoundLabel, playInTag } from "@/game/brand";
-import { momentYear } from "@/game/calendar";
+import { seasonSpan } from "@/game/calendar";
 
 export function BracketView() {
   const { state } = useGame();
@@ -79,9 +79,9 @@ function EspnBoard() {
         <span className="espn-by">
           {state.selection?.ncaa.length
             ? state.phase === "ncaa"
-              ? `Locked bracket · ${momentYear(state)}`
-              : `Locked field · ${momentYear(state)}`
-            : `Projection · ${momentYear(state)}`}
+              ? `Locked bracket · ${seasonSpan(state.season)}`
+              : `Locked field · ${seasonSpan(state.season)}`
+            : `Projection · ${seasonSpan(state.season)}`}
         </span>
       </div>
       <div className="chip-row espn-regions">
@@ -171,7 +171,7 @@ function CbsBoard() {
       <div className="cbs-top">
         <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
         <p className="cbs-title">NCAA Tournament Bracket</p>
-        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${momentYear(state)}` : `Projection · ${momentYear(state)} field of ${fieldSize(state.season)}`}</p>
+        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${seasonSpan(state.season)}` : `Projection · ${seasonSpan(state.season)} field of ${fieldSize(state.season)}`}</p>
       </div>
       <div className="chip-row cbs-regions">
         <button type="button" className={region === "all" ? "on" : ""} {...bindTap(() => setRegion("all"))}>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAM_BY_ID } from "@/game/teams";
 import { bindTap } from "@/lib/tap";
+import { seasonSpan } from "@/game/calendar";
 import type { SaveMeta } from "@/game/persist";
 
 export function SavesView() {
@@ -63,7 +64,7 @@ function SlotRow({ m, onLoad, onDrop }: { m: SaveMeta; onLoad: () => void; onDro
         {m.name} {m.auto ? <span className="text-xs font-normal text-muted">autosave</span> : null}
       </p>
       <p className="mt-1 text-xs text-muted">
-        {m.coach} · {school?.name ?? m.teamId} · {m.season} · {m.wins}-{m.losses}
+        {m.coach} · {school?.name ?? m.teamId} · {seasonSpan(m.season)} · {m.wins}-{m.losses}
       </p>
       <p className="mt-0.5 text-[11px] text-subtle">{when}</p>
       <div className="mt-3 flex gap-2">

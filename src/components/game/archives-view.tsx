@@ -3,6 +3,7 @@ import { useGame } from "@/game/store";
 import { teamOf } from "@/game/teams";
 import { leagueName } from "@/game/align";
 import { bookLines } from "@/game/engine";
+import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 import type { ConferenceId, SeasonLog } from "@/game/types";
 
@@ -58,7 +59,7 @@ export function ArchivesView() {
               className={`min-h-11 rounded-full px-4 text-sm font-semibold ${year === y.season ? "bg-accent text-accent-fg" : "bg-elevated"}`}
               {...bindTap(() => setSeason(y.season))}
             >
-              {y.season}
+              {seasonSpan(y.season)}
             </button>
           ))}
         </div>
@@ -140,7 +141,7 @@ export function ArchivesView() {
             {legends.map((g) => (
               <li key={`${g.season}-${g.number}-${g.name}`} className="rounded-xl border border-border bg-elevated px-3 py-3">
                 <p className="font-display text-2xl">{g.number} · {g.name}</p>
-                <p className="text-sm text-muted">{teamOf(g.teamId).name} · {g.season} · {g.note}</p>
+                <p className="text-sm text-muted">{teamOf(g.teamId).name} · {seasonSpan(g.season)} · {g.note}</p>
               </li>
             ))}
           </ul>
@@ -155,7 +156,7 @@ function YearCard({ row, champName }: { row: SeasonLog; champName: string }) {
   const awards = row.awards ?? [];
   return (
     <div className="rounded-xl border border-border bg-elevated p-4">
-      <p className="text-xs tracking-[0.18em] text-muted uppercase">{row.season}</p>
+      <p className="text-xs tracking-[0.18em] text-muted uppercase">{seasonSpan(row.season)}</p>
       <p className="font-display mt-1 text-3xl">{row.wins}–{row.losses}</p>
       <p className="text-sm text-muted">
         You went {row.wins}-{row.losses}, {row.confW}-{row.confL} in conference.
