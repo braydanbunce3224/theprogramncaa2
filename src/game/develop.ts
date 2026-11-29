@@ -234,6 +234,50 @@ export function normalizeUsage(players) {
 	}
 	return players.map((p) => ({ ...p, usage: share.get(p.id) ?? p.usage ?? 0 }));
 }
+var STARTER_MIN = [33, 32, 32, 31, 30];
+var BENCH_MIN = [14, 12, 10, 6, 0, 0, 0, 0];
+function ballHandle(p) {
+	const iq = p.skills?.iq ?? p.ovr ?? 50;
+	const bonus = p.pos === "PG" ? 14 : p.pos === "SG" ? 7 : p.pos === "SF" ? 3 : 0;
+	return iq + bonus + (p.ovr ?? 0) * 0.2;
+}
+function seatRoster(roster, prior) {
+	const used = new Set();
+	const starters = {};
+	for (const pos of POS) {
+		const id = prior?.[pos];
+		let pick = id ? roster.find((p) => p.id === id && p.pos === pos) : null;
+		if (!pick) {
+			const pool = roster.filter((p) => p.pos === pos && !used.has(p.id));
+			pool.sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+			pick = pool[0];
+		}
+		if (pick) {
+			starters[pos] = pick.id;
+			used.add(pick.id);
+		}
+	}
+	if (!starters.PG) {
+		const pool = roster.filter((p) => !used.has(p.id) || p.id === starters[p.pos]);
+		pool.sort((a, b) => ballHandle(b) - ballHandle(a));
+		const handler = pool[0];
+		if (handler) {
+			const prev = starters[handler.pos];
+			if (prev && prev !== handler.id) used.delete(prev);
+			starters[handler.pos] = handler.id;
+			used.add(handler.id);
+		}
+	}
+	const seated = roster.filter((p) => used.has(p.id)).sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+	seated.forEach((p, i) => {
+		p.mpg = STARTER_MIN[i] ?? 30;
+	});
+	const bench = roster.filter((p) => !used.has(p.id)).sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+	bench.forEach((p, i) => {
+		p.mpg = BENCH_MIN[i] ?? 0;
+	});
+	return starters;
+}
 var POS = [
 	"PG",
 	"SG",
@@ -1118,6 +1162,7 @@ export function nextSeason(state) {
 		rosterOf.set(youId, youRoster);
 	}
 	const nextYear = state.season + 1;
+	let youStarters = null;
 	for (const team of schools) {
 		let roster = rosterOf.get(team.id) ?? [];
 		let i = 0;
@@ -1144,10 +1189,9 @@ export function nextSeason(state) {
 			roster = roster.filter((p) => !cut.has(p.id));
 		}
 		roster.sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
-		const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
-		for (let idx = 0; idx < roster.length; idx++) {
-			roster[idx].mpg = minutes[idx] ?? 0;
-		}
+		const prior = team.id === state.playerTeamId ? state.depth?.starters : null;
+		const seated = seatRoster(roster, prior);
+		if (team.id === state.playerTeamId) youStarters = seated;
 		rosterOf.set(team.id, roster);
 	}
 	players = normalizeUsage(players);
@@ -1228,6 +1272,8 @@ export function nextSeason(state) {
 		},
 		news: [brief(0, `${seasonSpan(season)} is here`, [`${incoming.length} newcomer${incoming.length === 1 ? "" : "s"} on campus. ${report.graduated.length} gone. The gym doesn't care who left.`, incoming.length ? `The new names will have to earn minutes. Nobody is handing them out in October.` : `The returning group gets the gym to itself for a week. Then the league starts asking again.`], "good", "Camp"), ...state.news].slice(0, 60),
 		watch: preseasonWatch({ players, playerTeamId: state.playerTeamId }),
+		potw: [],
+		depth: youStarters ? { ...(state.depth ?? { starters: {}, captainId: null }), starters: youStarters } : state.depth,
 	};
 }
 function makeJuco(season, n, stars, rng, _used, name) {

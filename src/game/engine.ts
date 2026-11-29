@@ -556,6 +556,294 @@ function orientSites(slots: GameSlot[]) {
   }
 }
 
+function seriesGroups(slots: GameSlot[]) {
+  const groups = new Map<string, number[]>();
+  slots.forEach((g, i) => {
+    const key = pairKey(g.homeId, g.awayId);
+    const list = groups.get(key) ?? [];
+    list.push(i);
+    groups.set(key, list);
+  });
+  for (const list of groups.values()) list.sort((a, b) => slots[a]!.week - slots[b]!.week || a - b);
+  return groups;
+}
+
+function streakPain(slots: GameSlot[]) {
+  let worst = 0;
+  let over = 0;
+  for (const id of confTeamIds(slots)) {
+    const s = streakOf(slots, id);
+    if (s > worst) worst = s;
+    if (s > 3) over += s - 3;
+  }
+  return worst * 100 + over;
+}
+
+function shapeOf(slots: GameSlot[]) {
+  let multi = 0;
+  const singles = new Map<string, { h: number; a: number }>();
+  for (const idxs of seriesGroups(slots).values()) {
+    if (idxs.length >= 2) {
+      const hosts = new Map<string, number>();
+      for (const i of idxs) hosts.set(slots[i]!.homeId, (hosts.get(slots[i]!.homeId) ?? 0) + 1);
+      const counts = [...hosts.values()].sort((a, b) => b - a);
+      const diff = (counts[0] ?? 0) - (counts[1] ?? 0);
+      if (diff > 1) multi += diff - 1;
+    } else if (idxs.length === 1) {
+      const g = slots[idxs[0]!]!;
+      const home = singles.get(g.homeId) ?? { h: 0, a: 0 };
+      home.h++;
+      singles.set(g.homeId, home);
+      const away = singles.get(g.awayId) ?? { h: 0, a: 0 };
+      away.a++;
+      singles.set(g.awayId, away);
+    }
+  }
+  let single = 0;
+  for (const row of singles.values()) {
+    const d = Math.abs(row.h - row.a);
+    if (d > 1) single += d - 1;
+  }
+  return { multi, single };
+}
+
+function flipAll(slots: GameSlot[], idxs: number[]) {
+  for (const i of idxs) slots[i] = flipSite(slots[i]!);
+}
+
+function combos(arr: number[], k: number): number[][] {
+  const out: number[][] = [];
+  const rec = (start: number, acc: number[]) => {
+    if (acc.length === k) {
+      out.push(acc.slice());
+      return;
+    }
+    for (let i = start; i < arr.length; i++) {
+      acc.push(arr[i]!);
+      rec(i + 1, acc);
+      acc.pop();
+    }
+  };
+  rec(0, []);
+  return out;
+}
+
+function chooseFlips(slots: GameSlot[], candidates: number[], need: number) {
+  if (need <= 0 || !candidates.length) return;
+  const take = Math.min(need, candidates.length);
+  let best: number[] | null = null;
+  let bestScore = Infinity;
+  for (const combo of combos(candidates, take)) {
+    flipAll(slots, combo);
+    const shape = shapeOf(slots);
+    const score = streakPain(slots) * 10 + shape.single;
+    if (score < bestScore) {
+      bestScore = score;
+      best = combo;
+    }
+    flipAll(slots, combo);
+  }
+  if (best) flipAll(slots, best);
+}
+
+function evenMulti(slots: GameSlot[]) {
+  for (const idxs of seriesGroups(slots).values()) {
+    if (idxs.length < 2) continue;
+    const hosts = new Map<string, number[]>();
+    for (const i of idxs) {
+      const h = slots[i]!.homeId;
+      const list = hosts.get(h) ?? [];
+      list.push(i);
+      hosts.set(h, list);
+    }
+    const ranked = [...hosts.values()].sort((a, b) => b.length - a.length);
+    const heavy = ranked[0]!;
+    const light = ranked[1]?.length ?? 0;
+    const diff = heavy.length - light;
+    if (diff <= 1) continue;
+    chooseFlips(slots, heavy, Math.floor(diff / 2));
+  }
+}
+
+function orientSingles(slots: GameSlot[]) {
+  const idxs = singleGames(slots);
+  if (idxs.length < 1) return;
+  type Edge = { to: string; i: number; used: boolean; rev: Edge | null };
+  const adj = new Map<string, Edge[]>();
+  const link = (from: string, to: string, i: number) => {
+    const e: Edge = { to, i, used: false, rev: null };
+    const list = adj.get(from) ?? [];
+    list.push(e);
+    adj.set(from, list);
+    return e;
+  };
+  for (const i of idxs) {
+    const g = slots[i]!;
+    const a = link(g.homeId, g.awayId, i);
+    const b = link(g.awayId, g.homeId, i);
+    a.rev = b;
+    b.rev = a;
+  }
+  const odd = [...adj.keys()].filter((id) => (adj.get(id)?.length ?? 0) % 2 === 1);
+  for (let k = 0; k + 1 < odd.length; k += 2) {
+    const a = link(odd[k]!, odd[k + 1]!, -1);
+    const b = link(odd[k + 1]!, odd[k]!, -1);
+    a.rev = b;
+    b.rev = a;
+  }
+  const dirs = new Map<number, { home: string; away: string }>();
+  for (const start of adj.keys()) {
+    if (!(adj.get(start) ?? []).some((e) => !e.used)) continue;
+    const stack = [start];
+    while (stack.length) {
+      const u = stack[stack.length - 1]!;
+      const e = (adj.get(u) ?? []).find((x) => !x.used);
+      if (!e) {
+        stack.pop();
+        continue;
+      }
+      e.used = true;
+      if (e.rev) e.rev.used = true;
+      stack.push(e.to);
+      if (e.i >= 0) dirs.set(e.i, { home: u, away: e.to });
+    }
+  }
+  for (const i of idxs) {
+    const d = dirs.get(i);
+    if (!d) continue;
+    slots[i] = { ...slots[i]!, homeId: d.home, awayId: d.away };
+  }
+}
+
+function singleGames(slots: GameSlot[]) {
+  const idxs: number[] = [];
+  for (const list of seriesGroups(slots).values()) if (list.length === 1) idxs.push(list[0]!);
+  return idxs;
+}
+
+function preservingMoves(slots: GameSlot[]): number[][] {
+  const moves: number[][] = [];
+  const singles: { i: number; home: string; away: string }[] = [];
+  for (const idxs of seriesGroups(slots).values()) {
+    if (idxs.length === 2) {
+      const a = slots[idxs[0]!]!;
+      const b = slots[idxs[1]!]!;
+      if (a.homeId !== b.homeId) moves.push([idxs[0]!, idxs[1]!]);
+    } else if (idxs.length > 2) {
+      const byHost = new Map<string, number[]>();
+      for (const i of idxs) {
+        const h = slots[i]!.homeId;
+        const list = byHost.get(h) ?? [];
+        list.push(i);
+        byHost.set(h, list);
+      }
+      const sides = [...byHost.values()];
+      if (sides.length === 2) {
+        for (const i of sides[0]!) for (const j of sides[1]!) moves.push([i, j]);
+      }
+    } else if (idxs.length === 1) {
+      const g = slots[idxs[0]!]!;
+      singles.push({ i: idxs[0]!, home: g.homeId, away: g.awayId });
+    }
+  }
+  const out = new Map<string, { to: string; i: number }[]>();
+  for (const e of singles) {
+    const list = out.get(e.home) ?? [];
+    list.push({ to: e.away, i: e.i });
+    out.set(e.home, list);
+  }
+  const seen = new Set<string>();
+  const addCycle = (ids: number[]) => {
+    const key = ids.slice().sort((a, b) => a - b).join(",");
+    if (seen.has(key)) return;
+    seen.add(key);
+    moves.push(ids);
+  };
+  for (const e of singles) {
+    for (const f of out.get(e.away) ?? []) {
+      if (f.to === e.home) continue;
+      for (const g of out.get(f.to) ?? []) {
+        if (g.to === e.home) {
+          addCycle([e.i, f.i, g.i]);
+          continue;
+        }
+        if (g.to === e.away) continue;
+        for (const h of out.get(g.to) ?? []) {
+          if (h.to === e.home) addCycle([e.i, f.i, g.i, h.i]);
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function applyMove(slots: GameSlot[], move: number[]) {
+  const seen = new Set<number>();
+  for (const i of move) {
+    if (seen.has(i)) continue;
+    seen.add(i);
+    slots[i] = flipSite(slots[i]!);
+  }
+}
+
+function relaxLegal(slots: GameSlot[]) {
+  for (let guard = 0; guard < 50; guard++) {
+    const before = streakPain(slots);
+    if (before < 400 && shapeOf(slots).multi === 0 && shapeOf(slots).single === 0) return;
+    const moves = preservingMoves(slots);
+    let best: number[] | null = null;
+    let bestSt = before;
+    for (const move of moves) {
+      applyMove(slots, move);
+      const shape = shapeOf(slots);
+      if (shape.multi === 0 && shape.single === 0) {
+        const st = streakPain(slots);
+        if (st < bestSt) {
+          bestSt = st;
+          best = move;
+        }
+      }
+      applyMove(slots, move);
+    }
+    if (best) {
+      applyMove(slots, best);
+      continue;
+    }
+    const swaps = moves.filter((m) => m.length === 2);
+    let pair: number[] | null = null;
+    let pairSt = before;
+    const touch = new Set(confTeamIds(slots).filter((id) => streakOf(slots, id) > 3));
+    const pool = swaps.filter((m) => m.some((i) => touch.has(slots[i]!.homeId) || touch.has(slots[i]!.awayId)));
+    const use = pool.length ? pool : swaps;
+    for (let a = 0; a < use.length && pairSt >= 400; a++) {
+      applyMove(slots, use[a]!);
+      for (let b = a + 1; b < use.length; b++) {
+        if (use[b]!.some((i) => use[a]!.includes(i))) continue;
+        applyMove(slots, use[b]!);
+        const shape = shapeOf(slots);
+        if (shape.multi === 0 && shape.single === 0) {
+          const st = streakPain(slots);
+          if (st < pairSt) {
+            pairSt = st;
+            pair = [...use[a]!, ...use[b]!];
+          }
+        }
+        applyMove(slots, use[b]!);
+      }
+      applyMove(slots, use[a]!);
+    }
+    if (!pair) return;
+    applyMove(slots, pair);
+  }
+}
+
+/** One home and one away for every two-game series. One-game opponents split evenly. Streaks stay at 3 or fewer. */
+function lockSeriesHomes(slots: GameSlot[]) {
+  evenMulti(slots);
+  orientSingles(slots);
+  relaxLegal(slots);
+}
+
 function polishConfTravel(slots: GameSlot[]): GameSlot[] {
   const out = rebalanceHomeAway(slots);
   separateReturns(out);
@@ -563,6 +851,7 @@ function polishConfTravel(slots: GameSlot[]): GameSlot[] {
   breakStreaks(out);
   balanceCounts(out);
   breakStreaks(out);
+  lockSeriesHomes(out);
   return out;
 }
 

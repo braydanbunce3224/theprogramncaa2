@@ -14,7 +14,7 @@ export function AwardsView() {
   const aa = year.filter((a) => a.kind === "all-american");
   const conf = year.filter((a) => a.kind === "all-conf" && a.yours);
   const race = awardRace(state, 8);
-  const potw = state.potw ?? [];
+  const potw = (state.potw ?? []).filter((p) => p.season === state.season);
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,25 +61,29 @@ export function AwardsView() {
           </ul>
         </div>
       )}
-      {potw[0] && (
-        <div className="rounded-xl border border-border bg-elevated p-4">
-          <p className="text-xs tracking-[0.18em] text-muted uppercase">Player of the week</p>
-          <p className="font-display mt-1 text-2xl">{potw[0].name}</p>
-          <p className="text-xs text-muted">
-            Week {potw[0].week} · {potw[0].line}
-            {potw[0].yours ? " · yours" : ""}
-          </p>
-          {potw.length > 1 && (
-            <ul className="mt-3 space-y-1 text-xs text-muted">
-              {potw.slice(1, 6).map((p) => (
-                <li key={`${p.season}-${p.week}`}>
-                  Wk {p.week} · {p.name} · {p.line}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <div className="rounded-xl border border-border bg-elevated p-4">
+        <p className="text-xs tracking-[0.18em] text-muted uppercase">Player of the week</p>
+        {potw[0] ? (
+          <>
+            <p className="font-display mt-1 text-2xl">{potw[0].name}</p>
+            <p className="text-xs text-muted">
+              Week {potw[0].week} · {potw[0].line}
+              {potw[0].yours ? " · yours" : ""}
+            </p>
+            {potw.length > 1 && (
+              <ul className="mt-3 space-y-1 text-xs text-muted">
+                {potw.slice(1, 6).map((p) => (
+                  <li key={`${p.season}-${p.week}-${p.playerId}`}>
+                    Wk {p.week} · {p.name} · {p.line}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted">No games yet</p>
+        )}
+      </div>
       {poy && (
         <div className="rounded-xl border border-border bg-elevated p-4">
           <p className="text-xs tracking-[0.18em] text-muted uppercase">National Player of the Year</p>

@@ -855,16 +855,24 @@ function GotdStrip() {
 function PotwStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
-  const p = (state.potw ?? [])[0];
-  if (!p) return null;
+  const p = (state.potw ?? []).find((row) => row.season === state.season);
   return (
     <button type="button" className="desk-tile" {...bindTap(() => setView("awards"))}>
       <p className="desk-kicker">Player of the week</p>
-      <p className="desk-head">{p.name}</p>
-      <p className="desk-note">
-        {p.line}
-        {p.yours ? " · yours" : ` · ${TEAM_BY_ID[p.teamId]?.abbr ?? ""}`}
-      </p>
+      {p ? (
+        <>
+          <p className="desk-head">{p.name}</p>
+          <p className="desk-note">
+            {p.line}
+            {p.yours ? " · yours" : ` · ${TEAM_BY_ID[p.teamId]?.abbr ?? ""}`}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="desk-head">No games yet</p>
+          <p className="desk-note">Week 1 has not been played.</p>
+        </>
+      )}
     </button>
   );
 }
