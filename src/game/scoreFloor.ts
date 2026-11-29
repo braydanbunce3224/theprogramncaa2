@@ -424,6 +424,45 @@ export function topUp(lines: RecapPlayer[], target: number) {
 }
 
 /**
+ * Completed sims only. A team under the era floor gains real makes.
+ * The high end is left alone. If the lift would tie or flip the game,
+ * both teams get the same number of points so the winner stays the winner.
+ */
+export function applyEraFloor(
+  homeLines: RecapPlayer[],
+  awayLines: RecapPlayer[],
+  scoreLo: number,
+): { homeScore: number; awayScore: number } {
+  const floor = Math.max(0, Math.round(scoreLo));
+  const hs0 = homeLines.length ? sumPts(homeLines) : 0;
+  const as0 = awayLines.length ? sumPts(awayLines) : 0;
+  const needH = homeLines.length ? Math.max(0, floor - hs0) : 0;
+  const needA = awayLines.length ? Math.max(0, floor - as0) : 0;
+  if (needH === 0 && needA === 0) return { homeScore: hs0, awayScore: as0 };
+  let addH = needH;
+  let addA = needA;
+  const nextH = hs0 + needH;
+  const nextA = as0 + needA;
+  const flips = nextH === nextA || (hs0 > as0 && nextH <= nextA) || (as0 > hs0 && nextA <= nextH);
+  if (flips) {
+    const lift = Math.max(needH, needA);
+    addH = lift;
+    addA = lift;
+  }
+  if (addH > 0) topUp(homeLines, hs0 + addH);
+  if (addA > 0) topUp(awayLines, as0 + addA);
+  let hs = homeLines.length ? sumPts(homeLines) : hs0;
+  let as = awayLines.length ? sumPts(awayLines) : as0;
+  if (hs === as) {
+    if (hs0 >= as0 && homeLines.length) topUp(homeLines, hs + 1);
+    else if (awayLines.length) topUp(awayLines, as + 1);
+    hs = homeLines.length ? sumPts(homeLines) : hs;
+    as = awayLines.length ? sumPts(awayLines) : as;
+  }
+  return { homeScore: hs, awayScore: as };
+}
+
+/**
  * Completed games only. A normal 60–80 final is left alone.
  * Single-digit boards (a forced finish that started at 0–0) get lifted.
  * A box that collapsed under a real scoreboard is put back — across the rotation, not one shooter.

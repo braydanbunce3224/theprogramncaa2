@@ -5,6 +5,7 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 
 export const CHANGELOG = [
+  "Simmed games stay in a real scoring range for the era. A modern team does not finish in the 30s, and the winner of the game does not change. In a live game, the last few trips stay on screen above the play card.",
   "The NCAA field is 76 teams from 2026 on, with an opening round before the bracket of 64. Older seasons still use 68. You can answer a letter in the inbox. In a live game, every play is on the card, with a note and a counter.",
   "Eras use the conference and school names from that year. Southwest Texas State becomes Texas State in 2003. Gonzaga is not in the Pac-12 until 2026.",
   "A scholarship and a visit count once. The commit percentage matches the interest on the card.",

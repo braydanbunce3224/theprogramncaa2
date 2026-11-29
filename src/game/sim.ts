@@ -1,6 +1,6 @@
 import type { GameBox, GameState, Player, RecapPlayer, Site } from "./types";
 import { TEAM_BY_ID } from "./teams";
-import { logBoxFaults, topUp } from "./scoreFloor";
+import { applyEraFloor, logBoxFaults, topUp } from "./scoreFloor";
 import { availableRoster, effectiveMpg } from "./college";
 import { teamChemistry } from "./chemistry";
 import { simBias } from "./league";
@@ -776,10 +776,11 @@ export function simContest(
   const awayDone = clampPlayerFta(finishLines(awayLines, minutes), minutes);
   topUp(homeDone, homeDone.reduce((n, p) => n + p.pts, 0));
   topUp(awayDone, awayDone.reduce((n, p) => n + p.pts, 0));
+  const floored = applyEraFloor(homeDone, awayDone, pace.scoreLo);
   logBoxFaults("sim home", homeDone);
   logBoxFaults("sim away", awayDone);
-  const homeScore = homeDone.reduce((n, p) => n + p.pts, 0);
-  const awayScore = awayDone.reduce((n, p) => n + p.pts, 0);
+  const homeScore = floored.homeScore;
+  const awayScore = floored.awayScore;
   return {
     homeScore,
     awayScore,

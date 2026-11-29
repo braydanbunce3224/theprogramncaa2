@@ -106,6 +106,7 @@ export function GameView() {
                 </button>
               </p>
             )}
+            <TripStrip live={live} />
             <p className="text-[11px] tracking-[0.16em] text-subtle uppercase">
               {ht ? "Halftime" : youOff ? "Your ball" : "Their ball"}
             </p>
@@ -183,7 +184,7 @@ export function GameView() {
               </button>
             </div>
             {!live.done && (
-              <p className="text-sm text-muted">This feed moves when you tap a play at the bottom.</p>
+              <p className="text-sm text-muted">Same trips as the card at the bottom.</p>
             )}
             <p className="text-sm leading-relaxed">
               <span className="text-xs text-muted" aria-hidden="true">{last.t} · </span>
@@ -752,6 +753,24 @@ function FloorStrip({ state, live }: { state: GameState; live: LiveGame }) {
         })}
       </div>
     </div>
+  );
+}
+
+function TripStrip({ live }: { live: LiveGame }) {
+  const home = teamOf(live.homeId).abbr;
+  const away = teamOf(live.awayId).abbr;
+  const rows = live.log.filter((e) => e.text && e.kind !== "period").slice(0, 3);
+  if (!rows.length) return null;
+  return (
+    <ul className="mb-2 space-y-1" aria-label="Last trips">
+      {rows.map((e, i) => (
+        <li key={`${e.t}-${i}`} className={i === 0 ? "text-sm font-semibold leading-snug" : "text-xs leading-snug text-muted"}>
+          <span className="text-xs font-normal text-subtle">{e.t} · </span>
+          {cleanPlay(e.text)}
+          <span className={`font-normal ${i === 0 ? "text-muted" : ""}`}> · {home} {e.homeScore}–{e.awayScore} {away}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

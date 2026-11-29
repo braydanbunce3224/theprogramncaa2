@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lockSchedule, newDynasty, simGame, beginLiveGame, runLiveRest, closeLive, recapFor } from "./engine.ts";
 import { simContest } from "./sim.ts";
+import { applyEraFloor } from "./scoreFloor.ts";
+import { eraPace } from "./era.ts";
 import { mulberry32 } from "./rng.ts";
 import { repairArchiveLine, repairStoredMonsters } from "./archives.ts";
-import type { GameState } from "./types.ts";
+import type { GameState, RecapPlayer } from "./types.ts";
 
 function fgPct(rows: { fgm: number; fga: number }[]) {
   const fga = rows.reduce((n, p) => n + p.fga, 0);
@@ -19,8 +21,8 @@ test("simmed box scores add up and look like college basketball", () => {
   assert.equal(game.homeLines.reduce((n, p) => n + p.pts, 0), game.homeScore);
   assert.equal(game.awayLines.reduce((n, p) => n + p.pts, 0), game.awayScore);
   assert.notEqual(game.homeScore, game.awayScore);
-  assert.ok(game.homeScore >= 48 && game.homeScore <= 110, `home ${game.homeScore}`);
-  assert.ok(game.awayScore >= 48 && game.awayScore <= 110, `away ${game.awayScore}`);
+  assert.ok(game.homeScore >= 58 && game.homeScore <= 130, `home ${game.homeScore}`);
+  assert.ok(game.awayScore >= 58 && game.awayScore <= 130, `away ${game.awayScore}`);
   const minH = game.homeLines.reduce((n, p) => n + p.min, 0);
   assert.ok(Math.abs(minH - game.minutes * 5) <= 2, `minutes ${minH}`);
   const pct = fgPct(game.homeLines);
@@ -86,6 +88,72 @@ test("played and simmed recaps keep a real box", () => {
   assert.ok(liveTeamFta <= 34, `live team FTA ${liveTeamFta}`);
 });
 
+test("the era floor adds real makes and keeps the winner", () => {
+  const side = (points: number, tag: string): RecapPlayer[] => {
+    const pos = ["PG", "SG", "SF", "PF", "C"] as const;
+    const each = Math.floor(points / pos.length);
+    let rest = points - each * pos.length;
+    return pos.map((p, i) => {
+      const pts = each + (i === 0 ? rest : 0);
+      const fgm = Math.floor(pts / 2);
+      const ftm = pts - fgm * 2;
+      return {
+        id: `${tag}-${p}`,
+        name: `${tag} ${p}`,
+        pos: p,
+        min: 30 - i * 4,
+        pts,
+        reb: 3,
+        ast: 2,
+        fgm,
+        fga: fgm + 5,
+        tpm: 0,
+        tpa: 1,
+        ftm,
+        fta: Math.max(ftm, 1),
+        to: 1,
+        stl: 0,
+        blk: 0,
+        pf: 1,
+      };
+    });
+  };
+  const chart = (rows: RecapPlayer[]) => rows.reduce((n, p) => n + (p.fgm - (p.tpm ?? 0)) * 2 + (p.tpm ?? 0) * 3 + (p.ftm ?? 0), 0);
+  const low = side(32, "Low");
+  const mid = side(57, "Mid");
+  const lifted = applyEraFloor(low, mid, eraPace(null).scoreLo);
+  assert.ok(lifted.homeScore >= 58 && lifted.awayScore >= 58, `${lifted.homeScore}-${lifted.awayScore}`);
+  assert.ok(lifted.awayScore > lifted.homeScore, "winner flipped");
+  assert.equal(lifted.awayScore - lifted.homeScore, 25);
+  assert.equal(chart(low), lifted.homeScore);
+  assert.equal(chart(mid), lifted.awayScore);
+  for (const p of [...low, ...mid]) {
+    assert.ok(p.fgm <= p.fga);
+    assert.ok((p.ftm ?? 0) <= (p.fta ?? 0));
+    assert.ok(p.pts < 50);
+  }
+
+  const cold = side(32, "Cold");
+  const hot = side(96, "Hot");
+  const blow = applyEraFloor(cold, hot, 58);
+  assert.ok(blow.homeScore >= 58 && blow.homeScore < 96);
+  assert.equal(blow.awayScore, 96);
+  assert.equal(chart(hot), 96);
+
+  const fineH = side(74, "FineH");
+  const fineA = side(81, "FineA");
+  const same = applyEraFloor(fineH, fineA, 58);
+  assert.equal(same.homeScore, 74);
+  assert.equal(same.awayScore, 81);
+
+  const stallH = side(40, "StallH");
+  const stallA = side(44, "StallA");
+  const stall = applyEraFloor(stallH, stallA, eraPace(1970).scoreLo);
+  assert.ok(stall.homeScore >= 48 && stall.awayScore >= 48);
+  assert.ok(stall.awayScore > stall.homeScore);
+  assert.equal(stall.awayScore - stall.homeScore, 4);
+});
+
 test("no player reaches 50 and archive monsters are rewritten", () => {
   let s = lockSchedule(newDynasty("gonzaga", 19, { careerMode: false, identity: { first: "Cap", last: "Check", age: 41, almaMaterId: "gonzaga" } }));
   const rng = mulberry32(19);
@@ -95,6 +163,7 @@ test("no player reaches 50 and archive monsters are rewritten", () => {
     const opp = slot ? (slot.homeId === "gonzaga" ? slot.awayId : slot.homeId) : "duke";
     const game = simContest(s, "gonzaga", opp, mulberry32(rng() * 1e9), { site: i % 2 ? "home" : "away" });
     if (game.minutes > 40) ot++;
+    assert.ok(game.homeScore >= 58 && game.awayScore >= 58, `${game.homeScore}-${game.awayScore}`);
     assert.equal(game.homeLines.reduce((n, p) => n + p.pts, 0), game.homeScore);
     assert.equal(game.awayLines.reduce((n, p) => n + p.pts, 0), game.awayScore);
     for (const p of [...game.homeLines, ...game.awayLines]) {
