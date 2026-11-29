@@ -17,6 +17,7 @@ import {
 } from "./engine";
 import { setLiveCall, setPlanSlot, lockGamePlan, callTimeout, setLivePace, toggleLiveSub, sitFoul, queueLate } from "./plays";
 import { forceEndgameState, forceTwoForState } from "./liveControls";
+import { seasonSpan } from "@/game/calendar";
 import { addCustomSchool, type CustomSchoolInput } from "./custom-schools";
 import { noteError } from "./diag";
 import { revealSelection } from "./selection";
@@ -688,7 +689,7 @@ export const useGame = create<Store>((set, get) => ({
         toast: null,
         feedback: {
           title: "Saved",
-          detail: `Season ${s.season} is on this device.`,
+          detail: `Season ${seasonSpan(s.season)} is on this device.`,
           parts: [{ label: "Saves", delta: 1 }],
         },
       });
@@ -1506,7 +1507,7 @@ export const useGame = create<Store>((set, get) => ({
         apply(get, set, next, {
           view: "schedule",
           feedback: {
-            title: `${next.season} is open`,
+            title: `${seasonSpan(next.season)} is open`,
             detail: next.offseasonReport?.incoming.length
               ? `${next.offseasonReport.incoming.map((x) => x.name).join(", ")} signed.`
               : "Camp is open.",

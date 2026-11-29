@@ -7,6 +7,7 @@ import { leagueName } from "./align";
 import { kenpom, apPoll } from "./ranks";
 import { eraHasNil, eraPortal } from "./era";
 import { portalOf, portalOpen, reasonLine } from "./portal";
+import { seasonSpan } from "./calendar";
 
 export type BurnerChannel = "carousel" | "portal" | "lounge";
 export type BurnerRole = "owner" | "mod" | "regular";
@@ -1262,7 +1263,7 @@ export function portalEmbed(state: GameState): BurnerEmbed {
         ? "He still sits a year. @Portal stop talking like it's a video game."
         : "Names Burner Watch will stand on. If it isn't here, I don't have it.",
     fields: [{ name: "Names", value: fieldOrDash(lines) }],
-    footer: `Burner Watch · ${state.season}`,
+    footer: `Burner Watch · ${seasonSpan(state.season)}`,
   };
 }
 

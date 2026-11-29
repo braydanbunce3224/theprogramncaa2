@@ -4,6 +4,7 @@ import { identityName, coachSaid } from "./engine-util";
 import { hashString, mulberry32, pick } from "./rng";
 import { recapFor } from "./recap";
 import { gameKindShort, DESK } from "./brand";
+import { seasonSpan } from "./calendar";
 
 const WRITERS = ["Maya Chen", "Rob Vickers", "Ellis Prado", "Janelle Ortiz", "Chris Bohm", "Priya Nair", "Sam Calder", "Nina Vos"];
 const OUTLETS = [DESK, "The Daily", "Nightly", "Tip-Off", "Conference Notes"];
@@ -261,14 +262,14 @@ export function scheduleStory(state: GameState) {
   if (total <= 0) {
     return {
       dek: "The schedule is set.",
-      grafs: [`${name} locked the ${state.season} schedule.`, "The opener is next."],
+      grafs: [`${name} locked the ${seasonSpan(state.season)} schedule.`, "The opener is next."],
       text: `${name} set the schedule.`,
     };
   }
   return {
     dek: `${total} games: ${nGames(noncon, "non-conference")} and ${nGames(league, "conference")}.`,
     grafs: [
-      `${name} locked the ${state.season} schedule at ${total} games — ${nGames(noncon, "non-conference")} and ${nGames(league, "conference")}. Conference play is in January and February.`,
+      `${name} locked the ${seasonSpan(state.season)} schedule at ${total} games — ${nGames(noncon, "non-conference")} and ${nGames(league, "conference")}. Conference play is in January and February.`,
       "The opener is next.",
     ],
     text: `${name} set the ${total}-game schedule.`,
@@ -283,7 +284,7 @@ export function lockCopy(state: GameState): NewsArticle {
     season: state.season,
     tone: "even",
     kicker: "Schedule",
-    headline: `${t?.name ?? "The program"} sets ${state.season} schedule`,
+    headline: `${t?.name ?? "The program"} sets ${seasonSpan(state.season)} schedule`,
     dek: story.dek,
     byline: "staff",
     outlet: DESK,
@@ -292,24 +293,41 @@ export function lockCopy(state: GameState): NewsArticle {
   });
 }
 
-/** Old lock notes counted the whole national board. Rewrite those on screen. */
+/** Old lock notes counted the whole national board, and some headlines used a single year. */
+function spanCopy(text: string): string {
+  return text
+    .replace(/\bsets (20\d{2}) schedule\b/g, (_, y) => `sets ${seasonSpan(Number(y))} schedule`)
+    .replace(/\blocked the (20\d{2}) schedule\b/g, (_, y) => `locked the ${seasonSpan(Number(y))} schedule`)
+    .replace(/\b(20\d{2}) is here\b/g, (_, y) => `${seasonSpan(Number(y))} is here`);
+}
+
+function spanArticle(article: NewsArticle): NewsArticle {
+  return {
+    ...article,
+    headline: spanCopy(article.headline),
+    dek: spanCopy(article.dek ?? ""),
+    text: spanCopy(article.text ?? ""),
+    grafs: (article.grafs ?? []).map(spanCopy),
+  };
+}
+
 export function presentNews(article: NewsArticle, state: GameState): NewsArticle {
   const blob = `${article.dek ?? ""} ${(article.grafs ?? []).join(" ")}`;
-  if (!/filled in to make \d+|added \d+ games? to get to/.test(blob)) return article;
+  if (!/filled in to make \d+|added \d+ games? to get to/.test(blob)) return spanArticle(article);
   const year = article.headline.match(/\b(20\d{2})\b/)?.[1];
   if (year && Number(year) !== state.season) {
     const name = school(state.playerTeamId)?.name ?? "The program";
-    return {
+    return spanArticle({
       ...article,
       dek: "The 30-game slate was locked.",
       grafs: [
-        `${name} locked the ${year} schedule at 30 games. Conference play was in January and February.`,
+        `${name} locked the ${seasonSpan(Number(year))} schedule at 30 games. Conference play was in January and February.`,
         "The opener followed.",
       ],
       text: `${name} set the schedule.`,
-    };
+    });
   }
-  return { ...article, ...scheduleStory(state) };
+  return spanArticle({ ...article, ...scheduleStory(state) });
 }
 
 export function hydrateNews(raw: GameState["news"] | { week: number; text: string; tone: Tone }[] | undefined): NewsArticle[] {

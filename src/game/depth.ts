@@ -5,8 +5,9 @@ import { TEAM_BY_ID, TEAMS } from "./teams";
 import { clamp, pick, type Rng, randInt } from "./rng";
 import { brief } from "./wire";
 import { settingsOf, prestigeGravity } from "./league";
-import { draftScore } from "./college";
+import { draftScore, takeBalanced } from "./college";
 import { rememberSigns } from "./recruit-depth";
+import { seasonSpan } from "./calendar";
 
 export const PRO_TEAMS = [
   { id: "bay", name: "Bay Reign", abbr: "BAY", city: "San Francisco" },
@@ -54,9 +55,11 @@ export function mockBoard(state: GameState): DraftPick[] {
   const ranked = state.players
     .filter((p) => !p.redshirt && (p.year < 4 || p.ovr >= 82))
     .slice()
-    .sort((a, b) => draftScore(b) - draftScore(a) || b.ovr - a.ovr)
-    .slice(0, 60);
-  return ranked.map((p, i) => stampPro({
+    .sort((a, b) => draftScore(b) - draftScore(a) || b.ovr - a.ovr);
+  const first = takeBalanced(ranked, 30);
+  const firstIds = new Set(first.map((p) => p.id));
+  const second = takeBalanced(ranked.filter((p) => !firstIds.has(p.id)), 30);
+  return [...first, ...second].map((p, i) => stampPro({
     playerId: p.id,
     name: `${p.first} ${p.last}`,
     pos: p.pos,
@@ -467,7 +470,7 @@ export function markCommit(state: GameState, r: Recruit, detail: string): GameSt
 }
 
 export function playerAwardsOf(p: Player, state: GameState): string[] {
-  const fromLists = (state.awards ?? []).filter((a) => a.playerId === p.id).map((a) => `${a.season} ${a.kind === "poy" ? "POY" : a.kind === "dpoy" ? "DPOY" : a.kind}`);
+  const fromLists = (state.awards ?? []).filter((a) => a.playerId === p.id).map((a) => `${seasonSpan(a.season)} ${a.kind === "poy" ? "POY" : a.kind === "dpoy" ? "DPOY" : a.kind}`);
   return [...(p.awards ?? []), ...fromLists];
 }
 

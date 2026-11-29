@@ -602,7 +602,10 @@ export function catalogOf(state: GameState, showId: PodcastShowId): PodcastEpiso
 export function tickPodcasts(state: GameState, rng?: Rng): GameState {
   const roll = rng ?? mulberry32(state.seed ^ (state.week * 104729) ^ hashString("pod") ^ state.results.length);
   let list = state.podcasts ?? [];
+  const week = state.phase === "preseason" ? 0 : state.week;
   for (const show of showsFor(state)) {
+    const id = `${show.id}-${state.season}-${week}-${state.phase}-${state.results.length}`;
+    if (list.some((e) => e.id === id)) continue;
     const ep = buildEpisode(state, show, roll);
     list = [ep, ...list.filter((e) => e.id !== ep.id)];
   }

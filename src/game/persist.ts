@@ -1,9 +1,10 @@
-import type { GameResult, GameSlot, GameState, Player, Recruit, Transfer } from "./types";
+import type { Award, GameResult, GameSlot, GameState, Player, Recruit, Transfer } from "./types";
 import { SAVE_VERSION } from "./types";
 import { hydrateState } from "./develop";
 import { identityName } from "./engine-util";
 import { restorePack } from "./names";
 import type { NamePack } from "./names";
+import { seasonSpan } from "./calendar";
 import lz from "lz-string";
 
 const KEY = "dribble-2026.save.v1";
@@ -331,6 +332,15 @@ function slimResult(r: GameResult, you: string): GameResult {
   };
 }
 
+function keepAwards(awards: Award[] | undefined): Award[] {
+  const list = awards ?? [];
+  const important = (a: Award) =>
+    a.yours || a.kind === "poy" || a.kind === "dpoy" || a.kind === "freshman" || a.kind === "coach" || a.kind === "all-american";
+  const kept = list.filter(important).sort((a, b) => a.season - b.season);
+  const filler = list.filter((a) => !important(a)).slice(-24);
+  return [...filler, ...kept].slice(-200);
+}
+
 export function slimState(state: GameState): GameState {
   const you = state.playerTeamId;
   const live = state.liveGame
@@ -358,8 +368,8 @@ export function slimState(state: GameState): GameState {
     podcasts: (state.podcasts ?? []).slice(0, 32),
     coachMoves: (state.coachMoves ?? []).slice(0, 48),
     mail: (state.mail ?? []).slice(0, 24),
-    awards: (state.awards ?? []).slice(-80),
-    potw: (state.potw ?? []).slice(-24),
+    awards: keepAwards(state.awards),
+    potw: (state.potw ?? []).slice(0, 24),
     proHistory: (state.proHistory ?? []).slice(0, 24),
     donors: (state.donors ?? []).slice(0, 16),
     liveGame: live,
@@ -711,7 +721,7 @@ export function writeSave(state: GameState): boolean {
 }
 
 export function saveNamed(state: GameState, name: string): { ok: boolean; id?: string; error?: string } {
-  const label = name.trim() || `Season ${state.season}`;
+  const label = name.trim() || `Season ${seasonSpan(state.season)}`;
   const manuals = readIndex().filter((m) => !m.auto);
   const existing = manuals.find((m) => m.name === label);
   if (!existing && manuals.length >= MAX_MANUAL) {

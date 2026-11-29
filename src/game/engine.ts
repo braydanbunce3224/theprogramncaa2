@@ -101,8 +101,10 @@ function rosterFor(seed: number, teamId: string, prestige: number): Player[] {
   const used = new Set<string>();
   const out: Player[] = [];
   const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
+  const order = ["PG", "SG", "SF", "PF", "C"] as const;
+  const shift = Math.floor(rng() * order.length);
   for (let i = 0; i < 13; i++) {
-    const pos = (["PG", "SG", "SF", "PF", "C"] as const)[i % 5];
+    const pos = order[(i + shift) % 5]!;
     const base = 68 + (prestige - 50) * 0.32;
     const decay = i < 5 ? i * 0.22 : 1.7 + (i - 5) * 0.75;
     const ovr = clamp(Math.round(base + gaussian(rng) * 2.0 - decay), 58, 93);
@@ -153,16 +155,48 @@ function packConfWeeks(rounds: { home: string; away: string }[][], weeks: number
   const load = new Map(weeks.map((w) => [w, 0]));
   const used = new Map<number, Set<string>>();
   const out: number[] = [];
+  const touches = (w: number, keys: string[]) => {
+    const have = used.get(w);
+    return Boolean(have && keys.some((k) => have.has(k)));
+  };
+  const beside = (w: number, keys: string[]) => touches(w - 1, keys) || touches(w + 1, keys);
   for (const pairs of rounds) {
     const keys = pairs.map((p) => (p.home < p.away ? `${p.home}|${p.away}` : `${p.away}|${p.home}`));
     const order = [...weeks].sort((a, b) => (load.get(a)! - load.get(b)!) || a - b);
-    let week = weeks[weeks.length - 1] ?? 9;
+    let week = order[0] ?? weeks[0] ?? 9;
+    let picked = false;
     for (const w of order) {
       if ((load.get(w) ?? 0) >= 2) continue;
-      const have = used.get(w);
-      if (have && keys.some((k) => have.has(k))) continue;
+      if (touches(w, keys) || beside(w, keys)) continue;
       week = w;
+      picked = true;
       break;
+    }
+    if (!picked) {
+      for (const w of order) {
+        if ((load.get(w) ?? 0) >= 2 || touches(w, keys)) continue;
+        week = w;
+        picked = true;
+        break;
+      }
+    }
+    if (!picked) {
+      for (const w of order) {
+        if ((load.get(w) ?? 0) >= 3) continue;
+        if (touches(w, keys) || beside(w, keys)) continue;
+        week = w;
+        picked = true;
+        break;
+      }
+    }
+    if (!picked) {
+      for (const w of order) {
+        if ((load.get(w) ?? 0) >= MAX_PER_WEEK) continue;
+        if (touches(w, keys)) continue;
+        week = w;
+        picked = true;
+        break;
+      }
     }
     const have = used.get(week) ?? new Set<string>();
     for (const k of keys) have.add(k);
@@ -253,6 +287,285 @@ function confRoundsFor(members: string[]) {
   return { rounds, doubled: got === full && full >= 18 && full <= 20 };
 }
 
+function pairKey(a: string, b: string) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function confTeamIds(slots: GameSlot[]) {
+  return [...new Set(slots.flatMap((g) => [g.homeId, g.awayId]))];
+}
+
+function gamesOf(slots: GameSlot[], id: string) {
+  return slots
+    .map((g, i) => ({ g, i }))
+    .filter((x) => x.g.homeId === id || x.g.awayId === id)
+    .sort((a, b) => a.g.week - b.g.week || a.g.id.localeCompare(b.g.id));
+}
+
+function streakOf(slots: GameSlot[], id: string) {
+  let best = 0;
+  let cur = 0;
+  let last: boolean | null = null;
+  for (const { g } of gamesOf(slots, id)) {
+    const home = g.homeId === id;
+    if (last === home) cur++;
+    else {
+      cur = 1;
+      last = home;
+    }
+    if (cur > best) best = cur;
+  }
+  return best;
+}
+
+function homeAwayOf(slots: GameSlot[], id: string) {
+  let h = 0;
+  let a = 0;
+  for (const g of slots) {
+    if (g.homeId === id) h++;
+    else if (g.awayId === id) a++;
+  }
+  return { h, a };
+}
+
+function flipSite(g: GameSlot): GameSlot {
+  return { ...g, homeId: g.awayId, awayId: g.homeId };
+}
+
+function confWeekLoad(slots: GameSlot[], id: string, week: number, skip: Set<GameSlot>) {
+  let n = 0;
+  for (const g of slots) {
+    if (skip.has(g)) continue;
+    if (g.week === week && (g.homeId === id || g.awayId === id)) n++;
+  }
+  return n;
+}
+
+function teamFree(slots: GameSlot[], id: string, week: number, skip: Set<GameSlot>) {
+  return confWeekLoad(slots, id, week, skip) < MAX_PER_WEEK;
+}
+
+function separateReturns(slots: GameSlot[]) {
+  const groups = new Map<string, number[]>();
+  slots.forEach((g, i) => {
+    const key = pairKey(g.homeId, g.awayId);
+    const arr = groups.get(key) ?? [];
+    arr.push(i);
+    groups.set(key, arr);
+  });
+  for (let pass = 0; pass < 8; pass++) {
+    let moved = false;
+    for (const idxs of groups.values()) {
+      if (idxs.length < 2) continue;
+      const ordered = idxs.slice().sort((a, b) => slots[a]!.week - slots[b]!.week || a - b);
+      for (let i = 1; i < ordered.length; i++) {
+        const prev = slots[ordered[i - 1]!]!;
+        const curI = ordered[i]!;
+        const cur = slots[curI]!;
+        if (Math.abs(cur.week - prev.week) > 1) continue;
+        const others = ordered.filter((ix) => ix !== curI).map((ix) => slots[ix]!.week);
+        if (relocateGame(slots, curI, others)) {
+          moved = true;
+          break;
+        }
+      }
+    }
+    if (!moved) return;
+  }
+}
+
+function adjacentPairs(slots: GameSlot[]) {
+  const groups = new Map<string, number[]>();
+  for (const g of slots) {
+    const key = pairKey(g.homeId, g.awayId);
+    const arr = groups.get(key) ?? [];
+    arr.push(g.week);
+    groups.set(key, arr);
+  }
+  let n = 0;
+  for (const weeks of groups.values()) {
+    weeks.sort((a, b) => a - b);
+    for (let i = 1; i < weeks.length; i++) if (weeks[i]! - weeks[i - 1]! <= 1) n++;
+  }
+  return n;
+}
+
+function relocateGame(slots: GameSlot[], index: number, avoidWeeks: number[]) {
+  const g = slots[index]!;
+  const old = g.week;
+  const nearest = (week: number) => Math.min(...avoidWeeks.map((w) => Math.abs(w - week)));
+  if (nearest(old) > 1) return false;
+  const before = adjacentPairs(slots);
+  const commit = (j: number, week: number) => {
+    const o = j >= 0 ? slots[j]! : null;
+    const saved = slots[index]!;
+    slots[index] = { ...saved, week };
+    if (o && j >= 0) slots[j] = { ...o, week: old };
+    const ok = adjacentPairs(slots) < before;
+    if (!ok) {
+      slots[index] = saved;
+      if (o && j >= 0) slots[j] = o;
+    }
+    return ok;
+  };
+  for (let j = 0; j < slots.length; j++) {
+    if (j === index) continue;
+    const o = slots[j]!;
+    if (o.week === old || nearest(o.week) <= 1) continue;
+    const skip = new Set<GameSlot>([g, o]);
+    if (!teamFree(slots, g.homeId, o.week, skip) || !teamFree(slots, g.awayId, o.week, skip)) continue;
+    if (!teamFree(slots, o.homeId, old, skip) || !teamFree(slots, o.awayId, old, skip)) continue;
+    if (pairKey(g.homeId, g.awayId) === pairKey(o.homeId, o.awayId)) continue;
+    if (commit(j, o.week)) return true;
+  }
+  const weeks = [...new Set(slots.map((x) => x.week))];
+  for (const w of weeks) {
+    if (w === old || nearest(w) <= 1) continue;
+    const skip = new Set<GameSlot>([g]);
+    if (!teamFree(slots, g.homeId, w, skip) || !teamFree(slots, g.awayId, w, skip)) continue;
+    if (commit(-1, w)) return true;
+  }
+  return false;
+}
+
+function breakStreaks(slots: GameSlot[]) {
+  const ids = confTeamIds(slots);
+  const pain = () => {
+    let over = 0;
+    let worst = 0;
+    for (const id of ids) {
+      const s = streakOf(slots, id);
+      if (s > worst) worst = s;
+      if (s > 3) over++;
+    }
+    return worst * 100 + over;
+  };
+  for (let guard = 0; guard < 80; guard++) {
+    const before = pain();
+    if (before < 400) return;
+    let bestIdx = -1;
+    let bestG: GameSlot | null = null;
+    let best = before;
+    for (let i = 0; i < slots.length; i++) {
+      const g = slots[i]!;
+      slots[i] = flipSite(g);
+      const after = pain();
+      if (after < best) {
+        best = after;
+        bestIdx = i;
+        bestG = g;
+      }
+      slots[i] = g;
+    }
+    if (bestIdx < 0 || !bestG) {
+      let fixed = false;
+      for (let i = 0; i < slots.length && !fixed; i++) {
+        const g = slots[i]!;
+        slots[i] = flipSite(g);
+        for (let j = i + 1; j < slots.length; j++) {
+          const h = slots[j]!;
+          slots[j] = flipSite(h);
+          if (pain() < before) {
+            fixed = true;
+            break;
+          }
+          slots[j] = h;
+        }
+        if (!fixed) slots[i] = g;
+      }
+      if (!fixed) return;
+      continue;
+    }
+    slots[bestIdx] = flipSite(bestG);
+  }
+}
+
+function balanceCounts(slots: GameSlot[]) {
+  const ids = confTeamIds(slots);
+  for (let guard = 0; guard < 400; guard++) {
+    let heavy = "";
+    let heavyDiff = 0;
+    for (const id of ids) {
+      const { h, a } = homeAwayOf(slots, id);
+      const diff = h - a;
+      if (Math.abs(diff) > Math.abs(heavyDiff)) {
+        heavyDiff = diff;
+        heavy = id;
+      }
+    }
+    if (!heavy || Math.abs(heavyDiff) <= 2) return;
+    const wantHome = heavyDiff < 0;
+    let did = false;
+    for (const row of gamesOf(slots, heavy)) {
+      const g = row.g;
+      const homeNow = g.homeId === heavy;
+      if (homeNow === wantHome) continue;
+      const opp = homeNow ? g.awayId : g.homeId;
+      const oppDiff = homeAwayOf(slots, opp).h - homeAwayOf(slots, opp).a;
+      if (wantHome && oppDiff <= 0) continue;
+      if (!wantHome && oppDiff >= 0) continue;
+      slots[row.i] = flipSite(g);
+      if (streakOf(slots, heavy) <= 3 && streakOf(slots, opp) <= 3) {
+        did = true;
+        break;
+      }
+      slots[row.i] = g;
+    }
+    if (!did) return;
+  }
+}
+
+function orientSites(slots: GameSlot[]) {
+  const ordered = slots
+    .map((g, i) => i)
+    .sort((a, b) => slots[a]!.week - slots[b]!.week || slots[a]!.id.localeCompare(slots[b]!.id));
+  const homeCount = new Map<string, number>();
+  const awayCount = new Map<string, number>();
+  const last = new Map<string, { home: boolean; run: number }>();
+  const runIf = (id: string, home: boolean) => {
+    const prev = last.get(id);
+    return prev && prev.home === home ? prev.run + 1 : 1;
+  };
+  for (const i of ordered) {
+    const g = slots[i]!;
+    const options = [
+      { home: g.homeId, away: g.awayId },
+      { home: g.awayId, away: g.homeId },
+    ];
+    let best = options[0]!;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const opt of options) {
+      const hRun = runIf(opt.home, true);
+      const aRun = runIf(opt.away, false);
+      const hBal = (homeCount.get(opt.home) ?? 0) + 1 - (awayCount.get(opt.home) ?? 0);
+      const aBal = (awayCount.get(opt.away) ?? 0) - ((homeCount.get(opt.away) ?? 0) + 1);
+      const over = (hRun > 3 ? 1 : 0) + (aRun > 3 ? 1 : 0);
+      const score = over * 1000 + Math.max(hRun, aRun) * 20 + Math.abs(hBal) + Math.abs(aBal);
+      if (score < bestScore) {
+        bestScore = score;
+        best = opt;
+      }
+    }
+    slots[i] = { ...slots[i]!, homeId: best.home, awayId: best.away };
+    const hRun = runIf(best.home, true);
+    const aRun = runIf(best.away, false);
+    last.set(best.home, { home: true, run: hRun });
+    last.set(best.away, { home: false, run: aRun });
+    homeCount.set(best.home, (homeCount.get(best.home) ?? 0) + 1);
+    awayCount.set(best.away, (awayCount.get(best.away) ?? 0) + 1);
+  }
+}
+
+function polishConfTravel(slots: GameSlot[]): GameSlot[] {
+  const out = rebalanceHomeAway(slots);
+  separateReturns(out);
+  orientSites(out);
+  breakStreaks(out);
+  balanceCounts(out);
+  breakStreaks(out);
+  return out;
+}
+
 function confSchedule(seed: number, teams: Record<string, TeamRuntime>): GameSlot[] {
   const rng = mulberry32(seed ^ 0xc0ff);
   const slots: GameSlot[] = [];
@@ -286,7 +599,7 @@ function confSchedule(seed: number, teams: Record<string, TeamRuntime>): GameSlo
         });
       }
     });
-    slots.push(...(built.doubled ? confSlots : rebalanceHomeAway(confSlots)));
+    slots.push(...polishConfTravel(confSlots));
   }
   return slots;
 }

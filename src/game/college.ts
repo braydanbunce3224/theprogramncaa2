@@ -171,11 +171,9 @@ export function tickInjuries(state: GameState): GameState {
 
 export function draftScore(p: Player): number {
   const min = p.seasonMinutes || p.mpg * Math.max(1, p.seasonGames);
-  const usage = p.usage ?? p.mpg * 2.15;
   const jump = p.growth?.reduce((n, g) => n + Math.max(0, g.jump), 0) ?? 0;
-  const pos = p.pos === "C" || p.pos === "PG" ? 1.5 : 0;
   const fresh = p.year === 1 ? 1 : 0;
-  return p.ovr + (p.potential - p.ovr) * 0.22 + Math.min(6, min / 90) + usage * 0.06 + jump * 1.4 + pos + fresh;
+  return p.ovr + (p.potential - p.ovr) * 0.22 + Math.min(6, min / 90) + jump * 1.4 + fresh;
 }
 
 export function draftBand(p: Player): DraftRow["band"] {
@@ -256,11 +254,47 @@ function toPick(p: Player, teamId: string, band: DraftRow["band"], used: Set<num
   };
 }
 
+/** No position takes more than about 35% of a round. Leftovers fill only if the board would be short. */
+export function takeBalanced<T extends { pos: string }>(ranked: T[], size: number): T[] {
+  const cap = Math.max(1, Math.floor(size * 0.35));
+  const out: T[] = [];
+  const count: Record<string, number> = {};
+  const later: T[] = [];
+  for (const p of ranked) {
+    if (out.length >= size) break;
+    const n = count[p.pos] ?? 0;
+    if (n >= cap) {
+      later.push(p);
+      continue;
+    }
+    out.push(p);
+    count[p.pos] = n + 1;
+  }
+  for (const p of later) {
+    if (out.length >= size) break;
+    out.push(p);
+  }
+  return out;
+}
+
+function seatDraft(league: DraftPick[]): DraftPick[] {
+  const first = takeBalanced(league, 30);
+  const firstIds = new Set(first.map((p) => p.playerId));
+  const second = takeBalanced(league.filter((p) => !firstIds.has(p.playerId)), 30);
+  const secondIds = new Set(second.map((p) => p.playerId));
+  const rest = league.filter((p) => !firstIds.has(p.playerId) && !secondIds.has(p.playerId));
+  return [...first, ...second, ...rest].map((p, i) => ({
+    ...p,
+    pick: i + 1,
+    round: i < 30 ? 1 : 2,
+  }));
+}
+
 export function openDraft(state: GameState): GameState {
   if (state.draft && state.draft.season === state.season) return state;
   const rng = mulberry32(state.seed ^ (state.season * 224737) ^ 0xd17);
   const used = new Set<number>();
-  const league: DraftPick[] = [];
+  let league: DraftPick[] = [];
   const rows: DraftRow[] = [];
   const gone = new Set<string>();
   const you = state.playerTeamId;
@@ -303,7 +337,7 @@ export function openDraft(state: GameState): GameState {
     gone.add(p.id);
     league.push({ ...toPick(p, p.teamId, band, used, rng), yours: false });
   }
-  league.sort((a, b) => a.pick - b.pick || a.round - b.round);
+  league = seatDraft(league);
 
   const players = state.players.filter((p) => !gone.has(p.id));
   const resolved = rows.length === 0;

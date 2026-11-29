@@ -33,7 +33,7 @@ export function SavesView() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={`Season ${state.season} quick save`}
+              placeholder={`Season ${seasonSpan(state.season)} quick save`}
               className="min-h-12 rounded-lg border border-border bg-elevated px-3 text-fg"
             />
             <button type="submit" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg">

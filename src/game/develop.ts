@@ -25,6 +25,7 @@ import { makeReportCard } from "./card";
 import { bustChemCache } from "./chemistry";
 import { tickPodcasts, hydratePodcasts } from "./podcast";
 import { ensureProgram } from "./program";
+import { seasonSpan } from "./calendar";
 import { adFrom } from "./voices";
 
 export const SKILL_LABEL = [
@@ -546,7 +547,7 @@ export function hydrateState(state): GameState {
 		age: clamp(Number(state.identity?.age) || 38, 28, 82),
 		almaMaterId: state.identity?.almaMaterId && TEAM_BY_ID[state.identity.almaMaterId] ? state.identity.almaMaterId : null
 	};
-	return refreshVoice(repairStoredMonsters(tickPodcasts(ensureProgram({
+	return refreshVoice(repairStoredMonsters(ensureProgram({
 		...state,
 		version: Number(state.version) || 0,
 		seed,
@@ -626,7 +627,7 @@ export function hydrateState(state): GameState {
 		fanMood: Number.isFinite(state.fanMood) ? state.fanMood : 60,
 		scholarships: Number.isFinite(state.scholarships) ? state.scholarships : 13,
 		pendingPresser: state.pendingPresser ?? null
-	}))));
+	})));
 }
 
 function refreshVoice(state) {
@@ -1049,10 +1050,6 @@ export function setPlayerUsage(state, id, usage) {
 export function nextSeason(state) {
 	const rng = mulberry32(state.seed ^ (state.season + 1) * 224737);
 	if (state.camp && !state.camp.locked) state = lockCamp(state, rng);
-	if (state.camp?.locked) state = {
-		...state,
-		reportCard: makeReportCard(state)
-	};
 	const commits = resolveCommits(state, rng);
 	let players = state.rosterRolled === state.season ? state.players.map((p) => ({
 		...p,
@@ -1229,7 +1226,7 @@ export function nextSeason(state) {
 			seasons: (state.history?.seasons ?? 0) + 1,
 			log: state.history?.log ?? []
 		},
-		news: [brief(0, `${season} is here`, [`${incoming.length} newcomer${incoming.length === 1 ? "" : "s"} on campus. ${report.graduated.length} gone. The gym doesn't care who left.`, incoming.length ? `The new names will have to earn minutes. Nobody is handing them out in October.` : `The returning group gets the gym to itself for a week. Then the league starts asking again.`], "good", "Camp"), ...state.news].slice(0, 60),
+		news: [brief(0, `${seasonSpan(season)} is here`, [`${incoming.length} newcomer${incoming.length === 1 ? "" : "s"} on campus. ${report.graduated.length} gone. The gym doesn't care who left.`, incoming.length ? `The new names will have to earn minutes. Nobody is handing them out in October.` : `The returning group gets the gym to itself for a week. Then the league starts asking again.`], "good", "Camp"), ...state.news].slice(0, 60),
 		watch: preseasonWatch({ players, playerTeamId: state.playerTeamId }),
 	};
 }
