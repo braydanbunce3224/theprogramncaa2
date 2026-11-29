@@ -479,6 +479,30 @@ export function bubbleLists(state: GameState, field: NcaaBid[], order: { id: str
   };
 }
 
+/** Freeze each outlet's own bubble when the field is first set. The two lists can still disagree. */
+export function stampOutletBubbles(state: GameState): GameState {
+  const sel = state.selection;
+  if (!sel?.ncaa.length || sel.espnBubble) return state;
+  if (state.schedule.some((g) => g.kind === "ncaa")) return state;
+  const field = sel.ncaa;
+  const espn = bubbleLists(state, field, apPoll(state));
+  const cbs = bubbleLists(state, field, netRanks(state));
+  const pick = (b: ReturnType<typeof bubbleLists>) => ({
+    lastFourIn: b.lastFourIn,
+    firstFourOut: b.firstFourOut,
+    nextFourOut: b.nextFourOut,
+  });
+  return {
+    ...state,
+    selection: {
+      ...sel,
+      espnBubble: pick(espn),
+      cbsBubble: pick(cbs),
+      selectedLabel: `Final, selected ${weekDateLabel(state.season, Math.max(1, state.week))}`,
+    },
+  };
+}
+
 export function teamLabel(id: string, mascot = false) {
   const t = TEAM_BY_ID[id];
   if (!t) return id;
@@ -542,11 +566,13 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   const bid = field.find((b) => b.teamId === teamId);
   const bubble = bubbleLists(state, field, net);
   const locked = Boolean(state.selection?.revealed && (state.selection.ncaa?.length ?? 0) > 0);
+  const inCbi = (state.selection?.crown ?? []).includes(teamId) || state.phase === "crown";
+  const seasonOver = state.phase === "offseason";
   let path: ResumeCard["path"] = "out";
-  if (bid?.path === "auto") path = "auto";
-  else if (bid?.path === "at-large") path = "at-large";
-  else if (!locked && (bubble.firstFourOut.includes(teamId) || bubble.nextFourOut.includes(teamId))) path = "bubble";
-  else if ((state.selection?.nit ?? []).includes(teamId)) path = "nit";
+  if (!seasonOver && !inCbi && bid?.path === "auto") path = "auto";
+  else if (!seasonOver && !inCbi && bid?.path === "at-large") path = "at-large";
+  else if (!seasonOver && !inCbi && !locked && (bubble.firstFourOut.includes(teamId) || bubble.nextFourOut.includes(teamId))) path = "bubble";
+  else if (!seasonOver && !inCbi && (state.selection?.nit ?? []).includes(teamId)) path = "nit";
   const q1w = n?.q1w ?? 0;
   const q1l = n?.q1l ?? 0;
   const gamesLeft = state.schedule.filter((g) => !g.resultId && !g.declined && (g.homeId === teamId || g.awayId === teamId) && (g.kind === "conference" || g.kind === "noncon" || g.kind === "mte"));
@@ -556,13 +582,16 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   const you = teamId;
   const conf = state.teams[you]?.conference;
   const wonAuto = Boolean((conf && state.selection?.autos?.[conf] === you) || state.selection?.confTourney === you || state.selection?.ncaa?.some((b) => b.teamId === you && b.path === "auto"));
-  if (path === "auto") need = wonAuto ? "Auto bid. You won the conference tournament." : "Projected auto bid. Win the league and it is yours.";
+  if (seasonOver) need = "The year is over.";
+  else if (inCbi) need = "You're in the CBI.";
+  else if (path === "auto") need = wonAuto ? "Auto bid. You won the conference tournament." : "Projected auto bid. Win the league and it is yours.";
   else if (path === "at-large" && (n?.rank ?? 99) <= 40) need = "You're in good shape. Don't drop a bad loss.";
   else if (path === "at-large") need = "A Quad 1 win would lock it. A Quad 4 loss would hurt.";
   else if (path === "bubble") need = q1w === 0 ? "You need a Quad 1 win." : "Win the games in front of you. A bad loss can knock you out.";
   else if (state.phase === "preseason" || (n?.wins ?? 0) + (n?.losses ?? 0) < 4) need = "Too early. Build the résumé.";
+  else if (path === "nit" && state.phase === "nit") need = "The NIT is what's left.";
   else need = "The NCAA Tournament is a long shot. Win the league or stack quality wins.";
-  if (teamId === state.playerTeamId && state.selection?.confLine) {
+  if (!seasonOver && !inCbi && teamId === state.playerTeamId && state.selection?.confLine) {
     const line = state.selection.confLine;
     if (line.startsWith("Missed") || state.phase === "conference") need = line;
   }

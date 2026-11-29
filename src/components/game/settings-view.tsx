@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useGame } from "@/game/store";
 import { TEAMS, teamOf } from "@/game/teams";
 import { DIFFICULTY_OPTS, settingsOf } from "@/game/engine";
-import { bugReport, challengeCode, CHANGELOG, downloadText, hostRoom, readRoom, writeChallengeSeed, writeRoom } from "@/game/sheet";
+import { bugReport, challengeCode, CHANGELOG, BUILD, downloadText, hostRoom, readRoom, writeChallengeSeed, writeRoom } from "@/game/sheet";
 import { bindTap } from "@/lib/tap";
 import type { Difficulty, GameState, LeagueSettings } from "@/game/types";
 
@@ -108,6 +108,7 @@ export function SettingsView() {
       <div className="rounded-xl border border-border bg-elevated p-4">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">About</p>
         <h2 className="font-display mt-1 text-2xl">Dribble</h2>
+        <p className="mt-1 text-sm font-semibold">Build {BUILD}</p>
         <p className="mt-1 text-sm text-muted">
           A college basketball dynasty. You take a job, set the minutes, recruit, and coach the games. Your save stays on this phone or browser when the game is updated, including offline. It is not an account. Export a file below if you ever switch websites.
         </p>

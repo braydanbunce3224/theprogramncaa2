@@ -152,7 +152,7 @@ function ShotChart({ shots, boxMade, boxAtt, home, away }: { shots: ShotMark[]; 
       <p className="text-[11px] tracking-[0.16em] text-muted uppercase">
         {same
           ? `Shot chart · ${made}/${shots.length} from the floor`
-          : `Plotted shots · ${made}/${shots.length}. Box is ${boxMade}–${boxAtt} from the floor.`}
+          : `Showing ${shots.length} of ${boxAtt} shots`}
       </p>
       <svg viewBox="0 0 94 50" className="mt-2 w-full" role="img" aria-label="Shot chart">
         <rect width="94" height="50" fill="var(--color-court)" />

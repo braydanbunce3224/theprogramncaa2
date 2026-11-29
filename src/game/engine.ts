@@ -15,6 +15,7 @@ import { makePlayer, recruitsFor, inSeasonGrowth, nextSeason as rollSeason, spen
 import { simRestLive, startLiveGame, stepLive } from "./plays";
 export { simRestLive, startLiveGame, stepLive, offeredCalls, OFF_OPTS, DEF_OPTS, crowdFill, clockLabel, liveYouOffense } from "./plays";
 import { continuePostseason } from "./selection";
+import { stampOutletBubbles } from "./ranks";
 import type { CoachAxis } from "./types";
 import { randomPersonName } from "./people-names";
 import { snapshotPack } from "./names";
@@ -108,7 +109,7 @@ function rosterFor(seed: number, teamId: string, prestige: number): Player[] {
     const base = 68 + (prestige - 50) * 0.32;
     const decay = i < 5 ? i * 0.22 : 1.7 + (i - 5) * 0.75;
     const ovr = clamp(Math.round(base + gaussian(rng) * 2.0 - decay), 58, 93);
-    const name = randomPersonName(rng, used);
+    const name = randomPersonName(rng, used, true);
     out.push(makePlayer({
       id: `${teamId}-p${i}`,
       first: name.first,
@@ -1757,7 +1758,7 @@ function wrapRegularWeek(s: GameState, rng: Rng): GameState {
   s = tickFatigue(s);
   s = tickEvents(s);
   if (!regularLeft(s)) {
-    s = continuePostseason({ ...s, phase: "conference" });
+    s = stampOutletBubbles(continuePostseason({ ...s, phase: "conference" }));
     return tickPodcasts(s, rng);
   }
   const later = s.schedule.filter((g) => isRegular(g) && !g.resultId && g.week > s.week).sort((a, b) => a.week - b.week)[0]
@@ -1807,7 +1808,7 @@ export function simWeek(state: GameState): GameState {
     }
     if (advanced) s = tickInjuries(s);
   }
-  s = continuePostseason(s);
+  s = stampOutletBubbles(continuePostseason(s));
   return tickPodcasts(s, rng);
 }
 
@@ -1864,7 +1865,7 @@ export function simGame(state: GameState): GameState {
       const wrapRng = mulberry32(s.seed ^ (s.week * 104729) ^ s.results.length);
       s = wrapRegularWeek(s, wrapRng);
     } else {
-      s = continuePostseason(s);
+      s = stampOutletBubbles(continuePostseason(s));
     }
   }
   return s;

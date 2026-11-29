@@ -3,7 +3,7 @@ import type { CoachHistory, GameState, Player, Recruit } from "./types";
 import { SCHOLARSHIPS, WEEK_HOURS } from "./types";
 import { CONFERENCES, TEAM_BY_ID, TEAMS } from "./teams";
 import { clamp, hashString, mulberry32, randInt, pick, gaussian } from "./rng";
-import { randomPersonName, randomIntlName } from "./people-names";
+import { randomPersonName, randomIntlName, distinctLast, lastStems } from "./people-names";
 import { FreakKinds, INTL, heightFor, preseasonWatch } from "./depth";
 import { makeContract, applyReview, openingLetter } from "./contract";
 import { emptyCompliance } from "./compliance";
@@ -780,7 +780,7 @@ function walkOn(teamId, prestige, i, rng, used, season) {
 		"C"
 	][i % 5];
 	const ovr = clamp(Math.round(prestige * .4 + 36 + gaussian(rng) * 3 - i), 52, 78);
-	const name = randomPersonName(rng, used);
+	const name = randomPersonName(rng, used, true);
 	return makePlayer({
 		id: `${teamId}-wo-${season}-${i}-${Math.floor(rng() * 1e6)}`,
 		first: name.first,
@@ -1133,7 +1133,10 @@ export function nextSeason(state) {
 		const roster = rosterOf.get(team.id) ?? [];
 		const spots = Math.max(0, 13 - roster.length);
 		(byTeam[team.id] ?? []).sort((a, b) => b.ovr - a.ovr).slice(0, spots).forEach((r, i) => {
-			const p = recruitToPlayer(r, team.id, i < 2 ? 16 : 10, rng, i);
+			const p0 = recruitToPlayer(r, team.id, i < 2 ? 16 : 10, rng, i);
+			const stems = lastStems(roster);
+			const last = distinctLast(rng, p0.last, stems);
+			const p = last === p0.last ? p0 : { ...p0, last };
 			players.push(p);
 			roster.push(p);
 			if (team.id === state.playerTeamId) incoming.push({
@@ -1152,7 +1155,9 @@ export function nextSeason(state) {
 		const take = commits.filter((r) => !r.committedTo && r.stars <= 2).sort((a, b) => b.ovr - a.ovr || a.stars - b.stars);
 		for (const r of take) {
 			if (youRoster.length >= 10) break;
-			const p = recruitToPlayer(r, youId, 8, rng, youRoster.length);
+			const p0 = recruitToPlayer(r, youId, 8, rng, youRoster.length);
+			const last = distinctLast(rng, p0.last, lastStems(youRoster));
+			const p = last === p0.last ? p0 : { ...p0, last };
 			players.push(p);
 			youRoster.push(p);
 			r.committedTo = youId;

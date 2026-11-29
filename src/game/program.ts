@@ -76,9 +76,9 @@ function gaussianish(rng: Rng) {
   return rng() + rng() + rng() - 1.5;
 }
 
-export function seedStaff(seed: number, prestige: number): StaffBoard {
+export function seedStaff(seed: number, prestige: number, blocked?: Set<string>): StaffBoard {
   const rng = mulberry32(seed ^ 0x51a7);
-  const used = new Set<string>();
+  const used = new Set<string>(blocked ?? []);
   const oc = makeCoach(rng, "oc", prestige, used);
   const dc = makeCoach(rng, "dc", prestige, used);
   const rc = makeCoach(rng, "rc", prestige, used);
@@ -536,9 +536,12 @@ export function tickEvents(state: GameState): GameState {
 
 export function reseatProgram(state: GameState, teamId: string): GameState {
   const prestige = state.teams[teamId]?.prestige ?? TEAM_BY_ID[teamId]?.prestige ?? 70;
+  const blocked = new Set(
+    state.players.filter((p) => p.teamId === teamId).map((p) => `${p.first} ${p.last}`.toLowerCase()),
+  );
   return {
     ...state,
-    staff: seedStaff(state.seed ^ hashString(teamId) ^ state.season, prestige),
+    staff: seedStaff(state.seed ^ hashString(teamId) ^ state.season, prestige, blocked),
     facilities: seedFacilities(prestige),
     practice: "scrimmage",
     depth: { starters: {}, captainId: null },
@@ -550,9 +553,12 @@ export function reseatProgram(state: GameState, teamId: string): GameState {
 
 export function ensureProgram(state: GameState): GameState {
   const prestige = prestigeOf(state);
+  const blocked = new Set(
+    state.players.filter((p) => p.teamId === state.playerTeamId).map((p) => `${p.first} ${p.last}`.toLowerCase()),
+  );
   return {
     ...state,
-    staff: state.staff ?? seedStaff(state.seed, prestige),
+    staff: state.staff ?? seedStaff(state.seed, prestige, blocked),
     facilities: state.facilities ?? seedFacilities(prestige),
     practice: state.practice ?? "scrimmage",
     depth: state.depth ?? { starters: {}, captainId: null },

@@ -240,14 +240,18 @@ function floorTeamFta(lines: RecapPlayer[], min = 4) {
 }
 
 function finishLines(lines: RecapPlayer[], minutes: number): RecapPlayer[] {
-  const live = lines.filter((p) => p.min > 0.4 || p.pts > 0 || p.fga > 0);
-  const sum = live.reduce((n, p) => n + p.min, 0) || 1;
-  const scaled = live.map((p) => ({ ...p, min: clamp(Math.round((p.min / sum) * minutes * 5), 1, minutes - 2) }));
-  let drift = minutes * 5 - scaled.reduce((n, p) => n + p.min, 0);
+  const live = lines.filter((p) => p.min > 0 || p.pts > 0 || p.fga > 0 || (p.fta ?? 0) > 0 || (p.reb ?? 0) > 0 || (p.ast ?? 0) > 0);
+  if (!live.length) return [];
+  const target = minutes * 5;
+  const sum = live.reduce((n, p) => n + Math.max(0, p.min), 0) || 1;
+  const cap = Math.max(minutes, 40);
+  const scaled = live.map((p) => ({ ...p, min: clamp(Math.round((Math.max(0, p.min) / sum) * target), p.min > 0 ? 1 : 0, cap) }));
+  let drift = target - scaled.reduce((n, p) => n + p.min, 0);
   let i = 0;
-  while (drift !== 0 && scaled.length && i < 40) {
+  const guard = Math.max(120, Math.abs(drift) + scaled.length * 6);
+  while (drift !== 0 && scaled.length && i < guard) {
     const row = scaled[i % scaled.length]!;
-    if (drift > 0 && row.min < minutes - 2) {
+    if (drift > 0 && row.min < cap) {
       row.min += 1;
       drift -= 1;
     } else if (drift < 0 && row.min > 1) {
@@ -256,6 +260,7 @@ function finishLines(lines: RecapPlayer[], minutes: number): RecapPlayer[] {
     }
     i++;
   }
+  if (drift !== 0 && scaled[0]) scaled[0].min = Math.max(0, scaled[0].min + drift);
   return scaled.sort((a, b) => b.pts - a.pts || b.min - a.min);
 }
 

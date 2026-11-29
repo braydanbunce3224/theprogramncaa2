@@ -61,7 +61,25 @@ export function committeeScore(state: GameState, id: string) {
     if (!won && o.prestige < 56) bad++;
   }
   const sosAvg = games.length ? sos / games.length : t.prestige;
-  return t.wins * 3.1 - t.losses * 2.5 + t.confW * 0.9 + t.prestige * 0.32 + (conf?.prestige ?? 50) * 0.22 + sosAvg * 0.5 + qw * 3.8 - bad * 4.5;
+  const gp = t.wins + t.losses;
+  const wp = gp ? t.wins / gp : 0.5;
+  // Résumé shape. A 25–7 or 27–6 with a real schedule stays ahead of a 19–13.
+  const netish = gp >= 8 ? (wp - 0.5) * 38 + (sosAvg - 64) * 0.2 : 0;
+  const pile = t.losses >= 13 ? (t.losses - 12) * 2.4 : 0;
+  const nearEven = gp >= 18 && wp < 0.57 ? (0.57 - wp) * 70 : 0;
+  return (
+    t.wins * 3.8 -
+    t.losses * 3.05 +
+    t.confW * 0.85 +
+    t.prestige * 0.18 +
+    (conf?.prestige ?? 50) * 0.12 +
+    sosAvg * 0.4 +
+    qw * 4.6 -
+    bad * 4.8 +
+    netish -
+    pile -
+    nearEven
+  );
 }
 
 function rankTeams(state: GameState, score?: (id: string) => number) {

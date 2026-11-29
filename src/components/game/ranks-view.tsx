@@ -330,7 +330,12 @@ function BubbleBoard({ q }: { q: string }) {
   const field = espnField(state);
   const lists = bubbleLists(state, field, netLive ? net : kenpom(state));
   const shown = net.filter((r) => matchQ(r.id, q)).slice(0, 80);
-  const pathLine = card.path === "auto" ? autoBidLabel(state, "auto") : card.path === "at-large" ? `At-large · ${card.seed} seed` : card.path === "bubble" ? "On the bubble" : card.path === "nit" ? "NIT range" : "Out of the picture";
+  const inCbi = state.phase === "crown" || (state.selection?.crown ?? []).includes(you);
+  const pathLine = state.phase === "offseason"
+    ? "Season over"
+    : inCbi
+      ? "CBI"
+      : card.path === "auto" ? autoBidLabel(state, "auto") : card.path === "at-large" ? `At-large · ${card.seed} seed` : card.path === "bubble" ? "On the bubble" : card.path === "nit" ? "NIT range" : "Out of the picture";
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-xl border border-border bg-elevated p-4">

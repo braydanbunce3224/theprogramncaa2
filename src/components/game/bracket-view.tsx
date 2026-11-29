@@ -47,7 +47,55 @@ export function BracketView() {
         ))}
       </div>
       {tab === "espn" ? <EspnBoard /> : <CbsBoard />}
+      <BracketResults state={state} />
     </div>
+  );
+}
+
+const RESULT_ROUNDS: { prefix: string; label: string }[] = [
+  { prefix: "ncaa-ff-", label: "Opening round" },
+  { prefix: "ncaa-64-", label: "Round of 64" },
+  { prefix: "ncaa-32-", label: "Round of 32" },
+  { prefix: "ncaa-16-", label: "Sweet 16" },
+  { prefix: "ncaa-8-", label: "Elite 8" },
+  { prefix: "ncaa-f4-", label: "Final Four" },
+  { prefix: "ncaa-title-", label: "Title" },
+];
+
+function BracketResults({ state }: { state: GameState }) {
+  const rounds = RESULT_ROUNDS.map((round) => ({
+    ...round,
+    games: state.schedule.filter((g) => g.kind === "ncaa" && g.id.startsWith(round.prefix)),
+  })).filter((round) => round.games.length);
+  if (!rounds.length) return null;
+  return (
+    <section className="rounded-xl border border-border bg-elevated p-3">
+      <h2 className="font-display text-xl">Results</h2>
+      <p className="mt-1 text-xs text-muted">Winners move on. Scores stay with the game.</p>
+      <div className="mt-3 flex flex-col gap-3">
+        {rounds.map((round) => (
+          <div key={round.prefix}>
+            <h3 className="text-[11px] tracking-[0.16em] text-muted uppercase">{round.label}</h3>
+            <ul className="mt-1 flex flex-col gap-1">
+              {round.games.map((g) => {
+                const res = g.resultId ? state.results.find((r) => r.id === g.resultId) : undefined;
+                const winner = res ? (res.homeScore > res.awayScore ? res.homeId : res.awayId) : "";
+                return (
+                  <li key={g.id} className="text-sm">
+                    <span className={winner === g.awayId ? "font-semibold" : ""}>{teamLabel(g.awayId)}</span>
+                    {res ? ` ${res.awayScore}` : ""}
+                    <span className="text-muted"> · </span>
+                    <span className={winner === g.homeId ? "font-semibold" : ""}>{teamLabel(g.homeId)}</span>
+                    {res ? ` ${res.homeScore}` : ""}
+                    <span className="text-muted">{res ? "" : " · upcoming"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -65,7 +113,8 @@ function EspnBoard() {
   const field = useMemo(() => (state ? espnField(state) : []), [state]);
   const bubble = useMemo(() => {
     if (!state) return null;
-    return bubbleLists(state, field, apPoll(state));
+    if (state.selection?.espnBubble) return { ...state.selection.espnBubble, frozen: true as const };
+    return { ...bubbleLists(state, field, apPoll(state)), frozen: false as const };
   }, [state, field]);
   if (!state || !bubble) return null;
   const you = state.playerTeamId;
@@ -77,11 +126,13 @@ function EspnBoard() {
         <span className="espn-mark">BRACKETOLOGY</span>
         <span className="espn-title">BRACKET</span>
         <span className="espn-by">
-          {state.selection?.ncaa.length
-            ? state.phase === "ncaa"
-              ? `Locked bracket · ${seasonSpan(state.season)}`
-              : `Locked field · ${seasonSpan(state.season)}`
-            : `Projection · ${seasonSpan(state.season)}`}
+          {state.selection?.selectedLabel
+            ? state.selection.selectedLabel
+            : state.selection?.ncaa.length
+              ? state.phase === "ncaa"
+                ? `Locked bracket · ${seasonSpan(state.season)}`
+                : `Locked field · ${seasonSpan(state.season)}`
+              : `Projection · ${seasonSpan(state.season)}`}
         </span>
       </div>
       <div className="chip-row espn-regions">
@@ -161,6 +212,7 @@ function CbsBoard() {
   const field = useMemo(() => (state ? cbsField(state) : []), [state]);
   const bubble = useMemo(() => {
     if (!state) return null;
+    if (state.selection?.cbsBubble) return state.selection.cbsBubble;
     return bubbleLists(state, field, netRanks(state));
   }, [state, field]);
   if (!state || !bubble) return null;
@@ -171,7 +223,7 @@ function CbsBoard() {
       <div className="cbs-top">
         <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
         <p className="cbs-title">NCAA Tournament Bracket</p>
-        <p className="cbs-by">{state.selection?.ncaa.length ? `Locked field · ${seasonSpan(state.season)}` : `Projection · ${seasonSpan(state.season)} field of ${fieldSize(state.season)}`}</p>
+        <p className="cbs-by">{state.selection?.selectedLabel ? state.selection.selectedLabel : state.selection?.ncaa.length ? `Locked field · ${seasonSpan(state.season)}` : `Projection · ${seasonSpan(state.season)} field of ${fieldSize(state.season)}`}</p>
       </div>
       <div className="chip-row cbs-regions">
         <button type="button" className={region === "all" ? "on" : ""} {...bindTap(() => setRegion("all"))}>

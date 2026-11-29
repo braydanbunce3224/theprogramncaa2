@@ -4,7 +4,7 @@ import { TEAM_BY_ID, teamOf } from "./teams";
 import { clamp, gaussian, hashString, mulberry32, pick, randInt, type Rng } from "./rng";
 import { teamChemistry } from "./chemistry";
 import { availableRoster } from "./college";
-import { blankLine, credit, finishRealism, onCourtFive } from "./sim";
+import { blankLine, credit, finishRealism, onCourtFive, scaleLiveMinutes } from "./sim";
 import { eraHasShotClock, eraHasThree, eraThreeScale } from "./era";
 import { clampPlayerFta, ftaCap, teamFtaCap, liveMinutes } from "./engine-util";
 import { reconcileFinal, logBoxFaults } from "./scoreFloor";
@@ -554,8 +554,14 @@ export function callTimeout(state) {
 	const text = youHome
 		? `${TEAM_BY_ID[live.homeId]?.name ?? "Home"} timeout. ${left - 1} left.`
 		: `${TEAM_BY_ID[live.awayId]?.name ?? "Away"} timeout. ${left - 1} left.`;
+	const pack = userFive(state, live);
+	const fatigue = { ...(state.fatigue ?? {}) };
+	if (pack) {
+		for (const id of pack.on) fatigue[id] = Math.max(0, (fatigue[id] ?? 0) - 24);
+	}
 	return {
 		...state,
+		fatigue,
 		liveGame: {
 			...live,
 			[key]: left - 1,
@@ -976,6 +982,9 @@ function sealLive(state, live) {
 		}
 	}
 	const fixed = reconcileFinal(padded.homeLines ?? [], padded.awayLines ?? [], boardH, boardA);
+	const minutes = liveMinutes(padded.half);
+	padded.homeLines = scaleLiveMinutes(padded.homeLines ?? [], minutes);
+	padded.awayLines = scaleLiveMinutes(padded.awayLines ?? [], minutes);
 	logBoxFaults(`${padded.homeId} home`, padded.homeLines);
 	logBoxFaults(`${padded.awayId} away`, padded.awayLines);
 	return {
@@ -1271,6 +1280,12 @@ function onePoss(state) {
 	const shooter = offLines.find((x) => x.id === a.id);
 	const passer = ast ? offLines.find((x) => x.id === ast.id) : undefined;
 	const dt = used / 60;
+	const ensureLine = (lines, p) => {
+		if (!p || !p.id || p.id === "walk") return;
+		if (!lines.some((x) => x.id === p.id)) lines.push(blankLine(p));
+	};
+	for (const p of offFive) ensureLine(offLines, p);
+	for (const p of defFive) ensureLine(defLines, p);
 	for (const p of offFive) credit(offLines.find((x) => x.id === p.id), { min: dt });
 	for (const p of defFive) credit(defLines.find((x) => x.id === p.id), { min: dt });
 	if (kind === "to") {

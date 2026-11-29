@@ -512,21 +512,27 @@ function ChemistryStrip() {
 
 function ResumeStrip() {
   const { state, openRanks } = useGame();
-  if (!state || state.phase === "preseason" || state.phase === "offseason") return null;
+  if (!state || state.phase === "preseason") return null;
   const r = resumeOf(state);
   const locked = Boolean(state.selection?.ncaa?.length);
+  const inCbi = state.phase === "crown" || (state.selection?.crown ?? []).includes(state.playerTeamId);
+  const over = state.phase === "offseason";
   const bid = autoBidLabel(state, r.path);
-  const tag = locked
-    ? marchCall(state)
-    : r.path === "auto"
-      ? bid
-      : r.path === "at-large"
-        ? `In as a ${r.seed}`
-        : r.path === "bubble"
-          ? "On the bubble"
-          : r.path === "nit"
-            ? "NIT"
-            : "Outside the field";
+  const tag = over
+    ? "Season over"
+    : inCbi
+      ? "CBI"
+      : locked
+        ? marchCall(state)
+        : r.path === "auto"
+          ? bid
+          : r.path === "at-large"
+            ? `In as a ${r.seed}`
+            : r.path === "bubble"
+              ? "On the bubble"
+              : r.path === "nit"
+                ? "NIT"
+                : "Outside the field";
   return (
     <button type="button" className="desk-tile" {...bindTap(() => openRanks("bubble"))}>
       <p className="desk-kicker">Résumé</p>

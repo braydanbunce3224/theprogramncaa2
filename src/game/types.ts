@@ -717,6 +717,12 @@ export interface SelectionBoard {
   /** One line for the user's conference tournament: a game, a bye, or a miss. */
   confLine?: string;
   revealed?: boolean;
+  /** Bracketology bubble, frozen on Selection Sunday. It is not the Field of 76 list. */
+  espnBubble?: { lastFourIn: string[]; firstFourOut: string[]; nextFourOut: string[] };
+  /** Field of 76 bubble, frozen on Selection Sunday. It can disagree with Bracketology. */
+  cbsBubble?: { lastFourIn: string[]; firstFourOut: string[]; nextFourOut: string[] };
+  /** Shown after the lock, for example "Final, selected Mar 14, 2027". */
+  selectedLabel?: string;
 }
 
 export type MarchRun = "bid" | "s16" | "e8" | "f4" | "title" | "nit" | "crown";

@@ -30,21 +30,49 @@ export const LAST_NAMES = [
   "Wells","West","White","Williams","Wilson","Wood","Wright","Young","Vaughn","Hodge",
 ];
 
-export function randomPersonName(rng: Rng, used?: Set<string>): { first: string; last: string } {
-  for (let i = 0; i < 32; i++) {
+function lastStem(last: string) {
+  return last.toLowerCase().replace(/\s+(jr|sr|ii|iii|iv|v)$/g, "").replace(/\d+$/g, "").trim();
+}
+
+function lastTaken(used: Set<string>, last: string) {
+  const want = lastStem(last);
+  for (const key of used) {
+    const rest = key.split(" ").slice(1).join(" ");
+    if (rest && lastStem(rest) === want) return true;
+  }
+  return false;
+}
+
+/** A last name that is not already on this roster. */
+export function distinctLast(rng: Rng, last: string, taken: Set<string>): string {
+  if (!taken.has(lastStem(last))) return last;
+  for (let i = 0; i < 40; i++) {
+    const next = pick(rng, LAST_NAMES);
+    if (!taken.has(lastStem(next))) return next;
+  }
+  return `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}`;
+}
+
+export function lastStems(names: { last: string }[]): Set<string> {
+  return new Set(names.map((p) => lastStem(p.last)));
+}
+
+export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = false): { first: string; last: string } {
+  for (let i = 0; i < 48; i++) {
     const first = pick(rng, FIRST_NAMES);
     let last = pick(rng, LAST_NAMES);
     const roll = rng();
     if (roll < 0.06) last = `${last} Jr`;
     else if (roll < 0.09) last = `${last} III`;
     const key = `${first} ${last}`.toLowerCase();
-    if (!used || !used.has(key)) {
-      used?.add(key);
-      return { first, last };
-    }
+    if (used?.has(key)) continue;
+    if (uniqueLast && used && lastTaken(used, last)) continue;
+    used?.add(key);
+    return { first, last };
   }
   const first = pick(rng, FIRST_NAMES);
-  const last = `${pick(rng, LAST_NAMES)}${Math.floor(rng() * 90 + 10)}`;
+  let last = `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}`;
+  if (uniqueLast && used && lastTaken(used, last)) last = `${last}-${Math.floor(rng() * 90 + 10)}`;
   used?.add(`${first} ${last}`.toLowerCase());
   return { first, last };
 }

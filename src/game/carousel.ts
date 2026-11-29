@@ -110,6 +110,9 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
   const byId = new Map(board.map((s) => [s.id, s]));
   const used = new Set(board.map((s) => s.coach.toLowerCase()));
   used.add(identityName(state.identity).toLowerCase());
+  for (const p of state.players) {
+    if (p.teamId === you) used.add(`${p.first} ${p.last}`.toLowerCase());
+  }
 
   const vacancies: Vacancy[] = [];
   const vacant = new Set<string>();

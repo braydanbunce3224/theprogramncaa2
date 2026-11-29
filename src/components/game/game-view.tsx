@@ -714,8 +714,10 @@ function EndgameBar({ state }: { state: GameState }) {
 
 function liveLegs(season: number, minutes: number, half: number): "fresh" | "winded" | "tired" {
   const played = Math.round(minutes);
+  if (played < 2) return "fresh";
   const fromMinutes = played >= 26 ? 72 : half >= 2 && played >= 10 ? 52 : played >= 18 ? 46 : 0;
-  const fat = Math.max(season, fromMinutes);
+  const carry = played >= 8 ? season : 0;
+  const fat = Math.max(carry, fromMinutes);
   if (fat > 60) return "tired";
   if (fat > 35) return "winded";
   return "fresh";
