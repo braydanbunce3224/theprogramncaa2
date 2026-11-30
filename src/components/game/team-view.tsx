@@ -6,6 +6,7 @@ import { apPoll, kenpom, netRanks, recOf, gameQuad } from "@/game/ranks";
 import { gymName, gymOf } from "@/game/gym";
 import { seriesVs, classLabel } from "@/game/engine";
 import { bindTap } from "@/lib/tap";
+import { ovrMark, scoutConfidence } from "@/components/game/rating";
 import { netHoldLine, netReleased, weekDateLabel } from "@/game/calendar";
 
 export function TeamView() {
@@ -114,7 +115,9 @@ export function TeamView() {
       <div>
         <p className="text-xs tracking-[0.18em] text-muted uppercase">Roster</p>
         <ul className="mt-2 flex flex-col gap-1">
-          {roster.map((p) => (
+          {roster.map((p) => {
+            const read = ovrMark(p.ovr, scoutConfidence(p));
+            return (
             <li key={p.id}>
               <button
                 type="button"
@@ -125,10 +128,11 @@ export function TeamView() {
                   <span className="font-semibold">{p.last}</span>
                   <span className="text-xs text-muted"> {p.first} · {p.pos} · {classLabel(p)}</span>
                 </span>
-                <span className="tabular-nums font-semibold">{p.ovr}</span>
+                <span className={`min-ovr ${read.tone}`} title={read.title} aria-label={read.title}>{read.text}</span>
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
       {left.length > 0 && (

@@ -4,7 +4,7 @@ import { classLabel, isStarter, captainOf, fatigueOf, playerAwardsOf, settingsOf
 import { seasonSpan } from "@/game/calendar";
 import { SKILL_LABEL } from "@/game/develop";
 import { bindTap } from "@/lib/tap";
-import { ovrTitle, ovrTone } from "@/components/game/rating";
+import { ovrMark, scoutConfidence } from "@/components/game/rating";
 
 function pct(m?: number, a?: number) {
   if (!a) return "—";
@@ -33,6 +33,7 @@ export function PlayerView() {
   const cg = p.career?.g ?? 0;
   const awards = playerAwardsOf(p, state);
   const usage = p.usage != null && p.usage > 0 ? String(p.usage) : "—";
+  const read = ovrMark(p.ovr, scoutConfidence(p));
   return (
     <div className="flex flex-col gap-4">
       <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => (p.teamId === state.playerTeamId ? setView("roster") : openTeam(p.teamId)))}>
@@ -48,7 +49,7 @@ export function PlayerView() {
         </p>
         <h1 className="font-display mt-1 text-3xl">{p.first} {p.last}</h1>
         <p className="mt-1 text-sm text-muted">
-          {school?.name} · <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span> ovr · {p.potential} pot · morale {p.morale}
+          {school?.name} · <span className={`min-ovr ${read.tone}`} title={read.title} aria-label={read.title}>{read.text}</span> ovr · {p.potential} pot · morale {p.morale}
           {p.country && p.country !== "US" ? ` · ${p.country}` : ""}
           {p.path === "juco" ? " · JUCO" : ""}
           {p.portalFrom ? ` · portal from ${TEAM_BY_ID[p.portalFrom]?.abbr ?? p.portalFrom}` : ""}

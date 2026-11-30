@@ -5,7 +5,7 @@ import { teamChemistry } from "@/game/chemistry";
 import { classLabel, canRedshirt, playedThisSeason, isOut, FOCUS_OPTS, PROMISE_OPTS, livePromises, traitOf, isStarter, captainOf, fatigueOf } from "@/game/engine";
 import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
-import { OVR_LEGEND, ovrTitle, ovrTone } from "@/components/game/rating";
+import { OVR_LEGEND, ovrMark, scoutConfidence } from "@/components/game/rating";
 import type { GameState, Player } from "@/game/types";
 
 function sharedLast(p: { id: string; first: string; last: string }, roster: { id: string; last: string }[]) {
@@ -15,6 +15,21 @@ function sharedLast(p: { id: string; first: string; last: string }, roster: { id
 
 function qty(n: number, one: string) {
   return `${n} ${n === 1 ? one : `${one}s`}`;
+}
+
+function OvrBadge({
+  p,
+  className,
+}: {
+  p: { ovr: number; year?: number; seasonGames?: number; careerGames?: number; portalFrom?: string | null };
+  className: string;
+}) {
+  const read = ovrMark(p.ovr, scoutConfidence(p));
+  return (
+    <span className={`${className} ${read.tone}`} title={read.title} aria-label={read.title}>
+      {read.text}
+    </span>
+  );
 }
 
 export function RosterView() {
@@ -78,7 +93,8 @@ export function RosterView() {
             starter ? "Starter" : "",
             trait ?? "",
           ].filter(Boolean);
-          const aria = [`${p.first} ${p.last}`, ...tags].join(", ");
+          const read = ovrMark(p.ovr, scoutConfidence(p));
+          const aria = [`${p.first} ${p.last}`, ...tags, read.title].join(", ");
           return (
             <li key={p.id}>
               <button
@@ -110,14 +126,12 @@ export function RosterView() {
                   <b>{out || p.redshirt ? "—" : p.mpg}</b>
                   <span>min</span>
                 </span>
-                <span className={`jersey-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>
-                  {p.ovr}
-                </span>
+                <OvrBadge p={p} className="jersey-ovr" />
               </button>
               {on && (
                 <div className="mt-2 rounded-xl bg-surface p-4 panel">
                   <p className="text-xs text-muted">
-                    {p.ovr} overall · {p.potential} potential{room > 0 ? ` · +${room} upside` : " · at his ceiling"} · morale {p.morale}
+                    <span className={`min-ovr ${read.tone}`} title={read.title}>{read.text}</span> overall · {p.potential} potential{room > 0 ? ` · +${room} upside` : " · at his ceiling"} · morale {p.morale}
                     {p.focus && p.focus !== "balanced" ? ` · ${p.focus}` : ""}
                     {" · "}{p.seasonMinutes} min this year
                     {p.path === "juco" ? " · JUCO" : ""}
@@ -221,7 +235,7 @@ function MinutesBoard({
   setMinutes,
   onAuto,
 }: {
-  roster: { id: string; first: string; last: string; pos: string; year: number; mpg: number; ovr: number; morale: number; redshirt?: boolean; injury?: { weeksLeft: number } | null }[];
+  roster: Player[];
   setMinutes: (id: string, mpg: number) => void;
   onAuto: () => void;
 }) {
@@ -257,7 +271,7 @@ function MinutesBoard({
           <li key={p.id} className="min-row">
             <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.pos}</span>
-            <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span>
+            <OvrBadge p={p} className="min-ovr" />
             <button type="button" className="min-step" aria-label={`Fewer minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg - 1))}>−</button>
             <span className="min-num">{p.mpg}</span>
             <button type="button" className="min-step" aria-label={`More minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg + 1))}>+</button>
@@ -276,7 +290,7 @@ function MinutesBoard({
           <li key={p.id} className="min-row is-out">
             <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.redshirt ? "RS" : "Out"}</span>
-            <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span>
+            <OvrBadge p={p} className="min-ovr" />
             <span className="min-num">—</span>
           </li>
         ))}
@@ -364,7 +378,7 @@ function RosterTable({
             <tr key={p.id}>
               <td className="font-semibold">{sharedLast(p, roster)}</td>
               <td>{p.pos}</td>
-              <td><span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span></td>
+              <td><OvrBadge p={p} className="min-ovr" /></td>
               <td>
                 <input
                   className="min-mpg"

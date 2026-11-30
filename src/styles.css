@@ -1675,6 +1675,7 @@ html.title-booting .title-btn.is-queued,
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   text-align: center;
+  white-space: nowrap;
   color: var(--color-score-led);
 }
 .min-ovr.is-hot, .jersey-ovr.is-hot { color: var(--color-win); }
@@ -1851,6 +1852,7 @@ html.title-booting .title-btn.is-queued,
   font-size: 1.55rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--color-score-led);
 }
 .jersey-ovr.is-hot { color: var(--color-win); }
