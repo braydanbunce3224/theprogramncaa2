@@ -4,6 +4,7 @@ import { classLabel, isStarter, captainOf, fatigueOf, playerAwardsOf, settingsOf
 import { seasonSpan } from "@/game/calendar";
 import { SKILL_LABEL } from "@/game/develop";
 import { bindTap } from "@/lib/tap";
+import { ovrTitle, ovrTone } from "@/components/game/rating";
 
 function pct(m?: number, a?: number) {
   if (!a) return "—";
@@ -47,7 +48,7 @@ export function PlayerView() {
         </p>
         <h1 className="font-display mt-1 text-3xl">{p.first} {p.last}</h1>
         <p className="mt-1 text-sm text-muted">
-          {school?.name} · {p.ovr} ovr · {p.potential} pot · confidence {p.morale}
+          {school?.name} · <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span> ovr · {p.potential} pot · morale {p.morale}
           {p.country && p.country !== "US" ? ` · ${p.country}` : ""}
           {p.path === "juco" ? " · JUCO" : ""}
           {p.portalFrom ? ` · portal from ${TEAM_BY_ID[p.portalFrom]?.abbr ?? p.portalFrom}` : ""}

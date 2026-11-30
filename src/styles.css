@@ -1677,8 +1677,60 @@ html.title-booting .title-btn.is-queued,
   text-align: center;
   color: var(--color-score-led);
 }
-.min-ovr.is-hot { color: var(--color-win); }
-.min-ovr.is-cold { color: var(--color-loss); }
+.min-ovr.is-hot, .jersey-ovr.is-hot { color: var(--color-win); }
+.min-ovr.is-mid, .jersey-ovr.is-mid { color: var(--color-gold); }
+.min-ovr.is-cold, .jersey-ovr.is-cold { color: var(--color-loss); }
+.jersey-ovr.is-unknown { color: var(--color-muted); font-size: 1.35rem; }
+.settings-back {
+  align-self: flex-start;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 0.7rem;
+  background: var(--color-elevated);
+  color: var(--color-fg);
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.key-help {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.25rem 1rem 0.75rem;
+  font-size: 0.95rem;
+}
+.key-help kbd {
+  display: inline-block;
+  min-width: 1.4rem;
+  margin-right: 0.2rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--color-bg);
+  font-family: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+.app-frame.is-contrast {
+  --color-bg: #000;
+  --color-surface: #000;
+  --color-elevated: #0a0a0a;
+  --color-fg: #fff;
+  --color-muted: #fff;
+  --color-subtle: #fff;
+  --color-border: #fff;
+  --color-win: #00ff6a;
+  --color-loss: #ff4d6a;
+  --color-gold: #ffe14a;
+  --color-score-led: #fff;
+  --color-wood: #000;
+  --color-paint: #000;
+}
+.app-frame.is-contrast .chrome-header,
+.app-frame.is-contrast .side-nav,
+.app-frame.is-contrast .dock {
+  background: #000;
+  border-color: #fff;
+}
 .min-step {
   min-width: 2.5rem;
   min-height: 2.5rem;
@@ -1766,7 +1818,8 @@ html.title-booting .title-btn.is-queued,
   gap: 1rem;
 }
 .gym-main,
-.gym-side {
+.gym-side,
+.gym-extra {
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -1866,29 +1919,60 @@ html.title-booting .title-btn.is-queued,
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    width: 13.5rem;
-    flex: 0 0 13.5rem;
+    width: 4.5rem;
+    flex: 0 0 4.5rem;
+    align-items: center;
     overflow-y: auto;
-    padding: 0.85rem 0.7rem;
+    padding: 0.85rem 0.35rem;
     background: #100818;
     border-right: 2px solid var(--color-lane);
+  }
+  .side-nav .brand-mark {
+    font-size: 0;
+    line-height: 0;
+  }
+  .side-nav .brand-mark::after {
+    content: "D";
+    font-size: 0.72rem;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
   .side-tab {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.6rem;
     min-height: 2.75rem;
     width: 100%;
-    padding: 0.4rem 0.7rem;
+    padding: 0.4rem 0.2rem;
     border-radius: 0.7rem;
     text-align: left;
     font-size: 0.95rem;
     font-weight: 650;
     color: var(--color-muted);
   }
+  .side-tab span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   .side-tab.is-on {
     color: var(--color-gold);
     background: rgba(242, 241, 236, 0.06);
+  }
+  .chrome-header .brand-mark,
+  .chrome-menu { display: none; }
+  .feedback-dock {
+    left: auto;
+    right: 1.25rem;
+    width: min(22rem, 36vw);
+    top: 4.75rem;
   }
   .dock { display: none; }
   .shell-main { font-size: 17px; }
@@ -1904,15 +1988,44 @@ html.title-booting .title-btn.is-queued,
     -webkit-mask-image: none;
     mask-image: none;
   }
+  .scoreboard-name { font-size: 1.75rem; }
+  .minutes-phone { display: none; }
+  .roster-desk { display: block; }
+  .roster-cards { display: none; }
+}
+@media (min-width: 1280px) {
+  .side-nav {
+    width: 13.5rem;
+    flex-basis: 13.5rem;
+    align-items: stretch;
+    padding: 0.85rem 0.7rem;
+  }
+  .side-nav .brand-mark {
+    font-size: 0.62rem;
+    line-height: 1.4;
+  }
+  .side-nav .brand-mark::after { content: none; }
+  .side-tab {
+    justify-content: flex-start;
+    padding: 0.4rem 0.7rem;
+  }
+  .side-tab span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
   .gym-page {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 1.25rem;
     align-items: start;
   }
-  .scoreboard-name { font-size: 1.75rem; }
-  .minutes-phone { display: none; }
-  .roster-desk { display: block; }
+  .gym-side { grid-column: 2; grid-row: 1 / span 2; }
+  .gym-extra { grid-column: 1; }
 }
 @media (hover: hover) and (pointer: fine) {
   .dock button:hover {

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   Award,
   CalendarDays,
@@ -29,6 +29,7 @@ import {
 import { useGame } from "@/game/store";
 import { inkOn, teamOf } from "@/game/teams";
 import { unreadMail, settingsOf } from "@/game/engine";
+import { readUiPrefs, subscribeUi } from "@/game/ui-prefs";
 import type { View } from "@/game/types";
 import { bindTap } from "@/lib/tap";
 
@@ -76,8 +77,59 @@ const MORE: { id: View; label: string; icon: typeof LayoutGrid; hint: string }[]
 const MORE_VIEWS = new Set<View>(["inbox", "standings", "places", "records", "leaders", "bracketology", "news", "podcasts", "merch", "bracket", "team", "saves", "selection", "names", "hof", "contract", "compliance", "analytics", "market", "draft", "camp", "awards", "settings", "search", "burner", "program", "player", "archives"]);
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { state, view, setView, leaveToTitle, showTutorial, openNames, clearFeedback, saveNow } = useGame();
+  const { state, view, setView, leaveToTitle, showTutorial, openNames, clearFeedback, saveNow, simWeek, simSeason } = useGame();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [help, setHelp] = useState(false);
+  const ui = useSyncExternalStore(subscribeUi, readUiPrefs, readUiPrefs);
+  useEffect(() => {
+    function typing(target: EventTarget | null) {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+    }
+    function onKey(e: KeyboardEvent) {
+      if (!state) return;
+      if (typing(e.target)) return;
+      if (help && e.key !== "Escape" && e.key !== "?") return;
+      if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
+        e.preventDefault();
+        setHelp((v) => !v);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (help) setHelp(false);
+        else if (moreOpen) setMoreOpen(false);
+        else if (!PRIMARY.some((item) => item.id === view)) setView("hub");
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveNow();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key >= "1" && e.key <= "4") {
+        e.preventDefault();
+        const item = PRIMARY[Number(e.key) - 1];
+        if (item) {
+          setMoreOpen(false);
+          setHelp(false);
+          clearFeedback();
+          setView(item.id);
+        }
+        return;
+      }
+      if (e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.shiftKey) simSeason();
+        else simWeek();
+      }
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [help, moreOpen, view, state, saveNow, simSeason, simWeek, setView, clearFeedback]);
   if (!state) return <>{children}</>;
   const team = teamOf(state.playerTeamId);
   const rt = state.teams[state.playerTeamId];
@@ -146,7 +198,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className={`app-frame ${tint ? "is-team" : ""} ${hush ? "is-quiet" : ""} ${big ? "is-big" : ""}`} style={shellStyle}>
+    <div className={`app-frame ${tint ? "is-team" : ""} ${hush ? "is-quiet" : ""} ${big ? "is-big" : ""} ${ui.highContrast ? "is-contrast" : ""}`} style={shellStyle}>
       <div className="shell-body">
         <nav className="side-nav" aria-label="Main">
           <span className="brand-mark px-2 pb-2">Dribble</span>
@@ -154,7 +206,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const on = view === item.id;
             return (
-              <button key={item.id} type="button" {...bindTap(() => go(item.id))} className={`side-tab ${on ? "is-on" : ""}`}>
+              <button key={item.id} type="button" title={item.label} {...bindTap(() => go(item.id))} className={`side-tab ${on ? "is-on" : ""}`}>
                 <Icon className="size-4 shrink-0" />
                 <span>{item.label}</span>
               </button>
@@ -162,6 +214,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
           <button
             type="button"
+            title="Menu"
             className={`side-tab mt-auto ${moreOpen || moreOn ? "is-on" : ""}`}
             aria-expanded={moreOpen}
             {...bindTap(() => { clearFeedback(); setMoreOpen((v) => !v); })}
@@ -231,6 +284,30 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
+      {help && (
+        <div className="more-overlay" role="dialog" aria-label="Keyboard shortcuts">
+          <button type="button" className="more-dim" aria-label="Close shortcuts" {...bindTap(() => setHelp(false))} />
+          <div className="more-sheet">
+            <div className="more-sheet-card">
+              <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
+                <p className="text-[11px] tracking-[0.16em] text-muted uppercase">Shortcuts</p>
+                <button type="button" className="min-h-11 px-2 text-sm font-semibold" {...bindTap(() => setHelp(false))}>
+                  Close
+                </button>
+              </div>
+              <ul className="key-help">
+                <li><kbd>1</kbd>–<kbd>4</kbd> Gym, Roster, Games, Recruit</li>
+                <li><kbd>Space</kbd> Sim week</li>
+                <li><kbd>Shift</kbd>+<kbd>Space</kbd> Sim to the next stop</li>
+                <li><kbd>Esc</kbd> Back or close</li>
+                <li><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</li>
+                <li><kbd>?</kbd> This list</li>
+              </ul>
+              <p className="px-4 pb-4 text-xs text-muted">Shortcuts stay off while you are typing in a field. They still work when a button has focus.</p>
+            </div>
+          </div>
+        </div>
+      )}
       {moreOpen && (
         <div className="more-overlay" role="dialog" aria-label="Menu">
           <button type="button" className="more-dim" aria-label="Dismiss menu" {...bindTap(() => setMoreOpen(false))} />

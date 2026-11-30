@@ -20,6 +20,7 @@ import { downloadText, seasonReport } from "@/game/sheet";
 import { siteRecordLine } from "@/game/present";
 import { netHoldLine, netReleased, weekDateLabel, seasonSpan } from "@/game/calendar";
 import { marchCall, autoBidLabel } from "@/game/ranks";
+import type { GameState } from "@/game/types";
 
 export function Hub() {
   const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap } = useGame();
@@ -68,9 +69,11 @@ export function Hub() {
             ? { label: `Play ${opp.name}`, go: playGame }
             : state.phase === "regular"
               ? { label: "Sim to Selection Sunday", go: () => setConfirmSim(true) }
-              : state.phase === "selection" && state.selection?.revealed
-                ? { label: "Open the bracket", go: () => setView("bracketology") }
-                : { label: "Sim week", go: simWeek };
+        : state.phase === "selection" && state.selection?.revealed && teamIsOut(state)
+          ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
+          : state.phase === "selection" && state.selection?.revealed
+            ? { label: "Open the bracket", go: () => setView("bracketology") }
+            : { label: "Sim week", go: simWeek };
 
   return (
     <div className="flex flex-col gap-4">
@@ -152,7 +155,11 @@ export function Hub() {
           <p className="span-2 text-sm text-muted">Live play-by-play. Sim week and Sim season skip it.</p>
         )}
         {showSims && confirmSim && (
-          <p className="span-2 text-sm text-muted">Sim the rest of the year? It stops on Selection Sunday so you can watch the show.</p>
+          <p className="span-2 text-sm text-muted">
+            {nextStep.label === "Sim to the offseason"
+              ? "Sim the postseason into the offseason? You can stop it."
+              : "Sim the rest of the year? It stops on Selection Sunday so you can watch the show."}
+          </p>
         )}
         {showSims && (
           <>
@@ -161,7 +168,7 @@ export function Hub() {
             </button>
             {confirmSim ? (
               <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setConfirmSim(false); simSeason(); })}>
-                Sim the year
+                {nextStep.label === "Sim to the offseason" ? "Sim to the offseason" : "Sim the year"}
               </button>
             ) : (
               <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setConfirmSim(true))} disabled={seasonRun?.active}>
@@ -230,8 +237,8 @@ export function Hub() {
           <p className="font-display mt-1 text-2xl">
             {marchCall(state)}
           </p>
-          <button type="button" className="mt-3 min-h-11 rounded-lg bg-accent px-3 font-semibold text-accent-fg" {...bindTap(() => setView("bracketology"))}>
-            Open bracketology
+          <button type="button" className="mt-3 min-h-11 text-sm font-semibold underline" {...bindTap(() => setView("bracketology"))}>
+            {teamIsOut(state) ? "See the field" : "Open bracketology"}
           </button>
         </div>
       )}
@@ -276,7 +283,7 @@ export function Hub() {
       <div className="gym-side">
       <div className="desk-grid">
         <p className="desk-section">The program</p>
-        <WatchStrip />
+        <WatchList />
         <ChemistryStrip />
         <ResumeStrip />
         <ProgramStrip />
@@ -284,7 +291,6 @@ export function Hub() {
         <ContractStrip />
         <GotdStrip />
         <PotwStrip />
-        <RaceStrip />
         <CardStrip />
         <AwardsStrip />
         <ComplianceStrip />
@@ -311,10 +317,7 @@ export function Hub() {
         </div>
       </details>
       </div>
-      </div>
-
-      <NilStrip />
-
+      <div className="gym-extra">
       {!off && <RecruitingCard />}
       <PortalStrip />
 
@@ -370,6 +373,10 @@ export function Hub() {
           })}
         </div>
       </div>
+      </div>
+      </div>
+
+      <NilStrip />
 
       {state.history.log.length > 0 && (
         <div className="rounded-xl bg-elevated p-4 panel">
@@ -412,6 +419,55 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
+function teamIsOut(state: GameState) {
+  const sel = state.selection;
+  if (!sel?.revealed) return false;
+  const id = state.playerTeamId;
+  if (sel.ncaa?.some((b) => b.teamId === id)) return false;
+  if (sel.nit?.includes(id)) return false;
+  if ((sel.crown ?? []).includes(id)) return false;
+  return true;
+}
+
+function WatchList() {
+  const { state, setView } = useGame();
+  if (!state) return null;
+  const pre = state.watch ?? [];
+  const raceOn = state.phase !== "preseason" && state.phase !== "offseason";
+  const race = raceOn ? awardRace(state, 3) : [];
+  if (!pre.length && !race.length) return null;
+  const lead = race[0];
+  const yours = pre.find((w) => w.yours) ?? pre[0];
+  return (
+    <button type="button" className="desk-tile" {...bindTap(() => setView("awards"))}>
+      <p className="desk-kicker">Watch list</p>
+      {lead ? (
+        <>
+          <p className="desk-head">{lead.name}</p>
+          <p className="desk-note">
+            {lead.ppg.toFixed(1)} PPG · projection
+            {lead.yours ? " · yours" : ` · ${TEAM_BY_ID[lead.teamId]?.abbr ?? ""}`}
+          </p>
+        </>
+      ) : yours ? (
+        <>
+          <p className="desk-head">{yours.name}</p>
+          <p className="desk-note">
+            {yours.yours ? "Yours · " : ""}
+            {pre.length} on the preseason board
+          </p>
+        </>
+      ) : null}
+      {lead && pre.length > 0 && (
+        <p className="desk-note">
+          {pre.length} on the preseason board
+          {yours?.yours ? ` · ${yours.name} is on it` : ""}
+        </p>
+      )}
+    </button>
+  );
+}
+
 function LastRunBanner() {
   const { state } = useGame();
   if (!state) return null;
@@ -429,22 +485,6 @@ function LastRunBanner() {
         {last.poy ? ` · ${last.poy} POY` : ""}
       </p>
     </div>
-  );
-}
-
-function WatchStrip() {
-  const { state, setView } = useGame();
-  if (!state?.watch?.length) return null;
-  const yours = state.watch.find((w) => w.yours) ?? state.watch[0]!;
-  return (
-    <button type="button" className="desk-tile" {...bindTap(() => setView("awards"))}>
-      <p className="desk-kicker">Watch list</p>
-      <p className="desk-head">{yours.name}</p>
-      <p className="desk-note">
-        {yours.yours ? "Yours · " : ""}
-        {state.watch.length} names on the preseason board
-      </p>
-    </button>
   );
 }
 
@@ -892,24 +932,6 @@ function PotwStrip() {
           <p className="desk-note">Week 1 has not been played.</p>
         </>
       )}
-    </button>
-  );
-}
-
-function RaceStrip() {
-  const { state, setView } = useGame();
-  if (!state || state.phase === "preseason" || state.phase === "offseason") return null;
-  const race = awardRace(state, 3);
-  if (!race.length) return null;
-  const lead = race[0]!;
-  return (
-    <button type="button" className="desk-tile" {...bindTap(() => setView("awards"))}>
-      <p className="desk-kicker">Watch list</p>
-      <p className="desk-head">{lead.name}</p>
-      <p className="desk-note">
-        {lead.ppg.toFixed(1)} PPG · projection
-        {lead.yours ? " · yours" : ` · ${TEAM_BY_ID[lead.teamId]?.abbr ?? ""}`}
-      </p>
     </button>
   );
 }

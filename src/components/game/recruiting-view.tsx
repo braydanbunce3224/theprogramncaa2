@@ -5,6 +5,7 @@ import { circleLine, commitWord, pipelineLine, poachWatch, rivalRows, signingBlu
 import { classShapeLine, leanMathLine } from "@/game/recruit-depth";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
 import { bindTap } from "@/lib/tap";
+import { scoutRead } from "@/components/game/rating";
 import type { Pos, Recruit, Transfer } from "@/game/types";
 
 type Tab = "board" | "targets" | "juco" | "outliers" | "intl" | "portal" | "espn";
@@ -89,8 +90,8 @@ export function RecruitingView() {
       <div>
         <h1 className="font-display text-3xl">Recruiting</h1>
         <p className="mt-1 text-sm text-muted">
-          {state.recruitingHours} recruiting hours left this week
-          {portOn ? ` · ${portal.hours} portal hours` : ""}
+          {state.recruitingHours} recruiting hour{state.recruitingHours === 1 ? "" : "s"} left this week
+          {portOn ? ` · ${portal.hours} portal hour${portal.hours === 1 ? "" : "s"}` : ""}
           {left <= 0 ? " · no scholarships left" : ` · ${left} scholarships left`}
           {state.cpuRecruit ? " · staff's working" : ""}
         </p>
@@ -258,6 +259,7 @@ export function RecruitingView() {
           const rank = boardRanks.get(r.id) ?? 0;
           const battlePeek = recruitBoard(r, state);
           const leanName = signed ? "You" : signedElse ? (schoolElse?.name ?? "Elsewhere") : (battlePeek.lean || "Open");
+          const read = scoutRead(r, you);
           return (
             <li key={r.id} className="board-card">
               <div className="flex items-center gap-1">
@@ -307,15 +309,7 @@ export function RecruitingView() {
               <>
               <div className="mt-3 flex items-start gap-2">
                 <div className="flex-1">
-                  <div className="star-row" aria-label={`${r.stars} stars`}>
-                    {Array.from({ length: 5 }, (_, s) => (
-                      <span key={s} className={`star-pip ${s < r.stars ? "is-on" : ""}`} />
-                    ))}
-                  </div>
-                  <p className="font-semibold">
-                    {tab === "espn" && rank > 0 ? <span className="mr-2 text-xs text-muted">#{rank}</span> : null}
-                    {r.last.toUpperCase()}, {r.first}
-                  </p>
+                  {tab === "espn" && rank > 0 ? <p className="text-xs text-muted">#{rank}</p> : null}
                   {(r.freak || r.flipped) && (
                     <p className="text-xs font-normal tracking-[0.12em] uppercase">
                       {r.freak ? <span className="text-subtle">{r.freakTag ?? "Outlier"}</span> : null}
@@ -328,7 +322,8 @@ export function RecruitingView() {
                   ) : null}
                   <p className="text-xs text-muted">
                     {r.pos}{r.height ? ` · ${r.height}` : ""} · {r.path === "juco" ? "JUCO · " : ""}{nation ?? r.state}
-                    {pipe ? " · pipeline" : ""} · {fogTape(r)}
+                    {pipe ? " · pipeline" : ""}
+                    {r.scouted ? ` · pot ${r.potential}` : ` · ${fogTape(r)}`}
                     {r.scouted ? ` · wants ${topNeed(r.wants)}` : " · scout to see wants"}
                     {r.scouted && r.skills ? ` · shoot ${r.skills.shoot} / finish ${r.skills.finish} / def ${r.skills.defense} / IQ ${r.skills.iq}` : ""}
                     {signedElse ? ` · ${elsewhere.toLowerCase()} ${schoolElse?.name ?? "elsewhere"}` : ""}
@@ -341,9 +336,8 @@ export function RecruitingView() {
                     <p className="mt-1 text-xs text-muted">Other schools offered. Your scholarship is not out.</p>
                   )}
                 </div>
-                <span className="jersey-ovr">
-                  {interest}
-                  {arrow === "up" ? <span className="text-win"> ▲</span> : arrow === "down" ? <span className="text-loss"> ▼</span> : null}
+                <span className={`jersey-ovr ${read.tone}`} title={read.title}>
+                  {read.text}
                 </span>
               </div>
               <div className="interest-bar mt-2" aria-label={`Interest ${interest}`}>
@@ -470,7 +464,7 @@ function PortalBoard({
   return (
     <>
       <p className="text-sm text-muted">
-        {stateWindow === "winter" ? "Winter window" : "Spring window"} · {hours} portal hours left · this does not use high school recruiting time
+        {stateWindow === "winter" ? "Winter window" : "Spring window"} · {hours} portal hour{hours === 1 ? "" : "s"} left · this does not use high school recruiting time
         {settingsOf(state).portalStrict === "tight" ? " · tight portal" : settingsOf(state).portalStrict === "open" ? " · open portal" : ""}
       </p>
       {poachWatch(state).length > 0 && (

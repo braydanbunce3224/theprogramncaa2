@@ -5,6 +5,7 @@ import { teamChemistry } from "@/game/chemistry";
 import { classLabel, canRedshirt, playedThisSeason, isOut, FOCUS_OPTS, PROMISE_OPTS, livePromises, traitOf, isStarter, captainOf, fatigueOf } from "@/game/engine";
 import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
+import { OVR_LEGEND, ovrTitle, ovrTone } from "@/components/game/rating";
 import type { GameState, Player } from "@/game/types";
 
 function sharedLast(p: { id: string; first: string; last: string }, roster: { id: string; last: string }[]) {
@@ -12,13 +13,8 @@ function sharedLast(p: { id: string; first: string; last: string }, roster: { id
   return clash ? `${p.first.slice(0, 1)}. ${p.last}` : p.last;
 }
 
-function ovrTone(morale: number) {
-  return morale >= 70 ? "is-hot" : morale < 50 ? "is-cold" : "";
-}
-
-function ovrTitle(morale: number) {
-  const word = morale >= 70 ? "Green means confidence is 70 or better." : morale < 50 ? "Red means confidence is under 50." : "Gold means confidence is between 50 and 69.";
-  return `Overall. Confidence ${morale}. ${word}`;
+function qty(n: number, one: string) {
+  return `${n} ${n === 1 ? one : `${one}s`}`;
 }
 
 export function RosterView() {
@@ -35,18 +31,13 @@ export function RosterView() {
         <p className="mt-1 text-sm text-muted">
           Set the minutes below. A game is 200 minutes to hand out.
         </p>
-        <p className="ovr-legend">Green overall is confidence 70 or better. Red is under 50. Gold is in between.</p>
+        <p className="ovr-legend">{OVR_LEGEND}</p>
       </div>
       <div className="minutes-phone">
         <MinutesBoard roster={roster} setMinutes={setMinutes} onAuto={() => setRotation(minutePlan(roster, state.depth?.starters))} />
       </div>
       <div className="roster-desk rounded-xl bg-elevated p-4 panel">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-xs tracking-[0.18em] text-muted uppercase">Roster</p>
-          <button type="button" className="min-h-11 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" {...bindTap(() => setRotation(minutePlan(roster, state.depth?.starters)))}>
-            Auto rotation
-          </button>
-        </div>
+        <MinutesDesk roster={roster} onAuto={() => setRotation(minutePlan(roster, state.depth?.starters))} />
         <RosterTable roster={roster} state={state} setMinutes={setMinutes} />
       </div>
       {roster.length === 0 && (
@@ -115,18 +106,18 @@ export function RosterView() {
                     {fat > 60 ? " · tired" : ""}
                   </span>
                 </span>
-                <span className="jersey-min" aria-label={out || p.redshirt ? "Not playing" : `${p.mpg} minutes`}>
+                <span className="jersey-min" aria-label={out || p.redshirt ? "Not playing" : qty(p.mpg, "minute")}>
                   <b>{out || p.redshirt ? "—" : p.mpg}</b>
                   <span>min</span>
                 </span>
-                <span className={`jersey-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>
+                <span className={`jersey-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>
                   {p.ovr}
                 </span>
               </button>
               {on && (
                 <div className="mt-2 rounded-xl bg-surface p-4 panel">
                   <p className="text-xs text-muted">
-                    {p.ovr} overall · {p.potential} potential{room > 0 ? ` · +${room} upside` : " · at his ceiling"} · confidence {p.morale}
+                    {p.ovr} overall · {p.potential} potential{room > 0 ? ` · +${room} upside` : " · at his ceiling"} · morale {p.morale}
                     {p.focus && p.focus !== "balanced" ? ` · ${p.focus}` : ""}
                     {" · "}{p.seasonMinutes} min this year
                     {p.path === "juco" ? " · JUCO" : ""}
@@ -238,27 +229,24 @@ function MinutesBoard({
   const sitting = roster.filter((p) => p.redshirt || (p.injury && p.injury.weeksLeft > 0));
   const used = playing.reduce((n, p) => n + p.mpg, 0);
   const left = 200 - used;
+  const note = left === 0
+    ? "The night adds up. Five players, 40 minutes."
+    : left > 0
+      ? `${qty(left, "minute")} still open.`
+      : `Rotation is ${qty(Math.abs(left), "minute")} over the 200-minute game limit.`;
   const ordered = [...playing].sort((a, b) => b.mpg - a.mpg || a.last.localeCompare(b.last));
   return (
     <div className="rounded-xl bg-elevated p-4 panel">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs tracking-[0.18em] text-muted uppercase">Minutes</p>
-          <p className="font-display mt-1 text-2xl tabular-nums">
-            {used} <span className="text-muted">/ 200</span>
-          </p>
+          <p className="font-display mt-1 text-2xl tabular-nums">{used}<span className="text-muted">/200</span></p>
         </div>
         <button type="button" className="min-h-11 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" {...bindTap(onAuto)}>
           Auto rotation
         </button>
       </div>
-      <p className={`mt-1 text-xs ${left < 0 ? "text-loss" : "text-muted"}`}>
-        {left === 0
-          ? "The night adds up. Five players, 40 minutes."
-          : left > 0
-            ? `${left} minutes still open.`
-            : `Rotation is ${Math.abs(left)} minutes over the 200-minute game limit.`}
-      </p>
+      <p className={`mt-1 text-xs ${left < 0 ? "text-loss" : "text-muted"}`}>{note}</p>
       <div className="min-stack mt-3" aria-hidden>
         {ordered.map((p) => (
           <i key={p.id} style={{ width: `${Math.max(0, (p.mpg / Math.max(used, 200)) * 100)}%` }} />
@@ -269,7 +257,7 @@ function MinutesBoard({
           <li key={p.id} className="min-row">
             <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.pos}</span>
-            <span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span>
+            <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span>
             <button type="button" className="min-step" aria-label={`Fewer minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg - 1))}>−</button>
             <span className="min-num">{p.mpg}</span>
             <button type="button" className="min-step" aria-label={`More minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg + 1))}>+</button>
@@ -288,11 +276,33 @@ function MinutesBoard({
           <li key={p.id} className="min-row is-out">
             <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.redshirt ? "RS" : "Out"}</span>
-            <span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span>
+            <span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span>
             <span className="min-num">—</span>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function MinutesDesk({ roster, onAuto }: { roster: Player[]; onAuto: () => void }) {
+  const playing = roster.filter((p) => !p.redshirt && !(p.injury && p.injury.weeksLeft > 0));
+  const used = playing.reduce((n, p) => n + p.mpg, 0);
+  const left = 200 - used;
+  const note = left === 0
+    ? "The night adds up. Five players, 40 minutes."
+    : left > 0
+      ? `${qty(left, "minute")} still open.`
+      : `Rotation is ${qty(Math.abs(left), "minute")} over the 200-minute game limit.`;
+  return (
+    <div className="mb-3 flex items-start justify-between gap-3">
+      <div>
+        <p className={`font-display text-2xl tabular-nums ${left < 0 ? "text-loss" : ""}`}>Minutes {used}/200</p>
+        <p className={`mt-1 text-xs ${left < 0 ? "text-loss" : "text-muted"}`}>{note}</p>
+      </div>
+      <button type="button" className="min-h-11 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" {...bindTap(onAuto)}>
+        Auto rotation
+      </button>
     </div>
   );
 }
@@ -354,7 +364,7 @@ function RosterTable({
             <tr key={p.id}>
               <td className="font-semibold">{sharedLast(p, roster)}</td>
               <td>{p.pos}</td>
-              <td><span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span></td>
+              <td><span className={`min-ovr ${ovrTone(p.ovr)}`} title={ovrTitle(p.ovr)}>{p.ovr}</span></td>
               <td>
                 <input
                   className="min-mpg"

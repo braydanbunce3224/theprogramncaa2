@@ -1,19 +1,21 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGame } from "@/game/store";
 import { TEAMS, teamOf } from "@/game/teams";
 import { DIFFICULTY_OPTS, settingsOf } from "@/game/engine";
 import { bugReport, challengeCode, CHANGELOG, BUILD, downloadText, hostRoom, readRoom, writeChallengeSeed, writeRoom } from "@/game/sheet";
 import { bindTap } from "@/lib/tap";
+import { readUiPrefs, subscribeUi, writeUiPrefs, type SimSpeed } from "@/game/ui-prefs";
 import type { Difficulty, GameState, LeagueSettings } from "@/game/types";
 
 export function SettingsView() {
-  const { state, patchLeague, setView, exportLeague, importLeague, forceEndgame, forceTwoFor } = useGame();
+  const { state, patchLeague, setView, exportLeague, importLeague } = useGame();
+  const ui = useSyncExternalStore(subscribeUi, readUiPrefs, readUiPrefs);
   if (!state) return null;
   const s = settingsOf(state);
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => setView("hub"))}>
+      <button type="button" className="settings-back" {...bindTap(() => setView("hub"))}>
         ← Gym
       </button>
       <div>
@@ -55,6 +57,30 @@ export function SettingsView() {
         hint="Pledges can walk. Visits can steal them back."
         onToggle={(v) => patchLeague({ flipsOn: v })}
       />
+      <p className="text-xs tracking-[0.18em] text-muted uppercase">Sim</p>
+      <div className="rounded-xl border border-border bg-elevated p-4">
+        <p className="text-xs tracking-[0.18em] text-muted uppercase">Sim speed</p>
+        <p className="mt-1 text-xs text-muted">How fast Sim season steps through the weeks. It does not change the results.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(["slow", "normal", "fast"] as SimSpeed[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`min-h-11 rounded-full px-3 text-sm font-semibold ${ui.simSpeed === id ? "bg-accent text-accent-fg" : "bg-bg"}`}
+              {...bindTap(() => writeUiPrefs({ simSpeed: id }))}
+            >
+              {id === "slow" ? "Slow" : id === "fast" ? "Fast" : "Normal"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs tracking-[0.18em] text-muted uppercase">Stop sim when…</p>
+      <Toggle on={ui.stop.recruit} title="Recruit decision" hint="A pledge, a flip, or a decommit on your board." onToggle={(v) => writeUiPrefs({ stop: { recruit: v } })} />
+      <Toggle on={ui.stop.injury} title="Injury" hint="One of yours goes down." onToggle={(v) => writeUiPrefs({ stop: { injury: v } })} />
+      <Toggle on={ui.stop.job} title="Job offer" hint="The carousel or the AD has something to say." onToggle={(v) => writeUiPrefs({ stop: { job: v } })} />
+      <Toggle on={ui.stop.rival} title="Rival game" hint="Pause before the tip so you can play it." onToggle={(v) => writeUiPrefs({ stop: { rival: v } })} />
+      <Toggle on={ui.stop.tournament} title="Tournament" hint="Conference tourney, Selection Sunday, or March." onToggle={(v) => writeUiPrefs({ stop: { tournament: v } })} />
+
       <p className="text-xs tracking-[0.18em] text-muted uppercase">Display</p>
       <Toggle
         on={s.teamColor}
@@ -69,6 +95,12 @@ export function SettingsView() {
         onToggle={(v) => patchLeague({ soundOn: v })}
       />
       <p className="text-xs tracking-[0.18em] text-muted uppercase">Accessibility</p>
+      <Toggle
+        on={ui.highContrast}
+        title="High contrast"
+        hint="White type on black. Stays on this device, not in the career file."
+        onToggle={(v) => writeUiPrefs({ highContrast: v })}
+      />
       <Toggle
         on={Boolean(s.reducedMotion)}
         title="Reduce motion"

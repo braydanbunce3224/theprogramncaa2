@@ -28,6 +28,7 @@ import { applyNamePack, ensureDefaultNames, loadRealSchoolsPack, loadSavedNames,
 import { recordHof } from "./hof";
 import { advanceCarousel as stepCarousel, skipCarousel as jumpCarousel, carouselWaiting, declineCarouselOffer as passCarousel } from "./carousel";
 import { setSoundOn } from "./audio";
+import { haltAfter, haltBefore, simDelay } from "./ui-prefs";
 import { setHaptics } from "@/lib/tap";
 import { syncEraLabels } from "./era-labels";
 import type { FacilityKind } from "./types";
@@ -947,6 +948,11 @@ export const useGame = create<Store>((set, get) => ({
         return;
       }
       const mark = `${cur.phase}:${cur.week}:${cur.results.length}`;
+      const early = haltBefore(cur);
+      if (early) {
+        set({ seasonRun: { ...run, active: false }, toast: `Stopped for ${early}.` });
+        return;
+      }
       try {
         let base = cur.pendingPresser ? { ...cur, pendingPresser: null } : cur;
         const next = simWeek(base);
@@ -961,16 +967,17 @@ export const useGame = create<Store>((set, get) => ({
         const done = next.phase === "offseason";
         const show = next.phase === "selection" && !next.selection?.revealed;
         const stuck = `${next.phase}:${next.week}:${next.results.length}` === mark;
+        const halt = !done && !show ? haltAfter(cur, next) : null;
         set({
           state: next,
           starting: false,
           busy: null,
           view: show ? "selection" : "hub",
-          seasonRun: { active: !done && !show && !stuck, lines },
-          toast: done ? "The year is in the book." : show ? "Selection Sunday. Watch the show, then sim season to play March." : stuck ? "Nothing left to sim." : null,
+          seasonRun: { active: !done && !show && !stuck && !halt, lines },
+          toast: done ? "The year is in the book." : show ? "Selection Sunday. Watch the show, then sim season to play March." : halt ? `Stopped for ${halt}.` : stuck ? "Nothing left to sim." : null,
         });
-        if (done || show || stuck || seasonToken !== token) return;
-        window.setTimeout(step, 40);
+        if (done || show || stuck || halt || seasonToken !== token) return;
+        window.setTimeout(step, simDelay());
       } catch (e) {
         if (seasonToken !== token) return;
         failPlay(set, e, "Season sim stopped. Something in the save is missing.");
