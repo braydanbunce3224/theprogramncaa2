@@ -128,14 +128,6 @@ export function SettingsView() {
         <p className="mt-1 text-sm text-muted">
           100% free D-I coaching sim — no IAP required. No ads. No energy gates. No loot boxes. Career, Pick a school, and live coaching stay open.
         </p>
-        <a
-          className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent"
-          href="https://www.buymeacoffee.com"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Optional tip · Buy me a coffee
-        </a>
       </div>
       <div className="rounded-xl border border-border bg-elevated p-4">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">About</p>

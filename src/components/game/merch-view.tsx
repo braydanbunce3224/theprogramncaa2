@@ -14,7 +14,6 @@ const ITEMS: Item[] = [
   { id: "jarred", name: "Team Jarred", price: "$32", note: "Pick a side." },
   { id: "sully", name: "Team Sully", price: "$32", note: "Pick a side." },
   { id: "rewind", name: "Rewind hoodie", price: "$68", note: "Heavy hoodie with a front pocket. Ben keeps one over the back of the couch for when he puts the game on again." },
-  { id: "take", name: "Coffee mug", price: "$18", note: "A regular mug that actually holds a full cup. Kaleb's is usually on the table before anyone else sits down." },
   { id: "four", name: "Show poster", price: "$24", note: "Jarred, Ben, Kaleb, and Trill, standing still for once. Big enough to hang, small enough that you don't need a frame." },
   { id: "nose", name: "Bumper sticker", price: "$4", note: "Little NoseBleed sticker. Bumper, laptop, water bottle. It stays on." },
 ];
