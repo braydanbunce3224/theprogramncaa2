@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
-import { TEAM_BY_ID } from "@/game/teams";
+import { TEAM_BY_ID, teamOf } from "@/game/teams";
 import { NCAA_REGIONS, PAIR_64, fieldSize } from "@/game/selection";
-import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, type BracketOutlet } from "@/game/ranks";
+import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, marchCall, type BracketOutlet } from "@/game/ranks";
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
 import { ncaaRoundLabel, playInTag } from "@/game/brand";
@@ -30,6 +30,7 @@ export function BracketView() {
         <p className="mt-1 min-w-0 text-sm text-muted">
           {lede}
         </p>
+        <p className="mt-2 text-sm font-semibold">{yourBracketLine(state)}</p>
       </div>
       <div className="chip-row">
         {([
@@ -50,6 +51,17 @@ export function BracketView() {
       <BracketResults state={state} />
     </div>
   );
+}
+
+function yourBracketLine(state: GameState) {
+  const name = teamOf(state.playerTeamId).name;
+  const sel = state.selection;
+  const bid = sel?.ncaa?.find((b) => b.teamId === state.playerTeamId);
+  if (bid) return `${name} — ${bid.seed} seed · ${bid.region}`;
+  if (sel?.nit?.includes(state.playerTeamId)) return `${name} — NIT`;
+  if (sel?.crown?.includes(state.playerTeamId)) return `${name} — CBI`;
+  if (sel?.revealed && (sel.ncaa?.length ?? 0) > 0) return `${name} — not selected`;
+  return `${name} — ${marchCall(state)}`;
 }
 
 const RESULT_ROUNDS: { prefix: string; label: string }[] = [

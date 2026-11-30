@@ -278,6 +278,16 @@ function seatRoster(roster, prior) {
 	});
 	return starters;
 }
+/** Minutes for the Auto rotation button. Copies the roster so the live players are not touched until the button saves them. */
+export function minutePlan(roster, prior) {
+	const sit = roster.filter((p) => p.redshirt || (p.injury && p.injury.weeksLeft > 0));
+	const live = roster.filter((p) => !p.redshirt && !(p.injury && p.injury.weeksLeft > 0)).map((p) => ({ ...p }));
+	if (live.length) seatRoster(live, prior);
+	return [
+		...live.map((p) => ({ id: p.id, mpg: p.mpg })),
+		...sit.map((p) => ({ id: p.id, mpg: 0 })),
+	];
+}
 var POS = [
 	"PG",
 	"SG",

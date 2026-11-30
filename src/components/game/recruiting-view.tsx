@@ -28,6 +28,9 @@ export function RecruitingView() {
   const [sort, setSort] = useState<"stars" | "interest">("interest");
   const [pos, setPos] = useState<Pos | "all">("all");
   const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [dropAsk, setDropAsk] = useState<string | null>(null);
   const you = state?.playerTeamId ?? "";
   const rows = useMemo(() => {
     if (!state) return [];
@@ -253,9 +256,56 @@ export function RecruitingView() {
           const verbalWindow = settingsOf(state).flipsOn && state.phase !== "offseason" && state.week < 14;
           const elsewhere = signedElse ? (recruitStage(r, r.committedTo!, state) === "verbal" ? "Verbal" : "Signed") : "";
           const rank = boardRanks.get(r.id) ?? 0;
+          const battlePeek = recruitBoard(r, state);
+          const leanName = signed ? "You" : signedElse ? (schoolElse?.name ?? "Elsewhere") : (battlePeek.lean || "Open");
           return (
             <li key={r.id} className="board-card">
-              <div className="flex items-start gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className="recruit-sum"
+                  aria-expanded={openId === r.id}
+                  {...bindTap(() => setOpenId(openId === r.id ? null : r.id))}
+                >
+                  <span className="star-row" style={{ margin: 0 }} aria-label={`${r.stars} stars`}>
+                    {Array.from({ length: r.stars }, (_, s) => (
+                      <span key={s} className="star-pip is-on" />
+                    ))}
+                  </span>
+                  <span className="rs-name">{r.last}, {r.first}</span>
+                  <span className="rs-meta">{r.pos}</span>
+                  <span className="rs-meta">{r.height || "—"}</span>
+                  <span className="rs-meta">{interest}{arrow === "up" ? "▲" : arrow === "down" ? "▼" : ""}</span>
+                  <span className="rs-lean">{leanName}</span>
+                </button>
+                {!signed && !signedElse && (
+                  <button type="button" className="min-h-11 min-w-11 shrink-0 rounded-lg text-lg font-bold" aria-label={`More for ${r.first} ${r.last}`} {...bindTap(() => setMenuId(menuId === r.id ? null : r.id))}>
+                    •••
+                  </button>
+                )}
+              </div>
+              {menuId === r.id && !signed && !signedElse && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {dropAsk === r.id ? (
+                    <>
+                      <span className="text-sm">Drop {r.first} {r.last}?</span>
+                      <button type="button" className="min-h-11 rounded-full bg-loss px-3 text-xs font-bold text-fg" {...bindTap(() => { dropRecruit(r.id); setDropAsk(null); setMenuId(null); })}>
+                        Drop
+                      </button>
+                      <button type="button" className="min-h-11 rounded-full bg-elevated px-3 text-xs font-semibold" {...bindTap(() => setDropAsk(null))}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="min-h-11 rounded-full bg-elevated px-3 text-xs font-semibold" {...bindTap(() => setDropAsk(r.id))}>
+                      Drop
+                    </button>
+                  )}
+                </div>
+              )}
+              {openId === r.id && (
+              <>
+              <div className="mt-3 flex items-start gap-2">
                 <div className="flex-1">
                   <div className="star-row" aria-label={`${r.stars} stars`}>
                     {Array.from({ length: 5 }, (_, s) => (
@@ -359,10 +409,9 @@ export function RecruitingView() {
                       Force
                     </button>
                   )}
-                  <button type="button" className="min-h-11 rounded-full bg-elevated px-3 text-xs font-semibold" {...bindTap(() => dropRecruit(r.id))}>
-                    Drop
-                  </button>
                 </div>
+              )}
+              </>
               )}
             </li>
           );

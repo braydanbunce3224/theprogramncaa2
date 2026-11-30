@@ -151,20 +151,20 @@ function TitleScreen() {
             <span className="title-boot-fill" />
           </span>
         </div>
-        <TitleBtn go="career" className={`title-btn title-btn-primary${queued === "career" ? " is-queued" : ""}`}>
-          Career
+        <TitleBtn go={has ? "continue" : "career"} className={`title-btn title-btn-primary${queued === (has ? "continue" : "career") ? " is-queued" : ""}`}>
+          {has ? "Continue" : "Career"}
         </TitleBtn>
+        {has && (
+          <TitleBtn go="career" className={`title-btn title-btn-ghost${queued === "career" ? " is-queued" : ""}`}>
+            Career
+          </TitleBtn>
+        )}
         <TitleBtn go="dynasty" className={`title-btn title-btn-ghost${queued === "dynasty" ? " is-queued" : ""}`}>
           Pick a school
         </TitleBtn>
         <TitleBtn go="eras" className={`title-btn title-btn-ghost${queued === "eras" ? " is-queued" : ""}`}>
           Eras
         </TitleBtn>
-        {has && (
-          <TitleBtn go="continue" className={`title-btn title-btn-ghost${queued === "continue" ? " is-queued" : ""}`}>
-            Continue
-          </TitleBtn>
-        )}
         <div className="title-menu-row">
           <TitleBtn go="saves" className={`title-btn title-btn-ghost${queued === "saves" ? " is-queued" : ""}`}>
             Load game

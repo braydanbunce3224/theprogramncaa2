@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useGame } from "@/game/store";
 import { carouselWaiting } from "@/game/carousel";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
-import { identityName, nextYourGame, recruitingProgress, unreadMail, draftWaiting, portalOpen, portalOf, campWaiting, campOf, yourAwards, goatLine, gameOfDay, awardRace, settingsOf, seriesVs, runLabel, staffTease, facilityTease, liveScout, resumeOf, practiceOf, injuredOf, teamLoad, coachRecord } from "@/game/engine";
+import { identityName, nextYourGame, recruitingProgress, draftWaiting, portalOpen, portalOf, campWaiting, campOf, yourAwards, goatLine, gameOfDay, awardRace, settingsOf, seriesVs, runLabel, staffTease, facilityTease, liveScout, resumeOf, practiceOf, injuredOf, teamLoad, coachRecord } from "@/game/engine";
 import { teamChemistry } from "@/game/chemistry";
 import { contractLine, contractProgress } from "@/game/contract";
 import { complianceLabel, complianceNote } from "@/game/compliance";
@@ -22,8 +22,9 @@ import { netHoldLine, netReleased, weekDateLabel, seasonSpan } from "@/game/cale
 import { marchCall, autoBidLabel } from "@/game/ranks";
 
 export function Hub() {
-  const { state, simWeek, simGame, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, saveNow, setAssisted, openContract, openRecap } = useGame();
+  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap } = useGame();
   const [cardOn, setCardOn] = useState(false);
+  const [confirmSim, setConfirmSim] = useState(false);
   if (!state) return null;
   const t = state.teams[state.playerTeamId];
   const school = teamOf(state.playerTeamId);
@@ -46,9 +47,35 @@ export function Hub() {
     off && state.contractReview && !state.contractReview.resolved && (state.contractReview.decision === "fire" || state.contractReview.decision === "extend"),
   );
   const rec = coachRecord(state);
+  const showSims = !off && state.phase !== "preseason";
+  const nextStep = seasonRun?.active
+    ? { label: "Stop sim", go: stopSeason }
+    : off
+      ? carouselOpen
+        ? { label: "Coaching carousel", go: () => setView("carousel") }
+        : stayWaiting
+          ? { label: "Players leaving", go: () => setView("draft") }
+          : campOpen
+            ? { label: "Training camp", go: () => setView("camp") }
+            : boardWaiting
+              ? { label: "The AD's waiting", go: openContract }
+              : { label: "Go to next season", go: nextSeason }
+      : state.phase === "preseason"
+        ? { label: "Customize schedule", go: () => setView("schedule") }
+        : state.phase === "selection" && !state.selection?.revealed
+          ? { label: "Watch Selection Sunday", go: () => setView("selection") }
+          : tipThisWeek && opp
+            ? { label: `Play ${opp.name}`, go: playGame }
+            : state.phase === "regular"
+              ? { label: "Sim to Selection Sunday", go: () => setConfirmSim(true) }
+              : state.phase === "selection" && state.selection?.revealed
+                ? { label: "Open the bracket", go: () => setView("bracketology") }
+                : { label: "Sim week", go: simWeek };
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="gym-page">
+      <div className="gym-main">
       <div className="scoreboard">
         <p className="scoreboard-kicker">
           {identityName(state.identity)} · {phaseLabel(state.phase, state.week)}
@@ -113,58 +140,41 @@ export function Hub() {
       )}
 
       <div className="gym-actions">
-        {off ? (
-          <button
-            type="button"
-            className="span-2 min-h-12 rounded-lg bg-accent font-semibold text-accent-fg"
-            {...bindTap(carouselOpen ? () => setView("carousel") : stayWaiting ? () => setView("draft") : campOpen ? () => setView("camp") : boardWaiting ? openContract : nextSeason)}
-          >
-            {carouselOpen ? "Coaching carousel" : stayWaiting ? "Players leaving" : campOpen ? "Training camp" : boardWaiting ? "The AD's waiting" : "Next season"}
-          </button>
-        ) : state.phase === "preseason" ? (
-          <button type="button" className="span-2 min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => setView("schedule"))}>
-            Customize schedule
-          </button>
-        ) : (
+        <button
+          type="button"
+          className="next-btn span-2 min-h-14 rounded-lg bg-accent font-semibold text-accent-fg"
+          {...bindTap(nextStep.go)}
+          disabled={Boolean(seasonRun?.active) && nextStep.label !== "Stop sim"}
+        >
+          {nextStep.label}
+        </button>
+        {nextStep.label.startsWith("Play ") && (
+          <p className="span-2 text-sm text-muted">Live play-by-play. Sim week and Sim season skip it.</p>
+        )}
+        {showSims && confirmSim && (
+          <p className="span-2 text-sm text-muted">Sim the rest of the year? It stops on Selection Sunday so you can watch the show.</p>
+        )}
+        {showSims && (
           <>
-            {tipThisWeek ? (
-              <>
-                <button type="button" className="span-2 min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(playGame)} disabled={seasonRun?.active}>
-                  Play tonight
-                </button>
-                <p className="span-2 text-sm text-muted">
-                  Live play-by-play. Tap Start game, then tap a play every time you have the ball. Sim skips all of that.
-                </p>
-                <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simGame)} disabled={seasonRun?.active}>
-                  Sim this game
-                </button>
-              </>
-            ) : (
-              <p className="span-2 text-sm text-muted">{next ? `Next tip is week ${next.week}. Bye this week.` : "No game on the board this week."}</p>
-            )}
-            <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>
+            <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>
               Sim week
             </button>
-            {seasonRun?.active ? (
-              <button type="button" className="span-2 min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(stopSeason)}>
-                Stop sim
+            {confirmSim ? (
+              <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setConfirmSim(false); simSeason(); })}>
+                Sim the year
               </button>
             ) : (
-              <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simSeason)}>
+              <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setConfirmSim(true))} disabled={seasonRun?.active}>
                 Sim season
+              </button>
+            )}
+            {confirmSim && (
+              <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setConfirmSim(false))}>
+                Cancel
               </button>
             )}
           </>
         )}
-        <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setView("inbox"))}>
-          Inbox{unreadMail(state) ? ` (${unreadMail(state)})` : ""}
-        </button>
-        <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => saveNow())}>
-          Save now
-        </button>
-        <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setView("saves"))}>
-          Load game
-        </button>
       </div>
 
       {seasonRun && (
@@ -200,14 +210,9 @@ export function Hub() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setView("archives"))}>
-          Archives
-        </button>
-        <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setCardOn((v) => !v))}>
-          Resume
-        </button>
-      </div>
+      <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setCardOn((v) => !v))}>
+        Coach profile
+      </button>
       {cardOn && <SeasonCard />}
 
       {state.phase === "selection" && state.selection && !state.selection.revealed && (
@@ -267,6 +272,8 @@ export function Hub() {
         </div>
       )}
 
+      </div>
+      <div className="gym-side">
       <div className="desk-grid">
         <p className="desk-section">The program</p>
         <WatchStrip />
@@ -303,6 +310,8 @@ export function Hub() {
           <BurnerStrip />
         </div>
       </details>
+      </div>
+      </div>
 
       <NilStrip />
 
@@ -679,6 +688,7 @@ function AnalyticsStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
   const tape = teamTape(state, state.playerTeamId);
+  if (!tape.games) return null;
   return (
     <button
       type="button"
@@ -702,6 +712,7 @@ function MarketStrip() {
   const home = line ? TEAM_BY_ID[line.homeId] : null;
   const away = line ? TEAM_BY_ID[line.awayId] : null;
   const fav = line && home && away ? boardLine(line, home.abbr, away.abbr) : null;
+  if (!fav) return null;
   return (
     <button
       type="button"
@@ -721,6 +732,7 @@ function NewsStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
   const a = state.news[0];
+  if (!a) return null;
   return (
     <button
       type="button"
@@ -738,6 +750,7 @@ function PodcastStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
   const tease = podcastTease(state);
+  if (tease.note.startsWith("No episode")) return null;
   return (
     <button type="button" className="desk-tile" {...bindTap(() => setView("podcasts"))}>
       <p className="desk-kicker">Podcasts</p>
@@ -908,7 +921,7 @@ function SeasonCard() {
   const md = seasonReport(state);
   return (
     <div className="rounded-xl border border-border bg-elevated p-4">
-      <p className="text-xs tracking-[0.18em] text-muted uppercase">Resume</p>
+      <p className="text-xs tracking-[0.18em] text-muted uppercase">Coach profile</p>
       <pre className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{md}</pre>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

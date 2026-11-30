@@ -202,6 +202,7 @@ interface Store {
   pep: (id: string) => void;
   bumpMinutes: (id: string, d: number) => void;
   setMinutes: (id: string, mpg: number) => void;
+  setRotation: (rows: { id: string; mpg: number }[]) => void;
   bumpUsage: (id: string, d: number) => void;
   setFocus: (id: string, focus: DevFocus) => void;
   promise: (id: string, kind: PromiseKind) => void;
@@ -1370,6 +1371,13 @@ export const useGame = create<Store>((set, get) => ({
     const s = get().state;
     if (!s) return;
     apply(get, set, setPlayerMpg(s, id, Math.round(mpg)));
+  },
+  setRotation: (rows) => {
+    const cur = get().state;
+    if (!cur) return;
+    let s = cur;
+    for (const row of rows) s = setPlayerMpg(s, row.id, Math.round(row.mpg));
+    apply(get, set, s, { feedback: { title: "Auto rotation", detail: "Starter minutes, with a point guard on the floor.", parts: [] } });
   },
   bumpUsage: (id, d) => {
     const s = get().state;

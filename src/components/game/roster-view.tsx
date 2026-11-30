@@ -1,13 +1,28 @@
 import { useState } from "react";
 import { useGame } from "@/game/store";
-import { SKILL_LABEL } from "@/game/develop";
+import { SKILL_LABEL, minutePlan } from "@/game/develop";
 import { teamChemistry } from "@/game/chemistry";
 import { classLabel, canRedshirt, playedThisSeason, isOut, FOCUS_OPTS, PROMISE_OPTS, livePromises, traitOf, isStarter, captainOf, fatigueOf } from "@/game/engine";
 import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
+import type { GameState, Player } from "@/game/types";
+
+function sharedLast(p: { id: string; first: string; last: string }, roster: { id: string; last: string }[]) {
+  const clash = roster.some((o) => o.id !== p.id && o.last === p.last);
+  return clash ? `${p.first.slice(0, 1)}. ${p.last}` : p.last;
+}
+
+function ovrTone(morale: number) {
+  return morale >= 70 ? "is-hot" : morale < 50 ? "is-cold" : "";
+}
+
+function ovrTitle(morale: number) {
+  const word = morale >= 70 ? "Green means confidence is 70 or better." : morale < 50 ? "Red means confidence is under 50." : "Gold means confidence is between 50 and 69.";
+  return `Overall. Confidence ${morale}. ${word}`;
+}
 
 export function RosterView() {
-  const { state, pep, bumpMinutes, setMinutes, bumpUsage, redshirt, setFocus, promise, hold, openPlayer } = useGame();
+  const { state, pep, bumpMinutes, setMinutes, setRotation, bumpUsage, redshirt, setFocus, promise, hold, openPlayer } = useGame();
   const [open, setOpen] = useState<string | null>(null);
   if (!state) return null;
   const roster = state.players.filter((p) => p.teamId === state.playerTeamId).sort((a, b) => b.ovr - a.ovr);
@@ -20,8 +35,20 @@ export function RosterView() {
         <p className="mt-1 text-sm text-muted">
           Set the minutes below. A game is 200 minutes to hand out.
         </p>
+        <p className="ovr-legend">Green overall is confidence 70 or better. Red is under 50. Gold is in between.</p>
       </div>
-      <MinutesBoard roster={roster} setMinutes={setMinutes} />
+      <div className="minutes-phone">
+        <MinutesBoard roster={roster} setMinutes={setMinutes} onAuto={() => setRotation(minutePlan(roster, state.depth?.starters))} />
+      </div>
+      <div className="roster-desk rounded-xl bg-elevated p-4 panel">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-xs tracking-[0.18em] text-muted uppercase">Roster</p>
+          <button type="button" className="min-h-11 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" {...bindTap(() => setRotation(minutePlan(roster, state.depth?.starters)))}>
+            Auto rotation
+          </button>
+        </div>
+        <RosterTable roster={roster} state={state} setMinutes={setMinutes} />
+      </div>
       {roster.length === 0 && (
         <p className="text-sm text-muted">No players on this file. Load another save or start a new job.</p>
       )}
@@ -44,7 +71,7 @@ export function RosterView() {
           </p>
         )}
       </div>
-      <ul className="jersey-list">
+      <ul className="jersey-list roster-cards">
         {roster.map((p) => {
           const room = p.potential - p.ovr;
           const on = open === p.id;
@@ -71,7 +98,7 @@ export function RosterView() {
               >
                 <span className="jersey-num">{p.pos}</span>
                 <span className="jersey-body">
-                  <span className="jersey-name">{p.last.toUpperCase()}</span>
+                  <span className="jersey-name">{sharedLast(p, roster).toUpperCase()}</span>
                   {tags.length > 0 && (
                     <span className="jersey-tags">
                       {tags.map((tag) => (
@@ -92,7 +119,7 @@ export function RosterView() {
                   <b>{out || p.redshirt ? "—" : p.mpg}</b>
                   <span>min</span>
                 </span>
-                <span className={`jersey-ovr ${p.morale >= 70 ? "is-hot" : p.morale < 50 ? "is-cold" : ""}`}>
+                <span className={`jersey-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>
                   {p.ovr}
                 </span>
               </button>
@@ -201,9 +228,11 @@ export function RosterView() {
 function MinutesBoard({
   roster,
   setMinutes,
+  onAuto,
 }: {
-  roster: { id: string; first: string; last: string; pos: string; year: number; mpg: number; redshirt?: boolean; injury?: { weeksLeft: number } | null }[];
+  roster: { id: string; first: string; last: string; pos: string; year: number; mpg: number; ovr: number; morale: number; redshirt?: boolean; injury?: { weeksLeft: number } | null }[];
   setMinutes: (id: string, mpg: number) => void;
+  onAuto: () => void;
 }) {
   const playing = roster.filter((p) => !p.redshirt && !(p.injury && p.injury.weeksLeft > 0));
   const sitting = roster.filter((p) => p.redshirt || (p.injury && p.injury.weeksLeft > 0));
@@ -212,10 +241,17 @@ function MinutesBoard({
   const ordered = [...playing].sort((a, b) => b.mpg - a.mpg || a.last.localeCompare(b.last));
   return (
     <div className="rounded-xl bg-elevated p-4 panel">
-      <p className="text-xs tracking-[0.18em] text-muted uppercase">Minutes</p>
-      <p className="font-display mt-1 text-2xl tabular-nums">
-        {used} <span className="text-muted">/ 200</span>
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs tracking-[0.18em] text-muted uppercase">Minutes</p>
+          <p className="font-display mt-1 text-2xl tabular-nums">
+            {used} <span className="text-muted">/ 200</span>
+          </p>
+        </div>
+        <button type="button" className="min-h-11 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" {...bindTap(onAuto)}>
+          Auto rotation
+        </button>
+      </div>
       <p className={`mt-1 text-xs ${left < 0 ? "text-loss" : "text-muted"}`}>
         {left === 0
           ? "The night adds up. Five players, 40 minutes."
@@ -231,9 +267,12 @@ function MinutesBoard({
       <ul className="mt-2">
         {ordered.map((p) => (
           <li key={p.id} className="min-row">
-            <span className="min-name">{p.last}</span>
+            <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.pos}</span>
-            <span className="min-num">{p.mpg} min</span>
+            <span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span>
+            <button type="button" className="min-step" aria-label={`Fewer minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg - 1))}>−</button>
+            <span className="min-num">{p.mpg}</span>
+            <button type="button" className="min-step" aria-label={`More minutes for ${p.first} ${p.last}`} {...bindTap(() => setMinutes(p.id, p.mpg + 1))}>+</button>
             <input
               type="range"
               min={0}
@@ -247,13 +286,96 @@ function MinutesBoard({
         ))}
         {sitting.map((p) => (
           <li key={p.id} className="min-row is-out">
-            <span className="min-name">{p.last}</span>
+            <span className="min-name">{sharedLast(p, roster)}</span>
             <span className="min-pos">{p.redshirt ? "RS" : "Out"}</span>
+            <span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span>
             <span className="min-num">—</span>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+type SortKey = "name" | "pos" | "ovr" | "min" | "ppg" | "status";
+
+function playerStatus(p: Player, starter: boolean) {
+  if (p.injury && p.injury.weeksLeft > 0) return "Out";
+  if (p.redshirt) return "Redshirt";
+  if (starter) return "Starter";
+  return "Bench";
+}
+
+function RosterTable({
+  roster,
+  state,
+  setMinutes,
+}: {
+  roster: Player[];
+  state: GameState;
+  setMinutes: (id: string, mpg: number) => void;
+}) {
+  const [sort, setSort] = useState<SortKey>("ovr");
+  const [dir, setDir] = useState<1 | -1>(-1);
+  function tapSort(key: SortKey) {
+    if (sort === key) setDir((d) => (d === 1 ? -1 : 1));
+    else {
+      setSort(key);
+      setDir(key === "name" || key === "pos" || key === "status" ? 1 : -1);
+    }
+  }
+  const rows = [...roster].sort((a, b) => {
+    const ppg = (p: Player) => (p.stats && p.stats.g > 0 ? p.stats.pts / p.stats.g : -1);
+    const status = (p: Player) => playerStatus(p, isStarter(state, p.id));
+    const av = sort === "name" ? a.last : sort === "pos" ? a.pos : sort === "ovr" ? a.ovr : sort === "min" ? a.mpg : sort === "ppg" ? ppg(a) : status(a);
+    const bv = sort === "name" ? b.last : sort === "pos" ? b.pos : sort === "ovr" ? b.ovr : sort === "min" ? b.mpg : sort === "ppg" ? ppg(b) : status(b);
+    if (av < bv) return -dir;
+    if (av > bv) return dir;
+    return a.last.localeCompare(b.last);
+  });
+  const heads: [SortKey, string][] = [["name", "Name"], ["pos", "Pos"], ["ovr", "OVR"], ["min", "Min"], ["ppg", "PPG"], ["status", "Status"]];
+  return (
+    <table className="roster-table">
+      <thead>
+        <tr>
+          {heads.map(([key, label]) => (
+            <th key={key}>
+              <button type="button" className="th" {...bindTap(() => tapSort(key))}>
+                {label}{sort === key ? (dir < 0 ? " ↓" : " ↑") : ""}
+              </button>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((p) => {
+          const ppg = p.stats && p.stats.g > 0 ? (p.stats.pts / p.stats.g).toFixed(1) : "—";
+          return (
+            <tr key={p.id}>
+              <td className="font-semibold">{sharedLast(p, roster)}</td>
+              <td>{p.pos}</td>
+              <td><span className={`min-ovr ${ovrTone(p.morale)}`} title={ovrTitle(p.morale)}>{p.ovr}</span></td>
+              <td>
+                <input
+                  className="min-mpg"
+                  type="number"
+                  min={0}
+                  max={38}
+                  value={p.mpg}
+                  aria-label={`${p.first} ${p.last} minutes`}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (Number.isFinite(n)) setMinutes(p.id, n);
+                  }}
+                />
+              </td>
+              <td className="tabular-nums">{ppg}</td>
+              <td>{playerStatus(p, isStarter(state, p.id))}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 

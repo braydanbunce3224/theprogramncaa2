@@ -41,7 +41,7 @@ export function Tutorial() {
         <div className="mx-auto flex w-full max-w-lg flex-col">
         <div className="flex items-center justify-between">
           <p className="text-xs tracking-[0.18em] text-muted uppercase">How to play</p>
-          <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(skipTutorial)}>
+          <button type="button" className="min-h-12 rounded-lg bg-elevated px-4 text-sm font-semibold" {...bindTap(skipTutorial)}>
             Skip tutorial
           </button>
         </div>
