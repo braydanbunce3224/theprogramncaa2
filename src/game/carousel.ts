@@ -187,14 +187,23 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
   const userFire = review?.decision === "fire";
   const winRow = review?.results.find((r) => r.kind === "wins");
   const madeNcaa = Boolean(review?.results.some((r) => r.kind === "ncaa" && r.met));
+  const losingYear = (yours?.wins ?? 0) < (yours?.losses ?? 0);
+  const peers = Object.values(state.teams).filter((t) => t.conference === yours?.conference && !t.guest)
+    .sort((a, b) => b.confW - a.confW || b.wins - a.wins);
+  const place = Math.max(1, peers.findIndex((t) => t.id === you) + 1);
+  const bottomHalf = place > Math.ceil(peers.length / 2);
   const meritsOffer =
     !userFire &&
     yourGames >= 18 &&
+    !losingYear &&
+    !bottomHalf &&
     (over >= 0.06 || Boolean(review?.standing && (madeNcaa || (winRow && winRow.actual >= winRow.target + 3))));
+  // A down year can still draw a call, but only rarely.
+  const rareOffer = !meritsOffer && !userFire && yourGames >= 18 && (losingYear || bottomHalf) && rng() < 0.08;
   if (userFire) addVacancy(you, identityName(state.identity), "fired");
 
   let reserved: { id: string; outName: string; fallback: string } | null = null;
-  if (meritsOffer) {
+  if (meritsOffer || rareOffer) {
     const room = over >= 0.14 ? 22 : 14;
     const spot = [...openSeats()]
       .map((v) => ({ v, prestige: state.teams[v.id]?.prestige ?? byId.get(v.id)?.prestige ?? 0 }))
@@ -312,7 +321,9 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
       inName: userName,
       kind: "jumped",
       fromSchool: schoolName(you),
-      note: `${schoolName(reserved.id)} wants you. ${userRec} at ${schoolName(you)} is why the job is open.`,
+      note: rareOffer
+        ? `${schoolName(reserved.id)} is open and willing to talk. Their coach is out. A ${userRec} year at ${schoolName(you)} isn't what they wanted, but they still want the conversation.`
+        : `${schoolName(reserved.id)} wants you. Their coach is out, and the work you've done at ${schoolName(you)} is why they're calling.`,
       record: dest ? `${dest.wins}-${dest.losses}` : userRec,
       yours: true,
       decision: "offer",

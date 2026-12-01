@@ -3,6 +3,12 @@ import { clamp, hashString, mulberry32, pick } from "./rng";
 import { bustChemCache } from "./chemistry";
 import { TEAM_BY_ID } from "./teams";
 
+
+function losingSeason(state: GameState) {
+  const t = state.teams[state.playerTeamId];
+  return Boolean(t && t.wins + t.losses >= 6 && t.wins < t.losses);
+}
+
 function yours(state: GameState) {
   return state.players.filter((p) => p.teamId === state.playerTeamId && !p.redshirt);
 }
@@ -225,9 +231,9 @@ export function resolveStory(state: GameState, choiceId: string): { state: GameS
       ...state,
       pendingStory: null,
       players,
-      adHeat: clamp((state.adHeat ?? 55) + ad, 10, 99),
-      fanMood: clamp((state.fanMood ?? 60) + fans, 10, 99),
-      donorMood: clamp((state.donorMood ?? 58) + donor, 10, 99),
+      adHeat: clamp((state.adHeat ?? 55) + (losingSeason(state) && ad > 0 ? 0 : ad), 10, 99),
+      fanMood: clamp((state.fanMood ?? 60) + (losingSeason(state) && fans > 0 ? 0 : fans), 10, 99),
+      donorMood: clamp((state.donorMood ?? 58) + (losingSeason(state) && donor > 0 ? 0 : donor), 10, 99),
       news: [
         {
           id: `${ev.id}-out`,

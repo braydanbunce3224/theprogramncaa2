@@ -1012,13 +1012,16 @@ export function enterOffseason(state) {
 	const peers = Object.values(closed0.teams).filter((t) => t.conference === youT?.conference && !t.guest)
 		.sort((a, b) => b.confW - a.confW || b.wins - a.wins);
 	const place = Math.max(1, peers.findIndex((t) => t.id === closed0.playerTeamId) + 1);
-	const badYear = youT && youT.wins < youT.losses && place >= peers.length;
+	const losing = Boolean(youT && youT.wins < youT.losses);
+	const bottomHalf = place > Math.ceil(peers.length / 2);
+	const badYear = losing || bottomHalf;
 	const open = closed0.openMood ?? { ad: closed0.adHeat, fan: closed0.fanMood, donor: closed0.donorMood };
+	const drop = losing && bottomHalf ? 6 : losing || bottomHalf ? 3 : 0;
 	const closed = nudgeCpuPrestige(badYear ? {
 		...closed0,
-		adHeat: Math.min(closed0.adHeat, open.ad),
-		fanMood: Math.min(closed0.fanMood, open.fan),
-		donorMood: Math.min(closed0.donorMood, open.donor),
+		adHeat: Math.min(closed0.adHeat, Math.max(20, open.ad - drop)),
+		fanMood: Math.min(closed0.fanMood, Math.max(20, open.fan - drop)),
+		donorMood: Math.min(closed0.donorMood, Math.max(20, open.donor - drop)),
 	} : closed0);
 	const graded = gradePromises(closed);
 	const awards = rollAwards(graded);

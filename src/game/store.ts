@@ -379,11 +379,16 @@ function yoursAdded(before: GameState, after: GameState) {
   return after.results.filter((r) => (r.homeId === you || r.awayId === you) && !seen.has(r.id));
 }
 
+function playOrder(state: GameState) {
+  const idx = new Map(state.results.map((r, i) => [r.id, i]));
+  return (a: GameResult, b: GameResult) => a.week - b.week || (idx.get(a.id) ?? 0) - (idx.get(b.id) ?? 0);
+}
+
 function recordAsOf(state: GameState, resultId: string): string {
   const you = state.playerTeamId;
   const yours = state.results
     .filter((r) => r.homeId === you || r.awayId === you)
-    .sort((a, b) => a.week - b.week || a.id.localeCompare(b.id));
+    .sort(playOrder(state));
   let w = 0, l = 0;
   for (const r of yours) {
     const home = r.homeId === you;
@@ -978,7 +983,10 @@ export const useGame = create<Store>((set, get) => ({
           set({ state: next, seasonRun: { active: false, lines: run.lines }, busy: null, starting: false });
           return;
         }
-        const fresh = yoursAdded(cur, next).map((r) => seasonLine(next, r));
+        const idx = new Map(next.results.map((r, i) => [r.id, i]));
+        const fresh = yoursAdded(cur, next)
+          .sort((a, b) => b.week - a.week || (idx.get(b.id) ?? 0) - (idx.get(a.id) ?? 0))
+          .map((r) => seasonLine(next, r));
         const lines = [...fresh, ...run.lines].slice(0, 16);
         persist(next);
         const done = next.phase === "offseason";

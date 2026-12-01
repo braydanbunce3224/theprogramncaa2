@@ -388,13 +388,18 @@ export function applyMailReply(state: GameState, mailId: string, choiceId: strin
   if (!letter || letter.reply) return { state, note: "" };
   const choice = mailChoices(letter).find((c) => c.id === choiceId);
   if (!choice) return { state, note: "" };
+  const t = state.teams[state.playerTeamId];
+  const losing = t && t.wins + t.losses >= 6 && t.wins < t.losses;
+  const ad = losing && choice.ad > 0 ? 0 : choice.ad;
+  const fans = losing && choice.fans > 0 ? 0 : choice.fans;
+  const donors = losing && choice.donors > 0 ? 0 : choice.donors;
   return {
     note: replyNote(choice),
     state: {
       ...state,
-      adHeat: clamp((state.adHeat ?? 50) + choice.ad, 0, 100),
-      fanMood: clamp((state.fanMood ?? 50) + choice.fans, 0, 100),
-      donorMood: clamp((state.donorMood ?? 50) + choice.donors, 0, 100),
+      adHeat: clamp((state.adHeat ?? 50) + ad, 0, 100),
+      fanMood: clamp((state.fanMood ?? 50) + fans, 0, 100),
+      donorMood: clamp((state.donorMood ?? 50) + donors, 0, 100),
       mail: state.mail.map((m) => (m.id === mailId ? { ...m, read: true, reply: choice.sent, replyId: choice.id } : m)),
     },
   };

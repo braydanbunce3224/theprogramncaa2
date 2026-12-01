@@ -288,7 +288,7 @@ export function upgradeFacility(state: GameState, kind: FacilityKind): { state: 
     state: {
       ...state,
       donorMood: clamp(state.donorMood - cost, 0, 100),
-      fanMood: clamp(state.fanMood + 2, 0, 100),
+      fanMood: clamp(state.fanMood + ((state.teams[state.playerTeamId]?.wins ?? 0) >= (state.teams[state.playerTeamId]?.losses ?? 0) ? 2 : 0), 0, 100),
       facilities: { ...f, [kind]: level + 1, upgradedThisYear: f.upgradedThisYear + 1 },
     },
     feedback: {
@@ -438,7 +438,12 @@ function eventMail(state: GameState, ev: ProgramEvent): GameState {
       },
       ...state.mail,
     ].slice(0, 28),
-    fanMood: clamp(state.fanMood + (ev.kind === "madness" ? 4 : ev.kind === "senior" ? 3 : 2), 0, 100),
+    fanMood: (() => {
+      const t = state.teams[state.playerTeamId];
+      const losing = t && t.wins + t.losses >= 6 && t.wins < t.losses;
+      if (losing) return clamp(state.fanMood - 1, 0, 100);
+      return clamp(state.fanMood + (ev.kind === "madness" ? 4 : ev.kind === "senior" ? 3 : 2), 0, 100);
+    })(),
   };
 }
 
