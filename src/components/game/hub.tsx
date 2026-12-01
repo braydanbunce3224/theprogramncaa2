@@ -650,7 +650,7 @@ function ContractStrip() {
       : review.decision === "extend"
       ? "They want you back"
         : "The AD called"
-    : `${state.contract.remaining} yr left`;
+    : Math.max(1, state.contract.remaining) <= 1 ? "Final year" : `${Math.max(1, state.contract.remaining)} yr left`;
   return (
     <button
       type="button"

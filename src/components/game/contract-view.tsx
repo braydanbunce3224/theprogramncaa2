@@ -44,10 +44,10 @@ export function ContractView() {
 
       <div className="rounded-xl border border-border bg-elevated p-4">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">
-          {c ? `${c.years}-year deal · year ${yearsOnJob(state)} on the job` : "Terms"}
+          {c ? `Year ${Math.min(c.years, Math.max(1, c.years - Math.max(0, c.remaining - 1)))} of ${c.years}` : "Terms"}
         </p>
         {(c?.clauseMisses ?? 0) > 0 && (
-          <p className="mt-2 text-sm text-loss">Hot seat. The deal was shortened after a missed clause. Miss it again and the job is open.</p>
+          <p className="mt-2 text-sm text-loss">{Math.max(1, c?.remaining ?? 1) <= 1 ? "Final year. Hit the clause or the job opens." : "Hot seat. The deal was shortened after a missed clause."}</p>
         )}
         <ul className="mt-3 flex flex-col gap-3">
           {rows.map((r) => (

@@ -95,8 +95,13 @@ function letterFor(state: GameState, standing: boolean, decision: ContractReview
       : `${first},\n\nThe contract is up and they want a new coach. I wish I had a better way to say that.\n\nA few jobs are open if you want to keep coaching. Take a look.\n\n${helen}\nAthletic director`;
   }
   if (!standing) {
-    const left = Math.max(0, remainingAfter - 1);
-    return `${first},\n\n${missed.join(" and ")} didn't get done. That's a miss.\n\nThe deal is shortened to ${left} year${left === 1 ? "" : "s"}. You're on the hot seat. Miss it again and the job is open.\n\n${helen}\nAthletic director`;
+    const left = Math.max(1, remainingAfter - 1);
+    const win = results.find((r) => r.kind === "wins");
+    const ask = win ? `${win.target} wins` : "the clause";
+    if (left <= 1) {
+      return `${first},\n\n${missed.join(" and ")} didn't get done.\n\nFinal year. Hit ${ask} or the job opens.\n\n${helen}\nAthletic director`;
+    }
+    return `${first},\n\n${missed.join(" and ")} didn't get done. That's a miss.\n\nThe deal is shortened to ${left} years. You're on the hot seat. Miss it again and it's a final year.\n\n${helen}\nAthletic director`;
   }
   return `${first},\n\n${remainingAfter} year${remainingAfter === 1 ? "" : "s"} left on the deal. ${hit.join(" and ") || "This year"} is what we hired you to do. Keep going.\n\n${helen}\nAthletic director`;
 }
@@ -184,10 +189,9 @@ export function applyReview(state: GameState): GameState {
   const missed = !review.standing;
   const clauseMisses = missed ? priorMisses + 1 : 0;
   if (missed && clauseMisses >= 2 && review.decision === "continue") {
-    review.decision = "fire";
-    review.resolved = false;
-    review.letter = `${coachFirst(state)},\n\nThis is the second year the clauses weren't met. ${TEAM_BY_ID[state.playerTeamId]?.name ?? "The school"} is moving on.\n\nThere are a few programs still interested.\n\n${adFirst(state)}\nAthletic director`;
-    review.jobs = jobOffers(state, mulberry32(state.seed ^ (state.season * 7919) ^ 0xc0a), false);
+    const win = review.results.find((r) => r.kind === "wins");
+    const ask = win ? `${win.target} wins` : "the clause";
+    review.letter = `${coachFirst(state)},\n\nThis is the second year the clauses weren't met.\n\nFinal year. Hit ${ask} or the job opens.\n\n${adFirst(state)}\nAthletic director`;
   }
   let adHeat = state.adHeat;
   if (review.standing) adHeat = clamp(adHeat + 6, 0, 100);
@@ -216,7 +220,7 @@ export function applyReview(state: GameState): GameState {
       ...state.teams,
       [you.id]: { ...you, prestige: clamp(you.prestige + prestigeDelta, 38, 99) },
     },
-    contract: { ...contract, remaining: review.standing ? review.remainingAfter : Math.max(0, review.remainingAfter - 1), clauseMisses },
+    contract: { ...contract, remaining: review.standing ? Math.max(1, review.remainingAfter) : Math.max(1, review.remainingAfter - 1), clauseMisses },
     contractReview: review,
     mail: [
       {
@@ -335,6 +339,8 @@ export function walkContract(state: GameState): GameState {
 
 export function contractLine(c: CoachContract | null | undefined) {
   if (!c) return "No paper yet";
-  const left = c.remaining;
-  return `${left} year${left === 1 ? "" : "s"} left · ${c.clauses.map((x) => x.label).join(" · ")}`;
+  const left = Math.max(1, c.remaining);
+  return left === 1
+    ? `Final year · ${c.clauses.map((x) => x.label).join(" · ")}`
+    : `${left} years left · ${c.clauses.map((x) => x.label).join(" · ")}`;
 }

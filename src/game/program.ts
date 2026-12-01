@@ -440,7 +440,10 @@ function eventMail(state: GameState, ev: ProgramEvent): GameState {
     ].slice(0, 28),
     fanMood: (() => {
       const t = state.teams[state.playerTeamId];
-      const losing = t && t.wins + t.losses >= 6 && t.wins < t.losses;
+      const played = (t?.wins ?? 0) + (t?.losses ?? 0);
+      // Season start (0-0, preseason, Midnight Madness) does not raise fans.
+      if (played < 6 || state.phase === "preseason") return state.fanMood;
+      const losing = t && t.wins < t.losses;
       if (losing) return clamp(state.fanMood - 1, 0, 100);
       return clamp(state.fanMood + (ev.kind === "madness" ? 4 : ev.kind === "senior" ? 3 : 2), 0, 100);
     })(),
