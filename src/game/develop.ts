@@ -667,7 +667,7 @@ export function hydrateState(state): GameState {
 		events: Array.isArray(state.events) ? state.events : [],
 		depth: state.depth ?? { starters: {}, captainId: null },
 		fatigue: state.fatigue && typeof state.fatigue === "object" ? state.fatigue : {},
-		coachMoves: Array.isArray(state.coachMoves) ? state.coachMoves : [],
+		coachMoves: Array.isArray(state.coachMoves) ? state.coachMoves.slice(-120) : [],
 		carousel: state.carousel ?? null,
 		snake: state.snake ?? null,
 		results: (Array.isArray(state.results) ? state.results : []).map((r) => expandResult(r)).filter((r) => r).map((r) => {
@@ -789,7 +789,7 @@ function walkOn(teamId, prestige, i, rng, used, season) {
 		"PF",
 		"C"
 	][i % 5];
-	const ovr = clamp(Math.round(prestige * .4 + 36 + gaussian(rng) * 3 - i), 52, 78);
+	const ovr = clamp(Math.round(prestige * .42 + 40 + gaussian(rng) * 2.5 - i * 0.6), 55, 80);
 	const name = randomPersonName(rng, used, true);
 	return makePlayer({
 		id: `${teamId}-wo-${season}-${i}-${Math.floor(rng() * 1e6)}`,
@@ -808,7 +808,10 @@ function resolveCommits(state, rng) {
 	let recruits = state.recruits.map((r) => {
 		if (r.committedTo) return r;
 		const heat = recruitInterest(r, you);
-		if (r.offers.includes(you) && (r.userOffered || state.cpuRecruit) && heat >= 48 && rng() < .55 + heat / 280) return {
+		const assisted = state.cpuRecruit && !r.userOffered;
+		const prest = state.teams[you]?.prestige ?? TEAM_BY_ID[you]?.prestige ?? 58;
+		const assistedCap = assisted ? Math.max(0.12, Math.min(0.42, (prest - 48) / 80)) : 1;
+		if (r.offers.includes(you) && (r.userOffered || state.cpuRecruit) && heat >= 48 && rng() < (.55 + heat / 280) * (assisted ? assistedCap : 1)) return {
 			...r,
 			committedTo: you
 		};
@@ -969,9 +972,31 @@ function advanceClasses(players) {
 		};
 	});
 }
+
+/** Nudge CPU program prestige each offseason from results. User team is handled in contract.ts. */
+function nudgeCpuPrestige(state) {
+	const teams = { ...state.teams };
+	const you = state.playerTeamId;
+	for (const [id, t] of Object.entries(teams)) {
+		if (id === you || t.guest) continue;
+		const base = TEAM_BY_ID[id]?.prestige ?? t.prestige ?? 58;
+		let delta = 0;
+		if (t.wins >= 28 || (t as any).title) delta += 3;
+		else if (t.wins >= 25) delta += 2;
+		else if (t.wins >= 20) delta += 1;
+		else if (t.wins < t.losses) delta -= 2;
+		else if (t.wins < 12) delta -= 1;
+		// slow pull toward base
+		const pull = Math.sign(base - t.prestige) * 0.4;
+		const next = Math.round(Math.max(42, Math.min(96, t.prestige + delta + pull)));
+		teams[id] = { ...t, prestige: next };
+	}
+	return { ...state, teams };
+}
+
 export function enterOffseason(state) {
 	if (state.phase === "offseason" && state.offseasonReport) return state;
-	const closed = closeSeason(state);
+	const closed = nudgeCpuPrestige(closeSeason(state));
 	const graded = gradePromises(closed);
 	const awards = rollAwards(graded);
 	const prior = (graded.awards ?? []).filter((a) => a.season !== graded.season);
@@ -983,7 +1008,12 @@ export function enterOffseason(state) {
 	} : row);
 	const withDraft = openDraft({
 		...graded,
-		awards: [...prior, ...awards].slice(-480),
+		awards: (() => {
+			const all = [...prior, ...awards];
+			const major = all.filter((a) => a.kind === "poy" || a.kind === "dpoy" || a.kind === "coach" || a.kind === "all-american" || a.kind === "champion");
+			const minor = all.filter((a) => !major.includes(a)).slice(-240);
+			return [...major, ...minor];
+		})(),
 		history: {
 			...hist,
 			log
@@ -1333,11 +1363,11 @@ export function recruitsFor(seed, season, skipOfferId): Recruit[] {
 	const out = [];
 	const used = /* @__PURE__ */ new Set();
 	const counts = {
-		5: 8,
-		4: 36,
-		3: 90,
-		2: 70,
-		1: 24
+		5: 42,
+		4: 190,
+		3: 473,
+		2: 368,
+		1: 126
 	};
 	let n = 0;
 	const STATES = [

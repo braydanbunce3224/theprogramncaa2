@@ -1511,7 +1511,7 @@ function newsFor(state: GameState, slot: GameSlot, result: GameResult, plays?: {
   return { ...state, news: [article, ...state.news].slice(0, 60) };
 }
 
-function bumpMinutes(state: GameState, homeId: string, awayId: string, homeLines?: RecapPlayer[], awayLines?: RecapPlayer[]): Player[] {
+export function bumpMinutes(state: GameState, homeId: string, awayId: string, homeLines?: RecapPlayer[], awayLines?: RecapPlayer[]): Player[] {
   const lineOf = (id: string, lines?: RecapPlayer[]) => lines?.find((p) => p.id === id);
   return state.players.map((p) => {
     if (p.teamId !== homeId && p.teamId !== awayId) return p;

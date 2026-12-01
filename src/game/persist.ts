@@ -11,7 +11,26 @@ const KEY = "dribble-2026.save.v1";
 const INDEX_KEY = "dribble-2026.slots.index";
 const TUTORIAL_KEY = "dribble-2026.tutorial";
 const MAX_MANUAL = 8;
+
 const ROOM = "This device is out of save room. Delete an old file and try again.";
+
+// Desktop (Electron) detection
+declare global {
+  interface Window {
+    desktop?: {
+      isDesktop: boolean;
+      listSaves: () => Promise<SaveMeta[]>;
+      readSave: (id: string) => Promise<string | null>;
+      writeSave: (id: string, content: string) => Promise<boolean>;
+      deleteSave: (id: string) => Promise<boolean>;
+      autosave: (careerId: string, content: string) => Promise<string>;
+    };
+  }
+}
+const isDesktop = () => typeof window !== "undefined" && !!window.desktop?.isDesktop;
+let desktopIndex: SaveMeta[] = [];
+const desktopBodies = new Map<string, string>();
+
 
 export interface SaveMeta {
   id: string;
@@ -180,8 +199,25 @@ async function bootSaves() {
   idbOn = true;
 }
 
+async function bootDesktopSaves() {
+  if (!isDesktop() || !window.desktop) return;
+  try {
+    desktopIndex = await window.desktop.listSaves();
+    for (const m of desktopIndex) {
+      const raw = await window.desktop.readSave(m.id);
+      if (raw) desktopBodies.set(m.id, raw);
+    }
+  } catch (e) {
+    console.error("desktop save boot failed", e);
+  }
+}
+
 /** Resolves once existing files can be read. Safe to call more than once. */
 export function whenSavesReady(): Promise<void> {
+  if (isDesktop()) {
+    if (!readyP) readyP = bootDesktopSaves();
+    return readyP;
+  }
   if (!readyP) readyP = bootSaves();
   return readyP;
 }
@@ -624,6 +660,9 @@ function putSlot(id: string, name: string, state: GameState, auto: boolean) {
 }
 
 export function listSaves(): SaveMeta[] {
+  if (isDesktop()) {
+    return [...desktopIndex].sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
+  }
   return readIndex().sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
 }
 
@@ -683,14 +722,31 @@ function loadCandidates(id: string): GameState | null {
 }
 
 export function loadSave(): GameState | null {
+  if (isDesktop()) return tryHydrate(desktopBodies.get("auto") ?? null);
   return loadCandidates("auto");
 }
 
 export function loadSlot(id: string): GameState | null {
+  if (isDesktop()) return tryHydrate(desktopBodies.get(id) ?? null);
   return loadCandidates(id);
 }
 
 export function writeSave(state: GameState): boolean {
+  if (isDesktop() && window.desktop) {
+    try {
+      const careerId = (state as any).identity?.id || state.playerTeamId || "career";
+      const payload = packText(state);
+      window.desktop.autosave(careerId, payload).catch(console.error);
+      window.desktop.writeSave("auto", payload).catch(console.error);
+      const meta = metaOf(state, "auto", "Autosave", true);
+      desktopIndex = [meta, ...desktopIndex.filter((m) => m.id !== "auto")];
+      desktopBodies.set("auto", payload);
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  }
   try {
     const s = storage();
     if (!s) return false;
@@ -722,6 +778,20 @@ export function writeSave(state: GameState): boolean {
 
 export function saveNamed(state: GameState, name: string): { ok: boolean; id?: string; error?: string } {
   const label = name.trim() || `Season ${seasonSpan(state.season)}`;
+  if (isDesktop() && window.desktop) {
+    const manuals = desktopIndex.filter((m) => !m.auto);
+    const existing = manuals.find((m) => m.name === label);
+    if (!existing && manuals.length >= MAX_MANUAL) {
+      return { ok: false, error: `Cap is ${MAX_MANUAL} files. Delete one first.` };
+    }
+    const id = existing?.id ?? `m-${Date.now().toString(36)}`;
+    const payload = packText(state);
+    window.desktop.writeSave(id, payload).catch(console.error);
+    const meta = metaOf(state, id, label, false);
+    desktopIndex = [meta, ...desktopIndex.filter((m) => m.id !== id)];
+    desktopBodies.set(id, payload);
+    return { ok: true, id };
+  }
   const manuals = readIndex().filter((m) => !m.auto);
   const existing = manuals.find((m) => m.name === label);
   if (!existing && manuals.length >= MAX_MANUAL) {
@@ -738,6 +808,13 @@ export function saveNamed(state: GameState, name: string): { ok: boolean; id?: s
 }
 
 export function deleteSlot(id: string) {
+  if (isDesktop() && window.desktop) {
+    if (id === "auto") return;
+    window.desktop.deleteSave(id).catch(console.error);
+    desktopBodies.delete(id);
+    desktopIndex = desktopIndex.filter((m) => m.id !== id);
+    return;
+  }
   try {
     if (id === "auto") return;
     const key = slotKey(id);
@@ -797,3 +874,4 @@ export function setTutorialDone(done: boolean) {
 }
 
 export { MAX_MANUAL };
+

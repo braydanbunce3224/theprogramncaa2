@@ -112,3 +112,14 @@ if (typeof window !== "undefined") {
     if (document.visibilityState === "visible" && ctx?.state === "suspended") void ctx.resume();
   });
 }
+
+
+export function setVolume(v: number) {
+  const c = ac();
+  if (!c || !master) return;
+  const clamped = Math.max(0, Math.min(1, v));
+  master.gain.setTargetAtTime(clamped * 0.3, c.currentTime, 0.05);
+}
+if (typeof window !== "undefined") {
+  (window as any).__setSoundVolume = setVolume;
+}

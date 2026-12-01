@@ -123,18 +123,56 @@ export function SettingsView() {
       <p className="text-xs tracking-[0.18em] text-muted uppercase">Data</p>
       <Commissioner state={state} patchLeague={patchLeague} exportLeague={exportLeague} importLeague={importLeague} />
       <div className="rounded-xl border border-border bg-elevated p-4">
-        <p className="text-xs tracking-[0.18em] text-muted uppercase">Price</p>
-        <h2 className="font-display mt-1 text-2xl">Free forever</h2>
-        <p className="mt-1 text-sm text-muted">
-          100% free D-I coaching sim — no IAP required. No ads. No energy gates. No loot boxes. Career, Pick a school, and live coaching stay open.
-        </p>
-      </div>
-      <div className="rounded-xl border border-border bg-elevated p-4">
+        
+      {typeof window !== "undefined" && (window as any).desktop && (
+        <div className="rounded-xl border border-border bg-elevated p-4">
+          <p className="text-xs tracking-[0.18em] text-muted uppercase">Desktop</p>
+          <div className="mt-3 flex flex-col gap-3">
+            <label className="flex items-center justify-between text-sm">
+              Fullscreen
+              <button
+                type="button"
+                className="min-h-11 rounded-lg bg-bg px-4 text-sm font-semibold"
+                onClick={() => {
+                  const d = (window as any).desktop;
+                  if (d?.toggleFullscreen) d.toggleFullscreen();
+                  else if (document.fullscreenElement) document.exitFullscreen();
+                  else document.documentElement.requestFullscreen?.();
+                }}
+              >
+                Toggle
+              </button>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Music volume
+              <input type="range" min="0" max="100" defaultValue="70" className="min-h-11" onChange={(e) => {
+                const v = Number(e.target.value) / 100;
+                (window as any).desktop?.setMusicVolume?.(v);
+              }} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Sound volume
+              <input type="range" min="0" max="100" defaultValue="80" className="min-h-11" onChange={(e) => {
+                const v = Number(e.target.value) / 100;
+                (window as any).desktop?.setSoundVolume?.(v);
+                try { (window as any).__setSoundVolume?.(v); } catch {}
+              }} />
+            </label>
+          </div>
+        </div>
+      )}
+
+      <button type="button" className="min-h-11 rounded-lg bg-elevated px-3 text-sm" {...bindTap(() => useGame.getState().showTutorial())}>
+          Replay tutorial
+        </button>
         <p className="text-xs tracking-[0.18em] text-muted uppercase">About</p>
         <h2 className="font-display mt-1 text-2xl">Dribble</h2>
         <p className="mt-1 text-sm font-semibold">Build {BUILD}</p>
         <p className="mt-1 text-sm text-muted">
-          A college basketball dynasty. You take a job, set the minutes, recruit, and coach the games. Your save stays on this phone or browser when the game is updated, including offline. It is not an account. Export a file below if you ever switch websites.
+          Dribble is free. Made by SpecMagic Games.
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          A college basketball dynasty. You take a job, set the minutes, recruit, and coach the games. Your save stays on this device. Export a file if you ever move between the website and the desktop app.
         </p>
         <p className="mt-3 text-xs tracking-[0.18em] text-muted uppercase">What's new</p>
         <ul className="mt-2 flex flex-col gap-2">

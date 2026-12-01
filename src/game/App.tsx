@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "./store";
 import { applyMenuGo } from "./menu-go";
 import { armMenu } from "./menu-boot";
@@ -30,6 +30,7 @@ import { CampView } from "@/components/game/camp-view";
 import { AwardsView } from "@/components/game/awards-view";
 import { StoryView } from "@/components/game/story-view";
 import { SettingsView } from "@/components/game/settings-view";
+import { HistoryView } from "@/components/game/history-view";
 import { SearchView } from "@/components/game/search-view";
 import { BurnerView } from "@/components/game/burner-view";
 import { MerchView } from "@/components/game/merch-view";
@@ -38,8 +39,10 @@ import { TeamView } from "@/components/game/team-view";
 import { PlayerView } from "@/components/game/player-view";
 import { ViewError } from "@/components/game/error-bound";
 import { AppFrame } from "@/components/game/app-frame";
+import { SplashLogo } from "@/components/game/splash-logo";
 
 export function GameApp({ start }: { start?: string } = {}) {
+  const [showSplash, setShowSplash] = useState(true);
   const { hydrate, starting, busy, namesStamp, cancelStart } = useGame();
   void namesStamp;
   useEffect(() => {
@@ -56,11 +59,12 @@ export function GameApp({ start }: { start?: string } = {}) {
     const queued = armMenu();
     if (start) applyMenuGo(start);
     else if (queued) applyMenuGo(queued);
-    return () => {
+  return () => {
       if (window.__dribbleApply === applyMenuGo) delete window.__dribbleApply;
     };
   }, [start]);
 
+  if (showSplash) return <SplashLogo onDone={() => setShowSplash(false)} />;
   const spin = starting ? "Loading" : busy;
   const spinDetail = starting
     ? "365 teams. One job. This takes a few seconds."

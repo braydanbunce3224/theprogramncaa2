@@ -54,10 +54,10 @@ const MORE: { id: View; label: string; icon: typeof LayoutGrid; hint: string }[]
   { id: "program", label: "Program", icon: School, hint: "Staff, facilities, practice, and your lineup" },
   { id: "inbox", label: "Inbox", icon: Mail, hint: "AD, boosters, and fans" },
   { id: "news", label: "News", icon: Newspaper, hint: "Stories from this week's games" },
-  { id: "podcasts", label: "Podcasts", icon: Headphones, hint: "Locked On your school" },
+  { id: "podcasts", label: "Podcasts", icon: Headphones, hint: "Campus Feed your school" },
   { id: "merch", label: "Catican merch", icon: ShoppingBag, hint: "Tees and a hoodie from the show" },
   { id: "burner", label: "The Burner", icon: Flame, hint: "Coaching rumors and portal talk" },
-  { id: "standings", label: "Ranks", icon: ListOrdered, hint: "Conference standings, NET, KenPom, and the AP poll" },
+  { id: "standings", label: "Ranks", icon: ListOrdered, hint: "Conference standings, NET, efficiency rank, and the AP poll" },
   { id: "places", label: "Toughest places", icon: Landmark, hint: "Home-court rankings" },
   { id: "records", label: "Record book", icon: BookOpen, hint: "Program records and national leaders" },
   { id: "archives", label: "Archives", icon: Library, hint: "Past seasons, champions, and box scores" },
@@ -170,7 +170,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Icon className="size-4 shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{item.label}</span>
-                <span className="block truncate text-xs text-muted">{item.id === "podcasts" && state?.playerTeamId === "kentucky" ? "The Catican · Locked On" : item.hint}</span>
+                <span className="block truncate text-xs text-muted">{item.id === "podcasts" && state?.playerTeamId === "kentucky" ? "The Catican · Campus Feed" : item.hint}</span>
               </span>
               {item.id === "inbox" && unread > 0 && (
                 <span className="rounded-full bg-loss px-2 py-0.5 text-[11px] font-bold">{unread}</span>

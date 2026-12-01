@@ -30,10 +30,10 @@ export const POD_SHOWS: PodcastShow[] = [
   },
   {
     id: "lockedon",
-    name: "Locked On",
+    name: "Campus Feed",
     tagline: "Your school. The record. The last game.",
-    kicker: "Locked On",
-    network: "Locked On",
+    kicker: "Campus Feed",
+    network: "Campus Feed",
     homeId: "kentucky",
     hosts: [
       { id: "dana", name: DANA },

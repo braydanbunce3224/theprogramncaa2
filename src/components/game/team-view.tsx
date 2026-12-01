@@ -60,7 +60,7 @@ export function TeamView() {
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Stat k="NET" v={net && netLive ? String(net.rank) : "—"} />
-        <Stat k="KenPom" v={kp ? String(kp.rank) : "—"} />
+        <Stat k="efficiency rank" v={kp ? String(kp.rank) : "—"} />
         <Stat k="AP" v={ap && ap.rank <= 25 ? String(ap.rank) : "—"} />
       </div>
       {!netLive && <p className="text-xs text-muted">{netHoldLine(state.season)}</p>}

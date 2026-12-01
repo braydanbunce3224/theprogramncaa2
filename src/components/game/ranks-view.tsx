@@ -29,7 +29,7 @@ export function RanksView({ start }: { start?: RankKind } = {}) {
               ? netReleased(state)
                 ? "NET team sheet. Quadrants and opponent rank refresh after every game."
                 : netHoldLine(state.season)
-              : "Conference standings, NET, KenPom, the AP Poll, the bubble, and the gyms."}
+              : "Conference standings, NET, efficiency rank, the media poll, the bubble, and the gyms."}
         </p>
       </div>
       <div className="chip-row">
@@ -37,8 +37,8 @@ export function RanksView({ start }: { start?: RankKind } = {}) {
           ["league", "Conference"],
           ["net", "NET"],
           ["sheet", "Sheet"],
-          ["kenpom", "KenPom"],
-          ["ap", "AP Poll"],
+          ["kenpom", "efficiency rank"],
+          ["ap", "media poll"],
           ["bubble", "Bubble"],
           ["places", "Places"],
         ] as const).map(([id, label]) => (
@@ -217,7 +217,7 @@ function KenpomBoard({ q }: { q: string }) {
   return (
     <div className="rank-board rank-kp">
       <div className="kp-top">
-        <p className="kp-brand">KenPom</p>
+        <p className="kp-brand">efficiency rank</p>
       </div>
       <p className="kp-title">{seasonSpan(state.season)} Adjusted college basketball ratings</p>
       <p className="kp-meta">
@@ -343,7 +343,7 @@ function BubbleBoard({ q }: { q: string }) {
         <p className="font-display mt-1 text-2xl">{pathLine}</p>
         <p className="mt-1 text-sm text-muted">{card.need}</p>
         <p className="mt-2 text-xs text-muted">
-          {netLive ? `NET ${card.net}` : "NET not out"} · KenPom {card.kenpom}
+          {netLive ? `NET ${card.net}` : "NET not out"} · efficiency rank {card.kenpom}
           {card.ap && card.ap <= 25 ? ` · AP ${card.ap}` : ""} · SOS {card.sosRank}
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -553,7 +553,7 @@ function TeamSheetBoard({ q, sheetId, onPick }: { q: string; sheetId: string | n
           </div>
         </div>
         <dl className="sheet-metrics">
-          <div><dt>KenPom</dt><dd>{sheet.kenpom}</dd></div>
+          <div><dt>efficiency rank</dt><dd>{sheet.kenpom}</dd></div>
           <div><dt>Record</dt><dd>{sheet.record}</dd></div>
           <div><dt>Home</dt><dd>{sheet.home}</dd></div>
           <div><dt>Away</dt><dd>{sheet.away}</dd></div>

@@ -23,6 +23,8 @@ import { noteError } from "./diag";
 import { revealSelection } from "./selection";
 import { applyMailReply } from "./mail";
 import { deleteSlot, listSaves, loadSave, loadSlot, readSaveText, saveNamed, saveText, setTutorialDone, tutorialDone, whenSavesReady, writeSave, type SaveMeta } from "./persist";
+import { pruneHistory, compactArchive } from "./prune";
+import { unlockAchievementSync } from "./steam/unlock";
 import { readChallengeSeed } from "./sheet";
 import { applyNamePack, ensureDefaultNames, loadRealSchoolsPack, loadSavedNames, parseNamePack, resetNames as clearNames, snapshotPack } from "./names";
 import { recordHof } from "./hof";
@@ -275,6 +277,7 @@ let persistHooked = false;
 let persistFail: ((msg: string) => void) | null = null;
 
 function persist(s: GameState) {
+  s = compactArchive(pruneHistory(s));
   persistQueued = s;
   if (typeof window === "undefined") {
     writeSave(s);

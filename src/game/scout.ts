@@ -29,8 +29,8 @@ export function buildScout(state: GameState, oppId: string, week: number, site: 
     if (tape.awayW + tape.awayL > 0 && tape.awayPpp + 0.08 < tape.homePpp) keys.push("They struggle on the road.");
   }
   if (kp) {
-    if (kp.adjORank <= 40) keys.push(`Top-40 offense on KenPom (${kp.adjORank}). Slow them down.`);
-    if (kp.adjDRank <= 40) keys.push(`Top-40 defense on KenPom (${kp.adjDRank}). Move the ball.`);
+    if (kp.adjORank <= 40) keys.push(`Top-40 offense on efficiency rank (${kp.adjORank}). Slow them down.`);
+    if (kp.adjDRank <= 40) keys.push(`Top-40 defense on efficiency rank (${kp.adjDRank}). Move the ball.`);
     if (kp.adjTRank <= 50) keys.push("They want to push the pace.");
     if (kp.adjTRank >= 280) keys.push("They play slow. Use the shot clock.");
   }

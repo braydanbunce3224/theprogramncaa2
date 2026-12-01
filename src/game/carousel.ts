@@ -19,9 +19,12 @@ function coachNow(state: GameState, teamId: string) {
   if (teamId === state.playerTeamId) return identityName(state.identity);
   const stored = state.teams[teamId]?.coachName;
   if (stored && stored !== "Staff") return stored;
+  const used = new Set<string>();
+  for (const pl of state.players) used.add(`${pl.first} ${pl.last}`.toLowerCase());
+  for (const t of Object.values(state.teams)) if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
   const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}`));
-  const p = randomPersonName(rng);
-  return `${p.first} ${p.last}`;
+  const p = randomPersonName(rng, used);
+  return `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
 }
 
 function yearNow(state: GameState, teamId: string) {

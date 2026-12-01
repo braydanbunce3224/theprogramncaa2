@@ -1,7 +1,7 @@
 {
   "name": "dribble",
   "version": "1.0.0",
-  "main": "start.mjs",
+  "main": "electron/main.js",
   "engines": {
     "node": "22.x"
   },
@@ -28,7 +28,9 @@
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "test": "node --import ./scripts/ts-register.mjs --experimental-strip-types --test 'scripts/**/*.test.mjs' src/lib/app-data/app-data.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts 'src/game/*.test.ts'",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "electron:dev": "NODE_ENV=development electron electron/main.js",
+    "electron:build": "npm run native:web && electron-builder --win --linux"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
@@ -66,6 +68,7 @@
     "@tanstack/react-start": "^1.168.0",
     "@tanstack/react-table": "^8.21.0",
     "@tanstack/router-plugin": "^1.168.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "better-auth": "~1.6.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -73,8 +76,10 @@
     "date-fns": "^4.0.0",
     "jose": "6.2.9",
     "kysely": "^0.28.5",
+    "lightningcss": "^1.28.0",
     "lucide-react": "^0.510.0",
     "lz-string": "^1.5.0",
+    "nitro": "3.0.260610-beta",
     "pg": "^8.16.3",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -83,17 +88,15 @@
     "react-resizable-panels": "^4.6.5",
     "recharts": "^2.13.0",
     "sonner": "^2.0.7",
+    "steamworks.js": "^0.4.0",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.3.0",
     "tw-animate-css": "^1.3.4",
-    "vaul": "^1.1.2",
-    "zod": "^4.4.0",
-    "zustand": "^5.0.0",
-    "@vitejs/plugin-react": "^5.2.0",
-    "lightningcss": "^1.28.0",
-    "nitro": "3.0.260610-beta",
     "typescript": "^5.7.0",
-    "vite": "^8.2.0"
+    "vaul": "^1.1.2",
+    "vite": "^8.2.0",
+    "zod": "^4.4.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.1",
@@ -104,6 +107,8 @@
     "@types/pg": "^8.11.10",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.20.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.6",
@@ -113,5 +118,23 @@
     "playwright": "^1.62.0",
     "prettier": "^3.4.0",
     "typescript-eslint": "^8.56.1"
+  },
+  "build": {
+    "appId": "com.specmagic.dribble",
+    "productName": "Dribble",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "native/www/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game"
+    }
   }
 }

@@ -6,6 +6,7 @@ import { NCAA, NIT, CBI, SELECTION_SUNDAY, gameKindShort, playInName } from "./b
 import { clamp, gaussian, mulberry32, type Rng } from "./rng";
 import { enterOffseason } from "./develop";
 import { simContest } from "./sim";
+import { bumpMinutes } from "./engine";
 import { withRecap } from "./recap";
 import { ncaaEligible } from "./compliance";
 import { brief } from "./wire";
@@ -94,7 +95,15 @@ function confOrder(state: GameState, conf: ConferenceId) {
 }
 
 function playNeutral(state: GameState, homeId: string, awayId: string, week: number, kind: GameSlot["kind"], id: string, rng: Rng): GameState {
-  const sim = simContest(state, homeId, awayId, rng, { site: "neutral" });
+  const avg = (id: string) => {
+    const ps = state.players.filter((p) => p.teamId === id && !p.redshirt);
+    if (!ps.length) return state.teams[id]?.prestige ?? 60;
+    return ps.reduce((s, p) => s + (p.ovr ?? 60), 0) / ps.length;
+  };
+  const homeOvr = avg(homeId);
+  const awayOvr = avg(awayId);
+  const edge = (homeOvr - awayOvr) * 0.35; // widen March gap so 1-seeds win ~40-60%
+  const sim = simContest(state, homeId, awayId, rng, { site: "neutral", youOff: 50 + edge, youDef: 50 - edge * 0.4 });
   const hs = sim.homeScore;
   const as = sim.awayScore;
   const homeWin = hs > as;
@@ -119,11 +128,12 @@ function playNeutral(state: GameState, homeId: string, awayId: string, week: num
   };
   bump(homeId, homeWin);
   bump(awayId, !homeWin);
+  const players = bumpMinutes({ ...state, teams }, homeId, awayId, sim.homeLines, sim.awayLines);
   const winner = TEAM_BY_ID[homeWin ? homeId : awayId]!;
   const loser = TEAM_BY_ID[homeWin ? awayId : homeId]!;
   const label = gameKindShort(kind);
   return withNews(
-    { ...state, teams, results: [...state.results, result] },
+    { ...state, teams, players, results: [...state.results, result] },
     item(week, `${winner.name} ${homeWin ? hs : as}, ${loser.name} ${homeWin ? as : hs} (${label}).`),
   );
 }
