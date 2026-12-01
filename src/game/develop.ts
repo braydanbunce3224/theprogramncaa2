@@ -667,7 +667,7 @@ export function hydrateState(state): GameState {
 		events: Array.isArray(state.events) ? state.events : [],
 		depth: state.depth ?? { starters: {}, captainId: null },
 		fatigue: state.fatigue && typeof state.fatigue === "object" ? state.fatigue : {},
-		coachMoves: Array.isArray(state.coachMoves) ? state.coachMoves.slice(-120) : [],
+		coachMoves: Array.isArray(state.coachMoves) ? state.coachMoves.slice(-160) : [],
 		carousel: state.carousel ?? null,
 		snake: state.snake ?? null,
 		results: (Array.isArray(state.results) ? state.results : []).map((r) => expandResult(r)).filter((r) => r).map((r) => {
@@ -976,19 +976,18 @@ function advanceClasses(players) {
 /** Nudge CPU program prestige each offseason from results. User team is handled in contract.ts. */
 function nudgeCpuPrestige(state) {
 	const teams = { ...state.teams };
-	const you = state.playerTeamId;
 	for (const [id, t] of Object.entries(teams)) {
-		if (id === you || t.guest) continue;
+		if (t.guest) continue;
 		const base = TEAM_BY_ID[id]?.prestige ?? t.prestige ?? 58;
+		// Small, balanced result nudge. Big years move a little; ordinary years don't.
 		let delta = 0;
-		if (t.wins >= 28 || (t as any).title) delta += 3;
-		else if (t.wins >= 25) delta += 2;
-		else if (t.wins >= 20) delta += 1;
-		else if (t.wins < t.losses) delta -= 2;
-		else if (t.wins < 12) delta -= 1;
-		// slow pull toward base
-		const pull = Math.sign(base - t.prestige) * 0.4;
-		const next = Math.round(Math.max(42, Math.min(96, t.prestige + delta + pull)));
+		if (t.wins >= 30) delta += 2;
+		else if (t.wins >= 26) delta += 1;
+		else if (t.wins <= 6) delta -= 2;
+		else if (t.wins < t.losses && t.wins < 12) delta -= 1;
+		// Pull 12% of the gap back toward the school's base each year so the league average and spread stay flat.
+		const pull = Math.round((base - t.prestige) * 0.12);
+		const next = Math.round(Math.max(40, Math.min(96, t.prestige + delta + pull)));
 		teams[id] = { ...t, prestige: next };
 	}
 	return { ...state, teams };
@@ -1010,7 +1009,7 @@ export function enterOffseason(state) {
 		...graded,
 		awards: (() => {
 			const all = [...prior, ...awards];
-			const major = all.filter((a) => a.kind === "poy" || a.kind === "dpoy" || a.kind === "coach" || a.kind === "all-american" || a.kind === "champion");
+			const major = all.filter((a) => a.kind === "poy" || a.kind === "dpoy" || a.kind === "coach" || a.kind === "all-american");
 			const minor = all.filter((a) => !major.includes(a)).slice(-240);
 			return [...major, ...minor];
 		})(),

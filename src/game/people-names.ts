@@ -139,7 +139,7 @@ export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = fals
   }
   const first = pick(rng, FIRST_NAMES);
   let last = `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}`;
-  if (uniqueLast && used && lastTaken(used, last)) last = `${last}-${Math.floor(rng() * 90 + 10)}`;
+  if (uniqueLast && used && lastTaken(used, last)) last = `${last}-${pick(rng, ["Jr", "II", "III", "IV"])}`;
   used?.add(`${first} ${last}`.toLowerCase());
   return { first, last };
 }

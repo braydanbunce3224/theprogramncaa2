@@ -22,9 +22,14 @@ function coachNow(state: GameState, teamId: string) {
   const used = new Set<string>();
   for (const pl of state.players) used.add(`${pl.first} ${pl.last}`.toLowerCase());
   for (const t of Object.values(state.teams)) if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
-  const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}`));
-  const p = randomPersonName(rng, used);
-  return `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
+  let name = "";
+  for (let i = 0; i < 8 && (!name || used.has(name.toLowerCase())); i++) {
+    const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}:${i}`));
+    const p = randomPersonName(rng, used);
+    name = `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
+  }
+  used.add(name.toLowerCase());
+  return name;
 }
 
 function yearNow(state: GameState, teamId: string) {
@@ -113,8 +118,9 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
   const byId = new Map(board.map((s) => [s.id, s]));
   const used = new Set(board.map((s) => s.coach.toLowerCase()));
   used.add(identityName(state.identity).toLowerCase());
-  for (const p of state.players) {
-    if (p.teamId === you) used.add(`${p.first} ${p.last}`.toLowerCase());
+  for (const p of state.players) used.add(`${p.first} ${p.last}`.toLowerCase());
+  for (const t of Object.values(state.teams)) {
+    if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
   }
 
   const vacancies: Vacancy[] = [];
@@ -417,7 +423,7 @@ function applyBeat(state: GameState, beat: CarouselBeat): GameState {
     ...state,
     teams: { ...state.teams, [beat.teamId]: { ...t, coachName: beat.inName, coachYear: 1 } },
     staff,
-    coachMoves: [move, ...(state.coachMoves ?? []).filter((m) => !(m.season === move.season && m.teamId === move.teamId))].slice(0, 48),
+    coachMoves: [move, ...(state.coachMoves ?? []).filter((m) => !(m.season === move.season && m.teamId === move.teamId))].slice(0, 160),
     mail: [...mail, ...state.mail].slice(0, 40),
   };
 }

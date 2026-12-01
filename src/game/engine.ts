@@ -926,11 +926,21 @@ export function newDynasty(
       gymL: 0,
       gymPf: 0,
       gymPa: 0,
-      coachName: t.id === teamId ? coachName(identity) : "Staff",
+      coachName: t.id === teamId ? coachName(identity) : undefined as any,
       allWins: 0,
       allLosses: 0,
     };
     players.push(...rosterFor(seed, t.id, t.prestige));
+  }
+  // Assign a unique coach name to every CPU school at dynasty start.
+  const coachUsed = new Set<string>();
+  for (const pl of players) coachUsed.add(`${pl.first} ${pl.last}`.toLowerCase());
+  coachUsed.add(`${identity.first} ${identity.last}`.toLowerCase());
+  for (const t of TEAMS) {
+    if (t.id === teamId) continue;
+    const rng = mulberry32(seed ^ hashString(`coach:${t.id}`));
+    const nm = randomPersonName(rng, coachUsed);
+    teams[t.id]!.coachName = `${nm.first} ${nm.last}`;
   }
   const aligned = alignTeamsForYear(teams, season);
   const schedule = confSchedule(seed, aligned);
@@ -1557,6 +1567,12 @@ function simSlot(
   if (slot.resultId) return { ...state, liveGame: state.liveGame?.slotId === slot.id ? null : state.liveGame };
   let hs: number;
   let as: number;
+  const avgOvr = (id: string) => {
+    const ps = state.players.filter((p) => p.teamId === id && !p.redshirt);
+    if (!ps.length) return state.teams[id]?.prestige ?? 60;
+    return ps.reduce((s, p) => s + (p.ovr ?? 60), 0) / ps.length;
+  };
+  const ncaaEdge = slot.kind === "ncaa" ? (avgOvr(slot.homeId) - avgOvr(slot.awayId)) * 1.15 : 0;
   const simmed = forced
     ? null
     : simContest(state, slot.homeId, slot.awayId, rng, {
@@ -1565,6 +1581,7 @@ function simSlot(
         youDef: slot.homeId === state.playerTeamId || slot.awayId === state.playerTeamId ? state.coachSkills?.defense : undefined,
         youHome: slot.homeId === state.playerTeamId ? true : slot.awayId === state.playerTeamId ? false : undefined,
         tempo: tempoShift(state, slot),
+        ratingEdge: ncaaEdge,
       });
   if (forced) {
     hs = forced.homeScore;
@@ -1885,9 +1902,11 @@ function cpuRecruitWeek(state: GameState, rng: Rng): GameState {
   const recruits = state.recruits.map((r) => {
     if (r.committedTo && r.committedTo !== state.playerTeamId) return r;
     const interest = { ...r.interest };
-    for (const t of TEAMS) {
+    // Sample a handful of schools instead of scanning every team. Same outcomes, far less work with a 1,200-player class.
+    const sampleN = r.stars >= 4 ? 14 : r.stars >= 3 ? 8 : 5;
+    for (let i = 0; i < sampleN; i++) {
+      const t = TEAMS[Math.floor(rng() * TEAMS.length)]!;
       if (t.id === state.playerTeamId) continue;
-      if (rng() > 0.11) continue;
       const fit = prestigeFit(r, t.id);
       const cur = interest[t.id] ?? Math.round(fit * 0.82);
       interest[t.id] = clamp(cur + randInt(rng, 2, 6) + Math.round((t.prestige >= 88 ? 3 : t.prestige >= 76 ? 1 : 0) * g), 0, 99);

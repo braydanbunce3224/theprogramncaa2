@@ -337,12 +337,24 @@ function slimPlayer(p: Player, you: string): Player | Omit<Player, "skills" | "g
 }
 
 function slimRecruit(r: Recruit, you: string): Recruit {
+  // After signing, most of a 1,200-player class is dead weight. Keep only what the UI and sim need.
+  const signed = r.committedTo === you || (r.offers ?? []).includes(you);
   return {
-    ...r,
+    id: r.id,
+    first: r.first,
+    last: r.last,
+    pos: r.pos,
+    stars: r.stars,
+    ovr: r.ovr,
+    potential: r.potential,
+    state: r.state,
+    scouted: r.scouted,
+    committedTo: r.committedTo ?? null,
+    userOffered: r.userOffered,
     interest: slimInterest(r.interest, you),
-    offers: (r.offers ?? []).slice(0, 8),
-    visits: (r.visits ?? []).slice(0, 6),
-  };
+    offers: (r.offers ?? []).slice(0, signed ? 8 : 3),
+    visits: signed ? (r.visits ?? []).slice(0, 4) : [],
+  } as Recruit;
 }
 
 function slimTransfer(t: Transfer, you: string): Transfer {
@@ -372,9 +384,9 @@ function keepAwards(awards: Award[] | undefined): Award[] {
   const list = awards ?? [];
   const important = (a: Award) =>
     a.yours || a.kind === "poy" || a.kind === "dpoy" || a.kind === "freshman" || a.kind === "coach" || a.kind === "all-american";
-  const kept = list.filter(important).sort((a, b) => a.season - b.season);
-  const filler = list.filter((a) => !important(a)).slice(-24);
-  return [...filler, ...kept].slice(-200);
+  const kept = list.filter(important).sort((a, b) => a.season - b.season); // never trim major awards
+  const filler = list.filter((a) => !important(a)).slice(-40);
+  return [...kept, ...filler];
 }
 
 export function slimState(state: GameState): GameState {
@@ -402,7 +414,7 @@ export function slimState(state: GameState): GameState {
       : state.portal,
     news: (state.news ?? []).slice(0, 24),
     podcasts: (state.podcasts ?? []).slice(0, 32),
-    coachMoves: (state.coachMoves ?? []).slice(0, 48),
+    coachMoves: (state.coachMoves ?? []).slice(0, 160),
     mail: (state.mail ?? []).slice(0, 24),
     awards: keepAwards(state.awards),
     potw: (state.potw ?? []).slice(0, 24),

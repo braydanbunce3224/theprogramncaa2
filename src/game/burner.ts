@@ -1022,9 +1022,14 @@ export function staffCoachName(state: GameState, teamId: string) {
   const used = new Set<string>();
   for (const pl of state.players) used.add(`${pl.first} ${pl.last}`.toLowerCase());
   for (const t of Object.values(state.teams)) if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
-  const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}`));
-  const p = randomPersonName(rng, used);
-  return `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
+  let name = "";
+  for (let i = 0; i < 8 && (!name || used.has(name.toLowerCase())); i++) {
+    const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}:${i}`));
+    const p = randomPersonName(rng, used);
+    name = `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
+  }
+  used.add(name.toLowerCase());
+  return name;
 }
 
 function tenureOf(state: GameState, teamId: string) {

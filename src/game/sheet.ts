@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 33;
+export const BUILD = 34;
 
 export const CHANGELOG = [
+  "Build 34: prestige pulls back toward each school's base (and the user school moves again), NCAA games favor the better team more, coach names stay unique, major awards are never trimmed, and saves and sim speed are tighter.",
   "Stress-test fixes: conference tourney games now credit player stats, recruit class scaled so league OVR holds, CPU prestige moves each offseason, assisted recruiting capped by prestige, March favors stronger teams more, coach names no longer collide or use digits, major awards kept forever, and long saves stay smaller.",
   "Build 32. A 25–7 résumé is harder to jump with a 19–13 record. The bracket shows each round through the title. A timeout rests tired legs, and the opening tip starts fresh. Team minutes add to 200. The shot chart says when it is a sample. A roster does not repeat a last name, and a new coach does not take a player's name. Unknown addresses are a 404.",
   "A two-game conference series is one home and one away. One-game opponents split home and away. The default lineup gives starter minutes to the players marked starter, including a point guard. Player of the Week clears when the next season opens and stays empty until Week 1.",

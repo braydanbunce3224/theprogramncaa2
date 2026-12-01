@@ -484,7 +484,7 @@ export function simContest(
   homeId: string,
   awayId: string,
   rng: Rng,
-  opts: { site?: Site; youOff?: number; youDef?: number; youHome?: boolean; tempo?: number } = {},
+  opts: { site?: Site; youOff?: number; youDef?: number; youHome?: boolean; tempo?: number; ratingEdge?: number } = {},
 ): SimmedGame {
   const homeR = rotationOf(state, homeId);
   const awayR = rotationOf(state, awayId);
@@ -581,7 +581,7 @@ export function simContest(
     const you = offHome ? youH : youA;
     const offOvr = on.reduce((s, p) => s + p.ovr, 0) / Math.max(1, on.length);
     const defOvr = defOn.reduce((s, p) => s + p.ovr, 0) / Math.max(1, defOn.length);
-    const talent = (offOvr - defOvr) / 280;
+    const talent = (offOvr - defOvr) / 280 + (opts.ratingEdge ?? 0) * (offHome ? 0.025 : -0.025);
     const dStyle = offHome ? awayStyle : homeStyle;
     const oStyle = offHome ? homeStyle : awayStyle;
     let toRate = 0.145 - (iq - 0.58) * 0.08 + (def - 0.58) * 0.04 - talent * 0.45 + (dStyle === "press" ? 0.06 : 0);
