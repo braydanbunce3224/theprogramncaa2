@@ -95,7 +95,8 @@ function letterFor(state: GameState, standing: boolean, decision: ContractReview
       : `${first},\n\nThe contract is up and they want a new coach. I wish I had a better way to say that.\n\nA few jobs are open if you want to keep coaching. Take a look.\n\n${helen}\nAthletic director`;
   }
   if (!standing) {
-    return `${first},\n\nYou're still the coach. ${remainingAfter} year${remainingAfter === 1 ? "" : "s"} left. ${missed.join(" and ")} didn't get done.\n\nWe need those next year.\n\n${helen}\nAthletic director`;
+    const left = Math.max(0, remainingAfter - 1);
+    return `${first},\n\n${missed.join(" and ")} didn't get done. That's a miss.\n\nThe deal is shortened to ${left} year${left === 1 ? "" : "s"}. You're on the hot seat. Miss it again and the job is open.\n\n${helen}\nAthletic director`;
   }
   return `${first},\n\n${remainingAfter} year${remainingAfter === 1 ? "" : "s"} left on the deal. ${hit.join(" and ") || "This year"} is what we hired you to do. Keep going.\n\n${helen}\nAthletic director`;
 }
@@ -179,9 +180,18 @@ export function reviewContract(state: GameState): ContractReview {
 export function applyReview(state: GameState): GameState {
   const review = reviewContract(state);
   const contract = state.contract ?? makeContract(state.playerTeamId, state.season, 1);
+  const priorMisses = (contract as { clauseMisses?: number }).clauseMisses ?? 0;
+  const missed = !review.standing;
+  const clauseMisses = missed ? priorMisses + 1 : 0;
+  if (missed && clauseMisses >= 2 && review.decision === "continue") {
+    review.decision = "fire";
+    review.resolved = false;
+    review.letter = `${coachFirst(state)},\n\nThis is the second year the clauses weren't met. ${TEAM_BY_ID[state.playerTeamId]?.name ?? "The school"} is moving on.\n\nThere are a few programs still interested.\n\n${adFirst(state)}\nAthletic director`;
+    review.jobs = jobOffers(state, mulberry32(state.seed ^ (state.season * 7919) ^ 0xc0a), false);
+  }
   let adHeat = state.adHeat;
   if (review.standing) adHeat = clamp(adHeat + 6, 0, 100);
-  else adHeat = clamp(adHeat - (review.decision === "fire" ? 18 : 10), 0, 100);
+  else adHeat = clamp(adHeat - (review.decision === "fire" ? 18 : clauseMisses >= 2 ? 14 : 10), 0, 100);
   const you = state.teams[state.playerTeamId]!;
   const base = TEAM_BY_ID[you.id]?.prestige ?? 58;
   const madeNcaa = review.results.some((r) => r.kind === "ncaa" && r.met);
@@ -206,13 +216,13 @@ export function applyReview(state: GameState): GameState {
       ...state.teams,
       [you.id]: { ...you, prestige: clamp(you.prestige + prestigeDelta, 38, 99) },
     },
-    contract: { ...contract, remaining: review.remainingAfter },
+    contract: { ...contract, remaining: review.standing ? review.remainingAfter : Math.max(0, review.remainingAfter - 1), clauseMisses },
     contractReview: review,
     mail: [
       {
         id: `board-${state.season}`,
         from: adFrom(state),
-        subject: review.decision === "fire" ? "I hate this part" : review.decision === "extend" ? "they want you back" : "year in review",
+        subject: review.decision === "fire" ? "I hate this part" : review.decision === "extend" ? "they want you back" : review.standing ? "year in review" : "hot seat",
         body: review.letter,
         week: state.week,
         read: false,
@@ -238,13 +248,20 @@ export function signExtension(state: GameState): { state: GameState; ok: boolean
   const review = state.contractReview;
   if (!review?.offer || review.resolved) return { state, ok: false };
   const offer = review.offer;
+  const you = state.teams[state.playerTeamId];
+  const losing = you && you.wins < you.losses;
+  const peers = Object.values(state.teams).filter((t) => t.conference === you?.conference && !t.guest)
+    .sort((a, b) => b.confW - a.confW || b.wins - a.wins);
+  const place = Math.max(1, peers.findIndex((t) => t.id === state.playerTeamId) + 1);
+  const bottomHalf = place > Math.ceil(peers.length / 2);
+  const raise = !(losing || bottomHalf);
   return {
     ok: true,
     state: {
       ...state,
       contract: { ...offer, remaining: offer.years, yearOnJob: (state.contract?.yearOnJob ?? 1) + 1 },
       contractReview: { ...review, resolved: true, decision: "extend" },
-      adHeat: clamp(state.adHeat + 4, 0, 100),
+      adHeat: raise ? clamp(state.adHeat + 4, 0, 100) : state.adHeat,
     },
   };
 }

@@ -5,6 +5,15 @@ import { contractProgress, contractLine } from "@/game/contract";
 import { dreamJobs, goatLine, settingsOf } from "@/game/engine";
 import { bindTap } from "@/lib/tap";
 
+function yearsOnJob(state: { contract?: { yearOnJob?: number } | null; history?: { seasons?: number } }) {
+  return Math.max(state.contract?.yearOnJob ?? 1, (state.history?.seasons ?? 0) + 1);
+}
+function yearsHere(state: { contract?: { yearOnJob?: number } | null; history?: { seasons?: number } }) {
+  const n = yearsOnJob(state);
+  return n === 1 ? "Year 1 at the school" : `Year ${n} at the school`;
+}
+
+
 export function ContractView() {
   const { state, setView, signDeal, takeJob, walkDeal, retire, declineCarouselOffer } = useGame();
   const [q, setQ] = useState("");
@@ -23,20 +32,23 @@ export function ContractView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => setView("hub"))}>
+      <button type="button" className="settings-back" {...bindTap(() => setView("hub"))}>
         ← Gym
       </button>
       <div>
         <p className="text-xs tracking-[0.18em] text-muted uppercase">{school.name} · contract</p>
         <h1 className="font-display mt-1 text-3xl">Contract</h1>
         <p className="mt-1 text-sm text-muted">{c ? contractLine(c) : "No contract yet."}</p>
-        <p className="mt-1 text-xs text-muted">{goatLine(state)}</p>
+        <p className="mt-1 text-xs text-muted">{yearsHere(state)}{goatLine(state) !== "Just getting started" ? ` · ${goatLine(state)}` : ""}</p>
       </div>
 
       <div className="rounded-xl border border-border bg-elevated p-4">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">
-          {c ? `${c.years}-year deal · year ${c.yearOnJob} on the job` : "Terms"}
+          {c ? `${c.years}-year deal · year ${yearsOnJob(state)} on the job` : "Terms"}
         </p>
+        {(c?.clauseMisses ?? 0) > 0 && (
+          <p className="mt-2 text-sm text-loss">Hot seat. The deal was shortened after a missed clause. Miss it again and the job is open.</p>
+        )}
         <ul className="mt-3 flex flex-col gap-3">
           {rows.map((r) => (
             <li key={r.kind}>

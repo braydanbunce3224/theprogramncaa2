@@ -806,6 +806,8 @@ export interface CoachContract {
   signedSeason: number;
   yearOnJob: number;
   clauses: ContractClause[];
+  /** Consecutive seasons the clauses were missed. */
+  clauseMisses?: number;
 }
 
 export interface JobOffer {

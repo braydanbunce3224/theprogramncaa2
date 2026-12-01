@@ -110,7 +110,10 @@ export function Hub() {
           {state.history.titles ? ` · ${state.history.titles} national title${state.history.titles === 1 ? "" : "s"}` : ""}
           {state.history.finalFour ? ` · ${state.history.finalFour} F4` : ""}
           {" · "}
-          {goatLine(state)}
+          {(() => {
+            const n = Math.max(state.contract?.yearOnJob ?? 1, (state.history?.seasons ?? 0) + 1);
+            return n === 1 ? "Year 1" : `Year ${n}`;
+          })()}
         </p>
       </div>
 

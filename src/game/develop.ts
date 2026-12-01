@@ -1335,6 +1335,9 @@ export function nextSeason(state) {
 			...state.identity,
 			age: Math.min(82, state.identity.age + 1)
 		},
+		contract: state.contract
+			? { ...state.contract, yearOnJob: (state.contract.yearOnJob || 1) + 1 }
+			: state.contract,
 		history: {
 			...emptyHistory(),
 			...state.history,
