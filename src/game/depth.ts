@@ -355,7 +355,7 @@ export function tickDonors(state: GameState, rng: Rng): GameState {
   const you = state.playerTeamId;
   const t = state.teams[you];
   const record = (t?.wins ?? 0) - (t?.losses ?? 0);
-  const mood = clamp((state.donorMood ?? 58) + (record >= 6 ? 6 : record <= -4 ? -7 : 1), 20, 99);
+  const mood = clamp((state.donorMood ?? 58) + (record >= 6 ? 6 : record <= -4 ? -7 : record < 0 ? -2 : 1), 20, 99);
   const gift = Math.round(8 + mood / 8 + Math.max(0, record));
   const donors = [...(state.donors ?? [])];
   donors.unshift({

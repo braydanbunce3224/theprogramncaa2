@@ -641,7 +641,19 @@ export function hydrateState(state): GameState {
 		camp: state.camp ?? null,
 		promises: Array.isArray(state.promises) ? state.promises : [],
 		pendingStory: state.pendingStory ?? null,
-		awards: Array.isArray(state.awards) ? state.awards : [],
+		awards: (() => {
+			const list = Array.isArray(state.awards) ? state.awards : [];
+			const season = Number(state.season) || 2026;
+			// Past seasons only: drop All-America from weak conferences so old saves look sensible.
+			return list.filter((a) => {
+				if (a.season === season || a.kind !== "all-american") return true;
+				const conf = state.teams?.[a.teamId]?.conference;
+				const cp = CONFERENCES.find((c) => c.id === conf)?.prestige ?? 58;
+				const prest = state.teams?.[a.teamId]?.prestige ?? 58;
+				if (cp < 62 && prest < 70) return false;
+				return true;
+			});
+		})(),
 		reportCard: state.reportCard ?? null,
 		expectations: state.expectations ?? null,
 		gamePlan: state.gamePlan ?? null,
@@ -995,7 +1007,19 @@ function nudgeCpuPrestige(state) {
 
 export function enterOffseason(state) {
 	if (state.phase === "offseason" && state.offseasonReport) return state;
-	const closed = nudgeCpuPrestige(closeSeason(state));
+	const closed0 = closeSeason(state);
+	const youT = closed0.teams[closed0.playerTeamId];
+	const peers = Object.values(closed0.teams).filter((t) => t.conference === youT?.conference && !t.guest)
+		.sort((a, b) => b.confW - a.confW || b.wins - a.wins);
+	const place = Math.max(1, peers.findIndex((t) => t.id === closed0.playerTeamId) + 1);
+	const badYear = youT && youT.wins < youT.losses && place >= peers.length;
+	const open = closed0.openMood ?? { ad: closed0.adHeat, fan: closed0.fanMood, donor: closed0.donorMood };
+	const closed = nudgeCpuPrestige(badYear ? {
+		...closed0,
+		adHeat: Math.min(closed0.adHeat, open.ad),
+		fanMood: Math.min(closed0.fanMood, open.fan),
+		donorMood: Math.min(closed0.donorMood, open.donor),
+	} : closed0);
 	const graded = gradePromises(closed);
 	const awards = rollAwards(graded);
 	const prior = (graded.awards ?? []).filter((a) => a.season !== graded.season);

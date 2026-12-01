@@ -143,6 +143,7 @@ export function Hub() {
       )}
 
       <div className="gym-actions">
+        {!(confirmSim && nextStep.label === "Sim to the offseason") && (
         <button
           type="button"
           className="next-btn span-2 min-h-14 rounded-lg bg-accent font-semibold text-accent-fg"
@@ -151,6 +152,7 @@ export function Hub() {
         >
           {nextStep.label}
         </button>
+        )}
         {nextStep.label.startsWith("Play ") && (
           <p className="span-2 text-sm text-muted">Live play-by-play. Sim week and Sim season skip it.</p>
         )}

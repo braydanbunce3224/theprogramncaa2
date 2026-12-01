@@ -1201,10 +1201,12 @@ export function carouselLand(state: GameState): CarouselLand {
       if (jump.length >= 4) break;
     }
   }
-  const openPool =
+  const moved = new Set((state.coachMoves ?? []).filter((m) => m.season === state.season).map((m) => m.teamId));
+  const openPool = (
     state.phase === "offseason"
       ? hot.filter((s) => s.heat > 0.14 || s.prestige >= 76)
-      : hot.filter((s) => s.heat > 0.2 || (s.prestige >= 80 && s.winPct < 0.42 && s.games >= 8));
+      : hot.filter((s) => s.heat > 0.2 || (s.prestige >= 80 && s.winPct < 0.42 && s.games >= 8))
+  ).filter((s) => !moved.has(s.id));
   const openings: OpeningBit[] = [];
   for (const school of openPool.slice(0, 4)) {
     const cands: OpeningBit["candidates"] = [];
@@ -2351,8 +2353,9 @@ function buildLounge(state: GameState, land: CarouselLand, rng: Rng, talkers: st
 
 export function burnerTease(state: GameState) {
   const land = carouselLand(state);
-  const top = land.openings[0]?.school ?? land.hot[0];
-  if (top) return { head: `${top.name} is in trouble`, note: `${top.coach} · ${top.record} · Trilly's posting` };
+  const moved = new Set((state.coachMoves ?? []).filter((m) => m.season === state.season).map((m) => m.teamId));
+  const top = (land.openings.map((o) => o.school).concat(land.hot)).find((s) => !moved.has(s.id));
+  if (top && !moved.has(top.id)) return { head: `${top.name} is in trouble`, note: `${top.coach} · ${top.record} · Trilly's posting` };
   const jump = land.jump[0];
   if (jump) return { head: `${jump.school.coach} is getting looks`, note: `${jump.school.name} · Trilly's posting` };
   if (portalOpen(state)) {

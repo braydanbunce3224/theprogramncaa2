@@ -379,14 +379,28 @@ function yoursAdded(before: GameState, after: GameState) {
   return after.results.filter((r) => (r.homeId === you || r.awayId === you) && !seen.has(r.id));
 }
 
+function recordAsOf(state: GameState, resultId: string): string {
+  const you = state.playerTeamId;
+  const yours = state.results
+    .filter((r) => r.homeId === you || r.awayId === you)
+    .sort((a, b) => a.week - b.week || a.id.localeCompare(b.id));
+  let w = 0, l = 0;
+  for (const r of yours) {
+    const home = r.homeId === you;
+    const won = home ? r.homeScore > r.awayScore : r.awayScore > r.homeScore;
+    if (won) w++; else l++;
+    if (r.id === resultId) return `${w}-${l}`;
+  }
+  return "";
+}
+
 function seasonLine(state: GameState, r: GameResult): SeasonLine {
   const you = state.playerTeamId;
   const home = r.homeId === you;
   const yours = home ? r.homeScore : r.awayScore;
   const theirs = home ? r.awayScore : r.homeScore;
   const opp = TEAM_BY_ID[home ? r.awayId : r.homeId]?.name ?? "Opponent";
-  const rec = state.teams[you];
-  const mark = rec ? `${rec.wins}-${rec.losses}` : "";
+  const mark = recordAsOf(state, r.id);
   const win = yours > theirs;
   return {
     id: r.id,
@@ -1528,7 +1542,7 @@ export const useGame = create<Store>((set, get) => ({
             title: `${seasonSpan(next.season)} is open`,
             detail: next.offseasonReport?.incoming.length
               ? `${next.offseasonReport.incoming.map((x) => x.name).join(", ")} signed.`
-              : "Camp is open.",
+              : "The gym is open. Set the schedule.",
             parts: [],
           },
         });

@@ -12,7 +12,7 @@ export function CampView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => setView("hub"))}>
+      <button type="button" className="settings-back" {...bindTap(() => setView("hub"))}>
         ← Gym
       </button>
       <div>
@@ -54,7 +54,7 @@ export function CampView() {
                 <p className="font-semibold">
                   {p.first} {p.last}{" "}
                   <span className="text-xs font-normal text-muted">
-                    {classLabel(p)} · {p.ovr} → {p.potential}
+                    {classLabel(p)} · {p.ovr} now · ceiling {p.potential}{camp.spent[p.id] ? ` · +${camp.spent[p.id]} expected` : ""}
                   </span>
                 </p>
                 <p className="text-xs tabular-nums text-muted">{locked ? `${spent} spent` : `${spent}/3`}</p>

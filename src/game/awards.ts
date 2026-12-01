@@ -1,5 +1,5 @@
 import type { Award, GameState, Player } from "./types";
-import { TEAM_BY_ID } from "./teams";
+import { TEAM_BY_ID, CONFERENCES } from "./teams";
 
 function gamesOf(p: Player) {
   return Math.max(1, p.stats?.g || p.seasonGames || 1);
@@ -40,12 +40,36 @@ function hardwarePool(pool: Player[]) {
   });
 }
 
+function confPrestige(state: GameState, teamId: string) {
+  const conf = state.teams[teamId]?.conference ?? TEAM_BY_ID[teamId]?.conference;
+  return CONFERENCES.find((c) => c.id === conf)?.prestige ?? 58;
+}
+
 function teamFactor(state: GameState, teamId: string) {
   const t = state.teams[teamId];
   const wins = t?.wins ?? 0;
   const losses = t?.losses ?? 0;
   const g = Math.max(1, wins + losses);
-  return (0.5 + wins / g) * placeBoost(confPlace(state, teamId));
+  const place = placeBoost(confPlace(state, teamId));
+  const winPct = 0.5 + wins / g;
+  // Conference strength and national profile. A weak league and a losing record can't carry a player to All-America.
+  const prest = (t?.prestige ?? 58) / 70;
+  const conf = confPrestige(state, teamId) / 70;
+  return winPct * place * Math.max(0.45, prest) * Math.max(0.5, conf);
+}
+
+/** All-America requires a real national profile: winning record or a strong conference, and not a bottom-feeder. */
+export function aaEligible(state: GameState, teamId: string) {
+  const t = state.teams[teamId];
+  if (!t) return false;
+  const wins = t.wins ?? 0;
+  const losses = t.losses ?? 0;
+  const place = confPlace(state, teamId);
+  const prest = t.prestige ?? 58;
+  if (wins + losses < 10) return true;
+  if (place >= 10 && wins < losses) return false;
+  if (prest < 62 && wins < losses + 2 && place > 6) return false;
+  return true;
 }
 
 /** National awards use points, rebounds, assists, wins, and conference place. Overall alone cannot win. */
@@ -111,7 +135,7 @@ export function rollAwards(state: GameState): Award[] {
   if (frosh && (frosh.stats?.pts ?? 0) / gamesOf(frosh) >= 5) out.push({ ...row("freshman", "", frosh, you), season: state.season });
 
   const aaTeams: Award["team"][] = ["1st", "1st", "1st", "1st", "1st", "2nd", "2nd", "2nd", "2nd", "2nd", "3rd", "3rd", "3rd", "3rd", "3rd"];
-  ranked.slice(0, 15).forEach((p, i) => {
+  ranked.filter((p) => aaEligible(state, p.teamId)).slice(0, 15).forEach((p, i) => {
     out.push({ ...row("all-american", aaTeams[i] ?? "3rd", p, you), season: state.season });
   });
 

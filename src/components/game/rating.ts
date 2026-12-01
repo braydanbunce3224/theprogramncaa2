@@ -10,7 +10,7 @@ export function ovrTitle(ovr: number) {
   return `Overall ${ovr}. ${band}`;
 }
 
-export const OVR_LEGEND = "Green overall is 70 or better. Gold is 60 to 69. Red is under 60. A ~ mark or a ? is how sure the scouting is, not the color.";
+export const OVR_LEGEND = "Green overall is 70 or better. Gold is 60 to 69. Red is under 60. 69? is a partial look. 69?? is a guess. The marks are confidence, not the color.";
 
 /**
  * How sure the staff is about a roster player's overall.
@@ -27,12 +27,12 @@ export function scoutConfidence(p: { year?: number; seasonGames?: number; career
 }
 
 /**
- * Plain number at confidence 70+. ~71 from 50 to 69. 71? under 50.
+ * Plain number at confidence 70+. 71? from 50 to 69. 71?? under 50.
  * Color follows the overall only.
  */
 export function ovrMark(ovr: number, confidence: number) {
   const tone = ovrTone(ovr);
-  const text = confidence >= 70 ? String(ovr) : confidence >= 50 ? `~${ovr}` : `${ovr}?`;
+  const text = confidence >= 70 ? String(ovr) : confidence >= 50 ? `${ovr}?` : `${ovr}??`;
   const band = ovr >= 70 ? "Green is 70 or better." : ovr >= 60 ? "Gold is 60 to 69." : "Red is under 60.";
   const title = confidence >= 70
     ? `Overall ${ovr}. Scouting confidence ${confidence}. ${band}`
@@ -43,16 +43,16 @@ export function ovrMark(ovr: number, confidence: number) {
 /**
  * Scouting confidence is separate from the rating.
  * Known players and scouted recruits show the number.
- * A partial look shows ~71. Under 50 confidence shows ?.
+ * A partial look shows 71?. Under 50 confidence shows 71??.
  */
 export function scoutRead(r: { scouted?: boolean; stars: number; ovr: number; committedTo?: string | null }, you?: string) {
   const known = Boolean(r.scouted || (you && r.committedTo === you));
   const confidence = known ? 100 : r.stars >= 5 ? 64 : r.stars >= 4 ? 54 : r.stars >= 3 ? 40 : 22;
   if (confidence < 50) {
-    return { text: "?", tone: "is-unknown", title: "Scouting confidence is under 50." };
+    return { text: `${r.ovr}??`, tone: "is-unknown", title: "Scouting confidence is under 50." };
   }
   if (confidence < 80) {
-    return { text: `~${r.ovr}`, tone: ovrTone(r.ovr), title: `Rough grade ${r.ovr}. Scouting confidence ${confidence}.` };
+    return { text: `${r.ovr}?`, tone: ovrTone(r.ovr), title: `Rough grade ${r.ovr}. Scouting confidence ${confidence}.` };
   }
   return { text: String(r.ovr), tone: ovrTone(r.ovr), title: ovrTitle(r.ovr) };
 }

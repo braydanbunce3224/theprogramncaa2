@@ -93,6 +93,13 @@ export function makeReportCard(state: GameState): SeasonCard {
   ];
 
   const delta = you.wins - exp.wins;
+  const losing = you.wins < you.losses;
+  const conf = you.conference;
+  const peers = Object.values(state.teams).filter((t) => t.conference === conf && !t.guest)
+    .sort((a, b) => b.confW - a.confW || b.wins - a.wins);
+  const place = Math.max(1, peers.findIndex((t) => t.id === you.id) + 1);
+  const lastPlace = place >= peers.length && peers.length > 1;
+  const bottomThird = place > Math.ceil(peers.length * 0.67);
   let overall =
     delta >= 8 ? "A" :
     delta >= 5 ? "A-" :
@@ -102,6 +109,10 @@ export function makeReportCard(state: GameState): SeasonCard {
     delta >= -2 ? "C" :
     delta >= -4 ? "C-" :
     delta >= -8 ? "D" : "F";
+  // Conference finish matters. Last or bottom-third pulls the grade down.
+  if (lastPlace) overall = shiftLetter(overall, 2);
+  else if (bottomThird) overall = shiftLetter(overall, 1);
+  if (losing) overall = shiftLetter(overall, 1);
   const missedWins = missed.some((c) => c.kind === "wins");
   const metWins = clauses.some((c) => c.kind === "wins" && c.met);
   const open = state.openMood ?? { ad: 55, fan: 60, donor: 58 };
@@ -110,18 +121,29 @@ export function makeReportCard(state: GameState): SeasonCard {
   const supportDown = adDelta <= -6 || moodDelta <= -4;
   const supportUp = !supportDown && (adDelta >= 6 || moodDelta >= 4);
   if (missedWins) overall = shiftLetter(overall, 1);
-  else if (metWins) overall = shiftLetter(overall, -1);
+  else if (metWins && !losing && !lastPlace) overall = shiftLetter(overall, -1);
   if (supportDown) overall = shiftLetter(overall, 1);
-  else if (supportUp) overall = shiftLetter(overall, -1);
+  else if (supportUp && !losing && !lastPlace) overall = shiftLetter(overall, -1);
   if (title) {
     const floor = LETTERS.indexOf("A-");
     if (LETTERS.indexOf(overall) > floor) overall = "A-";
-  } else if (ncaa && !exp.ncaa) overall = shiftLetter(overall, -1);
-  const letter = [
-    `${you.wins} wins vs ${exp.wins} projected`,
+  } else if (ncaa && !exp.ncaa && !losing) overall = shiftLetter(overall, -1);
+  // A last-place or losing season can't grade above C unless there's a clear reason.
+  const bigOver = delta >= 6;
+  const injuryExcuse = (state.players ?? []).filter((p) => p.teamId === you.id && p.injury && (p.injury.weeksLeft ?? 0) >= 4).length >= 2;
+  const capAtC = (losing || lastPlace) && !bigOver && !injuryExcuse && !title;
+  if (capAtC && LETTERS.indexOf(overall) < LETTERS.indexOf("C")) overall = "C";
+  const reasons = [
+    `${you.wins}-${you.losses} vs ${exp.wins} projected`,
+    `${place}${place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th"} of ${peers.length} in the league`,
+    losing ? "losing season" : "",
+    lastPlace ? "last place" : "",
+    bigOver ? "well above the projection" : "",
+    injuryExcuse ? "key injuries" : "",
     missedWins ? "contract clause missed" : metWins ? "contract met" : "",
-    supportDown ? "AD approval down" : supportUp ? "the building is behind you" : "",
-  ].filter(Boolean).join(", ");
+    supportDown ? "AD, fans, and donors down" : supportUp ? "the building is behind you" : "",
+  ].filter(Boolean);
+  const letter = reasons.join(", ");
 
   return {
     season: state.season,
