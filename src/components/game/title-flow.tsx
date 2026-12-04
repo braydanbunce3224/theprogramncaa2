@@ -471,7 +471,7 @@ function TeamSelect() {
                   className={`school-card ${selectedTeamId === t.id ? "is-on" : ""}`}
                 >
                   <span className="school-abbr" style={{ background: t.color, color: inkOn(t.color) }}>
-                    {t.abbr.slice(0, 4)}
+                    {t.abbr}
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold">{t.name}</span>

@@ -131,7 +131,7 @@ export function staffTease(state: GameState) {
   const avg = names.length ? Math.round(names.reduce((n, c) => n + c.rating, 0) / names.length) : 50;
   const star = names.slice().sort((a, b) => b.rating - a.rating)[0];
   return {
-    head: star ? `${star.name.split(" ").slice(-1)} · ${avg} ovr` : "No assistants",
+    head: star ? `${star.name.split(" ").filter((w) => !/^(jr|sr|ii|iii|iv|v)\.?$/i.test(w)).slice(-1)} · ${avg} ovr` : "No assistants",
     note: star ? ROLE_LABEL[star.role] : "Hire a staff.",
   };
 }

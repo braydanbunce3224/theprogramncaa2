@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useGame } from "@/game/store";
+import { tutorialDone } from "@/game/persist";
+import { useEffect } from "react";
 import { carouselWaiting } from "@/game/carousel";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
 import { identityName, nextYourGame, recruitingProgress, draftWaiting, portalOpen, portalOf, campWaiting, campOf, yourAwards, goatLine, gameOfDay, awardRace, settingsOf, seriesVs, runLabel, staffTease, facilityTease, liveScout, resumeOf, practiceOf, injuredOf, teamLoad, coachRecord } from "@/game/engine";
@@ -23,7 +25,10 @@ import { marchCall, autoBidLabel } from "@/game/ranks";
 import type { GameState } from "@/game/types";
 
 export function Hub() {
-  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap } = useGame();
+  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial } = useGame();
+  useEffect(() => {
+    if (state && !tutorialDone()) showTutorial();
+  }, [state, showTutorial]);
   const [cardOn, setCardOn] = useState(false);
   const [confirmSim, setConfirmSim] = useState(false);
   if (!state) return null;

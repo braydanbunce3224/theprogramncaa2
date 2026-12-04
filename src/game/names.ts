@@ -385,10 +385,13 @@ export function resetNames() {
 export async function ensureDefaultNames(): Promise<boolean> {
   try {
     if (typeof window === "undefined") return false;
-    if (storage()?.getItem(KEY)) return false;
-    if (active?.id) return false;
     const parsed = await loadRealSchoolsPack();
     if (!parsed.ok) return false;
+    const saved = storage()?.getItem(KEY);
+    if (saved) {
+      const cur = parseNamePack(JSON.parse(saved));
+      if (cur.ok && cur.pack.id !== "real-schools" && cur.pack.title !== "Real school names") return false;
+    }
     restorePack(parsed.pack);
     return true;
   } catch {
@@ -401,7 +404,15 @@ export function loadSavedNames() {
     const raw = storage()?.getItem(KEY);
     if (!raw) return;
     const parsed = parseNamePack(JSON.parse(raw));
-    if (parsed.ok) paint(parsed.pack);
+    if (!parsed.ok) return;
+    paint(parsed.pack);
+    // The real-schools file is the source of truth for that pack. A cached copy can be stale.
+    if (parsed.pack.id === "real-schools" || parsed.pack.title === "Real school names") {
+      void import("./packs/real-schools.json").then((mod) => {
+        const fresh = parseNamePack((mod as { default?: unknown }).default ?? mod);
+        if (fresh.ok) paint(fresh.pack);
+      }).catch(() => {});
+    }
   } catch {
     /* bad save */
   }
