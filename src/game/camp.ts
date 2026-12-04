@@ -154,22 +154,8 @@ export function lockCamp(state: GameState, rng?: Rng): GameState {
   const devYou = state.coachSkills?.development ?? 46;
   const spent = { ...(camp?.spent ?? {}) };
   let points = camp?.points ?? 0;
-  if (!camp?.locked) {
-    const yours = state.players
-      .filter((p) => p.teamId === you)
-      .slice()
-      .sort((a, b) => (b.potential - b.ovr) - (a.potential - a.ovr) || b.ovr - a.ovr);
-    for (const p of yours) {
-      if (points <= 0) break;
-      const have = spent[p.id] ?? 0;
-      if (have >= 3) continue;
-      if (p.potential - p.ovr < 1 && p.ovr >= 88) continue;
-      const add = Math.min(points, 3 - have, p.potential - p.ovr >= 4 ? 2 : 1);
-      if (add <= 0) continue;
-      spent[p.id] = have + add;
-      points -= add;
-    }
-  }
+  // Leftover points stay unspent. The lock warning already told the user.
+
 
   const jumps: CampJump[] = [];
   const players = state.players.map((p) => {

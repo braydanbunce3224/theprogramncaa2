@@ -296,8 +296,12 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
   const moved: GameState = {
     ...state,
     playerTeamId: teamId,
-    contract: { ...offer.contract, remaining: offer.contract.years, yearOnJob: 1 },
+    contract: { ...offer.contract, remaining: offer.contract.years, yearOnJob: 1, clauseMisses: 0 },
     contractReview: review ? { ...review, resolved: true } : null,
+    offseasonReport: null,
+    selection: null,
+    reportCard: null,
+    recordBook: { teamId, allW: 0, allL: 0, titles: 0, longestHome: 0 },
     snake:
       review && (review.decision !== "fire" || review.abrupt)
         ? { season: state.season, coach: name, from: TEAM_BY_ID[prev]?.name ?? "the last job", to: school.name }
@@ -311,14 +315,27 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     teams: {
       ...state.teams,
       [prev]: { ...state.teams[prev]!, coachName: "Staff" },
-      [teamId]: { ...state.teams[teamId]!, coachName: name, coachYear: 1 },
+      [teamId]: { ...state.teams[teamId]!, coachName: name, coachYear: 1, wins: 0, losses: 0, confW: 0, confL: 0 },
     },
+    news: followed ? [{
+      id: `follow-${state.season}-${teamId}`,
+      week: state.week,
+      season: state.season,
+      tone: "even" as const,
+      kicker: "Portal",
+      headline: `${followed} followed you to ${school.name}`,
+      dek: "They entered the portal and transferred with the coach.",
+      byline: "The wire",
+      outlet: "The News",
+      grafs: [`${followed} left ${TEAM_BY_ID[prev]?.name ?? "the last school"} and joined ${school.name}. They are transfers, not part of the recruiting class.`],
+      text: `${followed} transferred with the coach.`,
+    }, ...state.news].slice(0, 60) : state.news,
     mail: [
       {
         id: `hire-${state.season}-${teamId}`,
         from: adFrom(state),
         subject: `Welcome to ${school.name}`,
-        body: `${name.split(" ")[0] || "Coach"},\n\n${school.name} is yours. ${offer.contract.years} years. We need ${offer.contract.clauses.map((c) => (c.kind === "postseason" ? "a postseason bid" : c.kind === "ncaa" ? "an NCAA bid" : c.label)).join(" and ")}.${followed ? `\n\n${followed} came with you.` : ""}\n\nCome by the office when you get in.\n\n${adFirst(state)}\nAthletic director`,
+        body: `${name.split(" ")[0] || "Coach"},\n\n${school.name} is yours. ${offer.contract.years} years. We need ${offer.contract.clauses.map((c) => (c.kind === "postseason" ? "a postseason bid" : c.kind === "ncaa" ? "an NCAA bid" : c.label)).join(" and ")}.${followed ? `\n\n${followed} entered the portal and followed you. They are transfers, not part of the class.` : ""}\n\nCome by the office when you get in.\n\n${adFirst(state)}\nAthletic director`,
         week: 0,
         read: false,
         tone: "good" as const,

@@ -811,7 +811,7 @@ function walkOn(teamId, prestige, i, rng, used, season) {
 		year: 1,
 		teamId,
 		ovr,
-		mpg: 6,
+		mpg: 0,
 		rng
 	});
 }
@@ -1224,7 +1224,7 @@ export function nextSeason(state) {
 		const take = commits.filter((r) => !r.committedTo && r.stars <= 2).sort((a, b) => b.ovr - a.ovr || a.stars - b.stars);
 		for (const r of take) {
 			if (youRoster.length >= 10) break;
-			const p0 = recruitToPlayer(r, youId, 8, rng, youRoster.length);
+			const p0 = recruitToPlayer(r, youId, 0, rng, youRoster.length);
 			const last = distinctLast(rng, p0.last, lastStems(youRoster));
 			const p = last === p0.last ? p0 : { ...p0, last };
 			players.push(p);

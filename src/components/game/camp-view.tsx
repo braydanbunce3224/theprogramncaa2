@@ -40,9 +40,9 @@ export function CampView() {
       {!locked && (
         confirmLock && camp.points > 0 ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-loss">{camp.points} point{camp.points === 1 ? "" : "s"} unspent. Lock anyway?</p>
+            <p className="text-sm text-loss">{camp.points} point{camp.points === 1 ? "" : "s"} unspent. They will not be spent.</p>
             <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(lockCampNow)}>
-              Lock with {camp.points} left
+              Lock and leave them
             </button>
             <button type="button" className="min-h-11 text-sm font-semibold" {...bindTap(() => setConfirmLock(false))}>
               Keep spending

@@ -15,8 +15,8 @@ export function bookOf(state: GameState): RecordBook {
   return {
     ...base,
     teamId: you,
-    allW: Math.max(base.allW, t?.allWins ?? 0),
-    allL: Math.max(base.allL, t?.allLosses ?? 0),
+    allW: base.allW,
+    allL: base.allL,
     longestHome: Math.max(base.longestHome ?? 0, t?.homeStreak ?? 0, t?.gymW ? 0 : 0),
     titles: Math.max(base.titles ?? 0, state.history.titles ?? 0),
   };
