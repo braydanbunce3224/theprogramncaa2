@@ -1569,7 +1569,7 @@ export const useGame = create<Store>((set, get) => ({
     const minutes = yours.reduce((n, p) => n + (p.mpg || 0), 0);
     const ids = (s.depth?.ids?.filter(Boolean) ?? []);
     const starters = ids.length >= 5 ? ids.length : yours.slice().sort((a, b) => b.mpg - a.mpg).slice(0, 5).length;
-    if (starters < 5 || minutes < 190) {
+    if (starters < 5 || minutes < 190 || minutes > 200) {
       set({ view: "roster", toast: `Set the rotation first. ${Math.min(starters, 5)}/5 starters, ${minutes}/200 minutes.` });
       return;
     }
@@ -1621,6 +1621,7 @@ export const useGame = create<Store>((set, get) => ({
       set({ toast: "That job is gone." });
       return;
     }
+    set({ seasonRun: null });
     apply(get, set, reseatProgram(next.state, teamId), {
       view: next.state.carousel && !next.state.carousel.done ? "carousel" : "hub",
       feedback: {

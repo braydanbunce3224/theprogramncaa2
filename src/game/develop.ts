@@ -1202,7 +1202,8 @@ export function nextSeason(state) {
 		const roster = rosterOf.get(team.id) ?? [];
 		const spots = Math.max(0, 13 - roster.length);
 		(byTeam[team.id] ?? []).sort((a, b) => b.ovr - a.ovr).slice(0, spots).forEach((r, i) => {
-			const p0 = recruitToPlayer(r, team.id, i < 2 ? 16 : 10, rng, i);
+			const mpg = team.id === state.playerTeamId ? 0 : (i < 2 ? 16 : 10);
+			const p0 = recruitToPlayer(r, team.id, mpg, rng, i);
 			const stems = lastStems(roster);
 			const last = distinctLast(rng, p0.last, stems);
 			const p = last === p0.last ? p0 : { ...p0, last };
@@ -1270,7 +1271,7 @@ export function nextSeason(state) {
 		if (saved) {
 			for (const p of roster) p.mpg = saved.get(p.id) ?? p.mpg;
 			const total = roster.reduce((n, p) => n + p.mpg, 0);
-			if (total < 190) seatRoster(roster, prior);
+			if (total < 190 || total > 200) seatRoster(roster, prior);
 		}
 		if (team.id === state.playerTeamId) youStarters = seated;
 		rosterOf.set(team.id, roster);

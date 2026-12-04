@@ -257,7 +257,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     } else if (hire.fromId && !hire.fromBench) {
       kind = "jumped";
       const rec = from ? `${from.wins}-${from.losses}` : "a good year";
-      note = `${v.outName} left for ${fromSchool || "another job"}. ${hire.inName} earned it with ${rec}.`;
+      note = `${hire.inName} came from ${fromSchool || "another school"} after ${rec}. ${v.outName} is out.`;
     } else if (hire.fromBench) {
       kind = "promoted";
       note = hire.fromId === you
@@ -574,7 +574,11 @@ export function finishUserCarousel(state: GameState): GameState {
   if (!session || session.done) return state;
   const beat = session.beats[session.index];
   if (!beat?.yours) return state;
-  const beats = session.beats.map((b, i) => (i === session.index ? { ...b, applied: true } : b));
-  const index = session.index + 1;
+  const taken = state.playerTeamId;
+  const beats = session.beats
+    .filter((b, i) => i === session.index || b.teamId !== taken)
+    .map((b, i) => (b.id === beat.id ? { ...b, applied: true } : b));
+  const at = beats.findIndex((b) => b.id === beat.id);
+  const index = at + 1;
   return { ...state, carousel: { ...session, beats, index, done: index >= beats.length } };
 }
