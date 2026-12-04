@@ -42,6 +42,11 @@ export const Route = createRootRoute({
           <Outlet />
         </AuthProvider>
         <Scripts />
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "5a5a3bc1aa394e609d8eab35a526121c"}'
+        />
       </body>
     </html>
   ),
