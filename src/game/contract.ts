@@ -304,7 +304,6 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     potw: [],
     awards: [],
     podcasts: [],
-    results: [],
     recordBook: { teamId, allW: 0, allL: 0, titles: 0, longestHome: 0 },
     snake:
       review && (review.decision !== "fire" || review.abrupt)

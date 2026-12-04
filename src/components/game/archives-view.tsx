@@ -17,7 +17,7 @@ export function ArchivesView() {
   const year = season ?? log[log.length - 1]?.season ?? null;
   const row = log.find((y) => y.season === year) ?? null;
   const confs = row?.standings?.map((s) => s.conf) ?? [];
-  const yours = state.teams[state.playerTeamId]?.conference;
+  const yours = row?.conference ?? state.teams[row?.teamId ?? state.playerTeamId]?.conference;
   const confId = conf === "YOURS" ? yours : conf;
   const table = row?.standings?.find((s) => s.conf === confId);
   const q = school.trim().toLowerCase();

@@ -152,6 +152,8 @@ export function repairStoredMonsters(state: GameState): GameState {
   const byId = new Map(results.map((r) => [r.id, r]));
   const log = (state.history?.log ?? []).map((row) => {
     if (!row.boxes?.length) return row;
+    // Game ids repeat each season. Only the open season may borrow from state.results.
+    if (row.season !== state.season) return row;
     let rowChanged = false;
     const boxes = row.boxes.map((b) => {
       const res = byId.get(b.id);

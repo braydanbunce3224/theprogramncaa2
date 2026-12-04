@@ -730,6 +730,7 @@ export type MarchRun = "bid" | "s16" | "e8" | "f4" | "title" | "nit" | "crown";
 export interface SeasonLog {
   season: number;
   teamId: string;
+  conference?: string;
   wins: number;
   losses: number;
   confW: number;

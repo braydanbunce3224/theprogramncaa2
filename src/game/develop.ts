@@ -912,6 +912,7 @@ export function closeSeason(state) {
 		...(already ?? {}),
 		season: state.season,
 		teamId: you.id,
+		conference: you.conference,
 		wins: you.wins,
 		losses: you.losses,
 		confW: you.confW,
