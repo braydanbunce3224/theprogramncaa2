@@ -18,7 +18,8 @@ export const OVR_LEGEND = "Green overall is 70 or better. Gold is 60 to 69. Red 
  * A freshman who has not played is 49. A class year and games played raise it.
  * A portal arrival is a little less certain.
  */
-export function scoutConfidence(p: { year?: number; seasonGames?: number; careerGames?: number; portalFrom?: string | null }) {
+export function scoutConfidence(p: { year?: number; seasonGames?: number; careerGames?: number; portalFrom?: string | null; teamId?: string }, you?: string) {
+  if (you && p.teamId === you) return 99;
   const year = Math.max(1, p.year ?? 1);
   const games = Math.max(0, (p.seasonGames ?? 0) + (p.careerGames ?? 0));
   let n = 35 + year * 14 + Math.min(20, Math.floor(games / 2));

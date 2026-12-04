@@ -38,7 +38,7 @@ export function DraftView() {
   const waiting = draftWaiting(state);
   const rows = d?.rows ?? [];
   const open = rows.filter((r) => !r.decided);
-  const league = (d?.league ?? []).slice().sort((a, b) => a.pick - b.pick);
+  const league = open.length ? [] : (d?.league ?? []).slice().sort((a, b) => a.pick - b.pick);
   const mock = !league.length ? mockBoard(state).slice(0, 30) : [];
   const history = state.proHistory ?? [];
 
@@ -86,11 +86,15 @@ export function DraftView() {
         </div>
       ))}
 
-      {rows.filter((r) => r.decided).map((r) => (
-        <p key={r.playerId} className="text-sm text-muted">
-          {r.name} — {r.decided === "stay" ? "coming back" : "declared"}
-        </p>
-      ))}
+      {rows.filter((r) => r.decided).map((r) => {
+        const picked = (d?.league ?? []).find((p) => p.playerId === r.playerId);
+        const result = r.decided === "stay" ? "coming back" : picked ? `pick ${picked.pick}` : open.length ? "declared" : "undrafted";
+        return (
+          <p key={r.playerId} className="text-sm text-muted">
+            {r.name} — {result}
+          </p>
+        );
+      })}
 
       {mock.length > 0 && (
         <div className="rounded-xl border border-border bg-elevated p-4">

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 35;
+export const BUILD = 36;
 
 export const CHANGELOG = [
+  "Build 36: scoreboard, contract, camp, rotation, draft, recruiting, possessions, minutes, and desktop polish.",
   "Contact / feedback button added.",
   "Build 34: prestige pulls back toward each school's base (and the user school moves again), NCAA games favor the better team more, coach names stay unique, major awards are never trimmed, and saves and sim speed are tighter.",
   "Stress-test fixes: conference tourney games now credit player stats, recruit class scaled so league OVR holds, CPU prestige moves each offseason, assisted recruiting capped by prestige, March favors stronger teams more, coach names no longer collide or use digits, major awards kept forever, and long saves stay smaller.",

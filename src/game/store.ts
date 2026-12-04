@@ -1409,7 +1409,23 @@ export const useGame = create<Store>((set, get) => ({
     if (!cur) return;
     let s = cur;
     for (const row of rows) s = setPlayerMpg(s, row.id, Math.round(row.mpg));
-    apply(get, set, s, { feedback: { title: "Auto rotation", detail: "Starter minutes, with a point guard on the floor.", parts: [] } });
+    // Mark the five highest-minute players as starters, one per position when possible.
+    const yours = s.players.filter((p) => p.teamId === s.playerTeamId && !p.redshirt).sort((a, b) => b.mpg - a.mpg || b.ovr - a.ovr);
+    const starters: Record<string, string> = {};
+    const used = new Set<string>();
+    for (const pos of ["PG", "SG", "SF", "PF", "C"]) {
+      const pick = yours.find((p) => p.pos === pos && !used.has(p.id) && p.mpg > 0);
+      if (pick) { starters[pos] = pick.id; used.add(pick.id); }
+    }
+    for (const p of yours) {
+      if (Object.keys(starters).length >= 5) break;
+      if (used.has(p.id) || p.mpg <= 0) continue;
+      starters[p.pos] = p.id;
+      used.add(p.id);
+    }
+    s = { ...s, depth: { ...(s.depth ?? { starters: {}, captainId: null }), starters } };
+    const total = rows.reduce((n, r) => n + Math.round(r.mpg), 0);
+    apply(get, set, s, { feedback: { title: "Auto rotation", detail: `${total} minutes assigned. Five starters marked.`, parts: [] } });
   },
   bumpUsage: (id, d) => {
     const s = get().state;
@@ -1534,8 +1550,15 @@ export const useGame = create<Store>((set, get) => ({
     if (review && !review.resolved && (review.decision === "fire" || review.decision === "extend")) {
       set({
         view: "contract",
-        toast: review.decision === "fire" ? "The AD wants a change. You can still stay." : "Sign the extension or walk.",
+        toast: review.decision === "fire" ? "You're out. Take a job or retire." : "Sign the extension or walk.",
       });
+      return;
+    }
+    const yours = s.players.filter((p) => p.teamId === s.playerTeamId && !p.redshirt);
+    const minutes = yours.reduce((n, p) => n + (p.mpg || 0), 0);
+    const starters = Object.values(s.depth?.starters ?? {}).filter(Boolean).length;
+    if (starters < 5 || minutes < 190) {
+      set({ view: "roster", toast: `Set the rotation first. ${starters}/5 starters, ${minutes}/200 minutes.` });
       return;
     }
     const gen = ++bootGen;

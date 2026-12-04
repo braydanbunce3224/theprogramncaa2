@@ -60,7 +60,8 @@ export function makeReportCard(state: GameState): SeasonCard {
   const title = sel?.champ === you.id;
 
   const winScore = clamp(55 + (you.wins - exp.wins) * 6 + (you.losses === 0 ? 8 : 0), 20, 99);
-  const postScore = title ? 99 : ncaa ? (exp.ncaa ? 86 : 94) : exp.ncaa ? 38 : 70;
+  const missedConf = !ncaa && !(state.selection?.confTourney === you.id);
+  const postScore = title ? 99 : ncaa ? (exp.ncaa ? 86 : 94) : missedConf ? 42 : exp.ncaa ? 38 : 62;
   const grew = state.offseasonReport?.grew?.length ?? 0;
   const campJumps = state.camp?.jumps?.length ?? grew;
   const devScore = clamp(48 + campJumps * 6 + ((state.coachSkills?.development ?? 46) - 46) * 0.4, 28, 96);
@@ -85,7 +86,7 @@ export function makeReportCard(state: GameState): SeasonCard {
 
   const grades = [
     grade("Wins", winScore, `${you.wins}-${you.losses} against a ${exp.wins}-win ask.`),
-    grade("March", postScore, title ? "National champion." : ncaa ? "NCAA Tournament bid." : exp.ncaa ? "Missed the tournament." : "No bid expected."),
+    grade("March", postScore, title ? "National champion." : ncaa ? "NCAA Tournament bid." : missedConf ? "Missed the conference tournament and the field." : exp.ncaa ? "Missed the tournament." : "No bid expected."),
     grade("Contract", clauseScore, missed.length ? `Missed ${missed.map((c) => c.label).join(", ")}${repeat ? " again" : ""}.` : "Every clause was met."),
     grade("Building", clamp(moodN, 20, 96), `AD ${state.adHeat} · fans ${state.fanMood} · donors ${state.donorMood}.`),
     grade("Development", devScore, campJumps ? `${campJumps} jump${campJumps === 1 ? "" : "s"} in camp.` : "No jumps."),

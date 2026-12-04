@@ -649,7 +649,7 @@ export function lockGamePlan(state) {
 export function setLiveCall(state, kind, id) {
 	const live = state.liveGame;
 	if (!live || live.done) return state;
-	const coach = state.identity?.last || "Coach";
+	const coach = TEAM_BY_ID[state.playerTeamId]?.name || state.identity?.last || "Coach";
 	const changed = kind === "off" ? live.offCall !== id : live.defCall !== id;
 	const label = kind === "off" ? OFF_META[id]?.label ?? id : DEF_META[id]?.label ?? id;
 	const text = kind === "off"

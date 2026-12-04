@@ -190,6 +190,8 @@ export function portalFit(t: Transfer, teamId: string, state: GameState, load?: 
   if (teamId === state.playerTeamId) n += ((state.coachSkills?.recruiting ?? 50) - 50) * 0.48;
   if (t.stars >= 4 && prestige < 70) n -= (t.stars - 3) * 11;
   if (t.stars >= 5 && prestige < 82) n -= 14;
+  if (t.stars <= 1 && prestige >= 80) n -= 28;
+  if (t.stars <= 2 && prestige >= 88) n -= 18;
   const atPos = load ? posOf(load, t.pos) : posCount(state, teamId, t.pos);
   if (atPos >= 4) n -= 18;
   else if (atPos >= 3) n -= 9;

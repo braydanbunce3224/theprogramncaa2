@@ -95,8 +95,8 @@ export function Hub() {
             <b>{rec.careerW}-{rec.careerL}</b>
           </div>
           <div className="led">
-            <span>{t.confW + t.confL > 0 ? "Conf" : "W"}</span>
-            <b>{t.confW + t.confL > 0 ? `${t.confW}-${t.confL}` : t.wins}</b>
+            <span>Conf</span>
+            <b>{t.confW}-{t.confL}</b>
           </div>
         </div>
         <p className="scoreboard-next">
@@ -660,8 +660,9 @@ function ContractStrip() {
       <p className="desk-kicker">Contract</p>
       <p className="desk-head">{title}</p>
       <p className="desk-note">
-        {review && !review.resolved ? review.letter : contractLine(state.contract)}
-        {!review && open > 0 ? ` · ${open} clause${open === 1 ? "" : "s"} still open` : ""}
+        {review && !review.resolved
+          ? review.letter
+          : live.map((r) => r.kind === "wins" || r.kind === "confWins" ? `${r.actual}/${r.target} ${r.kind === "wins" ? "wins" : "conf"}` : r.label).join(" · ") || contractLine(state.contract)}
       </p>
     </button>
   );
@@ -933,8 +934,8 @@ function PotwStrip() {
         </>
       ) : (
         <>
-          <p className="desk-head">No games yet</p>
-          <p className="desk-note">Week 1 has not been played.</p>
+          <p className="desk-head">No pick yet</p>
+          <p className="desk-note">{(state.teams[state.playerTeamId]?.wins ?? 0) + (state.teams[state.playerTeamId]?.losses ?? 0) === 0 ? "Week 1 has not been played." : "The weekly pick lands after the games."}</p>
         </>
       )}
     </button>

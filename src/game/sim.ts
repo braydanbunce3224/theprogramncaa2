@@ -100,7 +100,8 @@ export function onCourtFive(rng: Rng, roster: Player[], target: number[], played
   for (let k = 0; k < 5; k++) {
     const weights = roster.map((p, i) => {
       if (used.has(i)) return 0;
-      const left = Math.max(0.2, (target[i] ?? 12) - (played[i] ?? 0));
+      const left = (target[i] ?? 12) - (played[i] ?? 0);
+      if (left <= 0) return 0.05;
       return left * left * (p.mpg + 3);
     });
     const sum = weights.reduce((s, n) => s + n, 0);
@@ -606,12 +607,15 @@ export function simContest(
       credit(findLine(offL, passer.id), { ast: 1 });
     };
     const putback = () => {
-      if (depth >= 2) return;
+      if (depth >= 1) return;
       if (offHome) homeOrb++;
       else awayOrb++;
       const rebounder = pickWeighted(rng, on, (p) => (p.pos === "C" ? 3.3 : p.pos === "PF" ? 2.4 : 1) * (0.55 + sk(p, "finish")));
       credit(findLine(offL, rebounder.id), { reb: 1 });
-      possOnce(offHome, depth + 1);
+      // Same possession: a second shot, not a new trip down the floor.
+      const make = rng() < 0.55;
+      credit(findLine(offL, rebounder.id), { fga: 1, fgm: make ? 1 : 0, pts: make ? 2 : 0 });
+      if (make) bump(offHome, 2, `${rebounder.first} ${rebounder.last} put it back`);
     };
     const defBoard = () => {
       if (!defOn.length) return;

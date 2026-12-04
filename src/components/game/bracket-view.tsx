@@ -135,7 +135,7 @@ function EspnBoard() {
   return (
     <div className="rank-espn">
       <div className="espn-top">
-        <span className="espn-mark">BRACKETOLOGY</span>
+        <span className="espn-mark">{state.selection?.revealed ? "LOCKED FIELD" : "BRACKETOLOGY"}</span>
         <span className="espn-title">BRACKET</span>
         <span className="espn-by">
           {state.selection?.selectedLabel
@@ -234,6 +234,7 @@ function CbsBoard() {
     <div className="rank-cbs">
       <div className="cbs-top">
         <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
+        {fieldSize(state.season) >= 76 && <p className="cbs-by">76 teams, twelve opening-round games, then the bracket of 64.</p>}
         <p className="cbs-title">NCAA Tournament Bracket</p>
         <p className="cbs-by">{state.selection?.selectedLabel ? state.selection.selectedLabel : state.selection?.ncaa.length ? `Locked field · ${seasonSpan(state.season)}` : `Projection · ${seasonSpan(state.season)} field of ${fieldSize(state.season)}`}</p>
       </div>

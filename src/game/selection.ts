@@ -354,7 +354,12 @@ function seedField(state: GameState, autos: Record<string, string>, score?: (id:
   const autoIds = [...new Set(Object.values(fixed))].filter((id) => ncaaEligible(state, id));
   const ranked = rankTeams(state, sc).filter((t) => ncaaEligible(state, t.id));
   const size = fieldSize(state.season);
-  const atLarge = ranked.filter((t) => !autoIds.includes(t.id)).slice(0, Math.max(0, size - autoIds.length));
+  const atLarge = ranked.filter((t) => {
+    if (autoIds.includes(t.id)) return false;
+    const rec = state.teams[t.id];
+    if (!rec) return false;
+    return rec.wins >= rec.losses;
+  }).slice(0, Math.max(0, size - autoIds.length));
   const autoTeams = ranked.filter((t) => autoIds.includes(t.id));
   const fieldIds = new Set([...autoIds, ...atLarge.map((t) => t.id)]);
   const ordered = ranked.filter((t) => fieldIds.has(t.id));

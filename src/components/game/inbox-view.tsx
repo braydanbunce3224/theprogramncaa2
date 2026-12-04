@@ -6,11 +6,11 @@ export function InboxView() {
   const { state, readMail, replyMail, setView } = useGame();
   const [openId, setOpenId] = useState<string | null>(null);
   if (!state) return null;
-  const mail = state.mail.slice(0, 12);
+  const mail = state.mail.slice(0, 40);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <button type="button" className="min-h-11 text-sm font-semibold text-accent" onClick={() => setView("hub")}>
+        <button type="button" className="settings-back text-sm font-semibold text-accent" onClick={() => setView("hub")}>
           ← Gym
         </button>
       </div>

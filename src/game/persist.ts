@@ -446,7 +446,7 @@ const KIND_CODE: Record<string, string> = {
 };
 
 function packCpu(p: Player): unknown[] {
-  const sk = p.skills ?? { shoot: p.ovr, finish: p.ovr, defense: p.ovr, iq: p.ovr };
+  const sk = p.skills ?? { shoot: p.ovr, finish: Math.max(40, p.ovr - 2), defense: Math.max(40, p.ovr - 1), iq: Math.max(40, p.ovr - 3) };
   let flags = 0;
   const extra: Record<string, unknown> = {};
   if (p.redshirt) flags |= 1;

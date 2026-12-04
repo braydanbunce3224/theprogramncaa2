@@ -21,10 +21,10 @@ function OvrBadge({
   p,
   className,
 }: {
-  p: { ovr: number; year?: number; seasonGames?: number; careerGames?: number; portalFrom?: string | null };
+  p: { ovr: number; year?: number; seasonGames?: number; careerGames?: number; portalFrom?: string | null; teamId?: string };
   className: string;
 }) {
-  const read = ovrMark(p.ovr, scoutConfidence(p));
+  const read = ovrMark(p.ovr, 99);
   return (
     <span className={`${className} ${read.tone}`} title={read.title} aria-label={read.title}>
       {read.text}
@@ -53,7 +53,7 @@ export function RosterView() {
       </div>
       <div className="roster-desk rounded-xl bg-elevated p-4 panel">
         <MinutesDesk roster={roster} onAuto={() => setRotation(minutePlan(roster, state.depth?.starters))} />
-        <RosterTable roster={roster} state={state} setMinutes={setMinutes} />
+        <RosterTable roster={roster} state={state} setMinutes={setMinutes} openPlayer={openPlayer} />
       </div>
       {roster.length === 0 && (
         <p className="text-sm text-muted">No players on this file. Load another save or start a new job.</p>
@@ -93,7 +93,7 @@ export function RosterView() {
             starter ? "Starter" : "",
             trait ?? "",
           ].filter(Boolean);
-          const read = ovrMark(p.ovr, scoutConfidence(p));
+          const read = ovrMark(p.ovr, scoutConfidence({ ...p, teamId: state.playerTeamId }, state.playerTeamId));
           const aria = [`${p.first} ${p.last}`, ...tags, read.title].join(", ");
           return (
             <li key={p.id}>
@@ -334,10 +334,12 @@ function RosterTable({
   roster,
   state,
   setMinutes,
+  openPlayer,
 }: {
   roster: Player[];
   state: GameState;
   setMinutes: (id: string, mpg: number) => void;
+  openPlayer: (id: string) => void;
 }) {
   const [sort, setSort] = useState<SortKey>("ovr");
   const [dir, setDir] = useState<1 | -1>(-1);
@@ -376,7 +378,7 @@ function RosterTable({
           const ppg = p.stats && p.stats.g > 0 ? (p.stats.pts / p.stats.g).toFixed(1) : "—";
           return (
             <tr key={p.id}>
-              <td className="font-semibold">{sharedLast(p, roster)}</td>
+              <td className="font-semibold"><button type="button" className="min-h-11 text-left font-semibold underline-offset-2 hover:underline" {...bindTap(() => openPlayer(p.id))}>{sharedLast(p, roster)}</button></td>
               <td>{p.pos}</td>
               <td><OvrBadge p={p} className="min-ovr" /></td>
               <td>

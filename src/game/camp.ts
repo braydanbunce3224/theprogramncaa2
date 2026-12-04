@@ -124,25 +124,25 @@ function gymGain(p: Player, dev: number, rng: Rng): number {
 
 function applyPoints(p: Player, n: number, focus: DevFocus, rng: Rng): Player {
   if (n <= 0) return p;
+  const target = clamp(p.ovr + n, 40, Math.max(p.potential, p.ovr));
   let skills = { ...p.skills };
-  let potential = p.potential;
-  for (let i = 0; i < n; i++) {
+  let potential = Math.max(p.potential, target);
+  // Bump the focus skill until the overall actually reaches the spent points.
+  let guard = 0;
+  while (composite(skills) < target && guard++ < 40) {
     const key = focusSkill({ ...p, skills, potential, focus }, focus);
-    const cap = 99;
-    skills = bump(skills, key, 1, cap);
-    const ovr = composite(skills);
-    if (ovr >= potential) potential = clamp(potential + 1, ovr, 99);
+    skills = bump(skills, key, 1, 99);
   }
-  const ovr = composite(skills);
+  const ovr = Math.max(composite(skills), target);
   return { ...p, skills, ovr, potential: Math.max(potential, ovr), focus };
 }
 
 function recordGrowth(p: Player, before: number, season: number, focus: DevFocus): Player {
   const jump = p.ovr - before;
-  const prev = (p.growth ?? []).filter((g) => g.season === season);
   if (jump === 0) return p;
   const rest = (p.growth ?? []).filter((g) => g.season !== season);
-  const row = { season, ovr: p.ovr, focus, jump: prev.reduce((n, g) => n + (g.jump || 0), 0) + jump };
+  // ovr is the rating AFTER this year's gain, so history reads 66(+2) · 68(+2).
+  const row = { season, ovr: p.ovr, focus, jump };
   return { ...p, growth: [...rest, row].slice(-12) };
 }
 

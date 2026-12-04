@@ -120,7 +120,7 @@ export function ContractView() {
 
       {off && review.decision === "fire" && (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted">These jobs are open. Take one, or stay.</p>
+          <p className="text-sm text-muted">You're out. Take one of these jobs, or retire.</p>
           {review.jobs.map((j) => {
             const t = TEAM_BY_ID[j.teamId];
             if (!t) return null;
@@ -138,8 +138,8 @@ export function ContractView() {
               </button>
             );
           })}
-          <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(declineCarouselOffer)}>
-            Stay at {school.name}
+          <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(retire)}>
+            Retire
           </button>
         </div>
       )}

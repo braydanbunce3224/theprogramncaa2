@@ -166,27 +166,20 @@ function boxPlayers(state: GameState, teamId: string, score: number, fga: number
   );
 }
 
-function biggestRun(log: LiveEvent[]): { side: "home" | "away"; pts: number } | null {
+function biggestRun(log: LiveEvent[]): { side: "home" | "away"; pts: number; text?: string } | null {
   let best = 0;
   let bestSide: "home" | "away" | null = null;
+  let bestText: string | undefined;
   let cur = 0;
   let side: "home" | "away" | null = null;
   for (const e of log) {
-    if (!e.pts || e.pts <= 0 || !e.poss) {
-      continue;
-    }
+    if (!e.pts || e.pts <= 0 || !e.poss) continue;
     if (e.poss === side) cur += e.pts;
-    else {
-      cur = e.pts;
-      side = e.poss;
-    }
-    if (cur > best) {
-      best = cur;
-      bestSide = side;
-    }
+    else { cur = e.pts; side = e.poss; }
+    if (cur > best) { best = cur; bestSide = side; bestText = e.text; }
   }
   if (!bestSide || best < 6) return null;
-  return { side: bestSide, pts: best };
+  return { side: bestSide, pts: best, text: bestText };
 }
 
 function keyFromLog(log: LiveEvent[], winnerHome: boolean): string | null {
@@ -202,8 +195,9 @@ function keyFromLog(log: LiveEvent[], winnerHome: boolean): string | null {
   const line = dead(late.impact) ? late.text : late.impact!;
   if (run && run.pts >= 6) {
     const winnerRan = run.side === "home" ? winnerHome : !winnerHome;
-    const who = winnerRan ? "the winner" : run.side === "home" ? "the home side" : "the visitors";
-    return `${who === "the winner" ? "The winner" : who.charAt(0).toUpperCase() + who.slice(1)} ripped off a ${run.pts}-0 run. ${line}`;
+    const who = winnerRan ? "The winner" : run.side === "home" ? "The home side" : "The visitors";
+    const fromRun = run.text || line;
+    return `${who} ripped off a ${run.pts}-0 run. ${fromRun}`;
   }
   return line;
 }

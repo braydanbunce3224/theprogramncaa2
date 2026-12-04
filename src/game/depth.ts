@@ -119,7 +119,7 @@ export function heightFor(pos: Pos, rng: Rng, freak?: boolean) {
     SG: [73, 78],
     SF: [76, 81],
     PF: [79, 83],
-    C: [81, 87],
+    C: [80, 84],
   };
   let [lo, hi] = base[pos];
   if (freak && pos === "PG") hi = 80;

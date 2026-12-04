@@ -1,11 +1,24 @@
+import { useState } from "react";
 import { useGame } from "@/game/store";
 import { FOCUS_OPTS, campOf, classLabel } from "@/game/engine";
+import { draftWaiting } from "@/game/college";
 import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
 
 export function CampView() {
   const { state, setView, setFocus, spendCampPt, lockCampNow, redshirt } = useGame();
+  const [confirmLock, setConfirmLock] = useState(false);
   if (!state) return null;
+  if (draftWaiting(state)) {
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" className="settings-back" {...bindTap(() => setView("hub"))}>← Gym</button>
+        <p className="font-display text-3xl">Stay or go first</p>
+        <p className="text-sm text-muted">Camp opens after the draft decisions. An underclassman is still deciding.</p>
+        <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => setView("draft"))}>Open stay or go</button>
+      </div>
+    );
+  }
   const camp = campOf(state);
   const roster = state.players.filter((p) => p.teamId === state.playerTeamId).sort((a, b) => (b.potential - b.ovr) - (a.potential - a.ovr) || b.ovr - a.ovr);
   const locked = camp.locked;
@@ -25,9 +38,21 @@ export function CampView() {
         </p>
       </div>
       {!locked && (
-        <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(lockCampNow)}>
-          Lock camp
-        </button>
+        confirmLock && camp.points > 0 ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-loss">{camp.points} point{camp.points === 1 ? "" : "s"} unspent. Lock anyway?</p>
+            <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(lockCampNow)}>
+              Lock with {camp.points} left
+            </button>
+            <button type="button" className="min-h-11 text-sm font-semibold" {...bindTap(() => setConfirmLock(false))}>
+              Keep spending
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => camp.points > 0 ? setConfirmLock(true) : lockCampNow())}>
+            Lock camp
+          </button>
+        )
       )}
       {locked && camp.jumps.length > 0 && (
         <div className="rounded-xl border border-border bg-elevated p-4">

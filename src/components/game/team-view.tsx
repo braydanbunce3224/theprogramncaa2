@@ -116,7 +116,7 @@ export function TeamView() {
         <p className="text-xs tracking-[0.18em] text-muted uppercase">Roster</p>
         <ul className="mt-2 flex flex-col gap-1">
           {roster.map((p) => {
-            const read = ovrMark(p.ovr, scoutConfidence(p));
+            const read = ovrMark(p.ovr, scoutConfidence(p, state.playerTeamId));
             return (
             <li key={p.id}>
               <button

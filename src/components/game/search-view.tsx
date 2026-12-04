@@ -14,7 +14,7 @@ export function SearchView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => setView("hub"))}>
+      <button type="button" className="settings-back" {...bindTap(() => setView("hub"))}>
         ← Gym
       </button>
       <div>

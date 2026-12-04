@@ -33,10 +33,10 @@ export function PlayerView() {
   const cg = p.career?.g ?? 0;
   const awards = playerAwardsOf(p, state);
   const usage = p.usage != null && p.usage > 0 ? String(p.usage) : "—";
-  const read = ovrMark(p.ovr, scoutConfidence(p));
+  const read = ovrMark(p.ovr, scoutConfidence(p, state.playerTeamId));
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" {...bindTap(() => (p.teamId === state.playerTeamId ? setView("roster") : openTeam(p.teamId)))}>
+      <button type="button" className="settings-back" {...bindTap(() => (p.teamId === state.playerTeamId ? setView("roster") : openTeam(p.teamId)))}>
         ← {p.teamId === state.playerTeamId ? "Roster" : school?.abbr ?? "Team"}
       </button>
       <div>

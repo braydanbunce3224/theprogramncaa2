@@ -1114,7 +1114,7 @@ export function recordLine(t: TeamRuntime) {
 }
 
 export function unreadMail(state: GameState) {
-  return state.mail.filter((m) => !m.read).length;
+  return state.mail.slice(0, 40).filter((m) => !m.read).length;
 }
 
 export function markRead(state: GameState, id: string): GameState {
@@ -1925,7 +1925,7 @@ function cpuRecruitWeek(state: GameState, rng: Rng): GameState {
       if (t.id === state.playerTeamId) continue;
       const fit = prestigeFit(r, t.id);
       const cur = interest[t.id] ?? Math.round(fit * 0.82);
-      interest[t.id] = clamp(cur + randInt(rng, 2, 6) + Math.round((t.prestige >= 88 ? 3 : t.prestige >= 76 ? 1 : 0) * g), 0, 99);
+      interest[t.id] = clamp(cur + randInt(rng, 1, 3) + Math.round((t.prestige >= 88 ? 2 : t.prestige >= 76 ? 1 : 0) * g), 0, 99);
     }
     if (r.committedTo === state.playerTeamId) return { ...r, interest };
     const ranked = Object.entries(interest)
@@ -2255,7 +2255,7 @@ export function offerRecruit(state: GameState, id: string): { state: GameState; 
         ? -3
         : 0
       : clamp(Math.round((state.nilCap - r.nilAsk) / 12), -4, 5);
-  const bump = 10 + Math.round(((state.coachSkills?.recruiting ?? 50) - 50) / 8) + nilBump + recruitBias(state) * 0.15;
+  const bump = 4 + Math.round(((state.coachSkills?.recruiting ?? 50) - 50) / 12) + nilBump + recruitBias(state) * 0.1;
   const recruits = paid.recruits.map((x) => {
     if (x.id !== id) return x;
     const interest = { ...x.interest, [state.playerTeamId]: clamp(seedHeat(x, state.playerTeamId) + bump, 0, 99) };

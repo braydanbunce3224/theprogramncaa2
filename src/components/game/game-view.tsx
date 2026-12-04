@@ -137,9 +137,6 @@ export function GameView() {
                 <button type="button" className={`min-h-11 rounded-lg text-sm font-semibold ${bench ? "bg-accent text-accent-fg" : "bg-elevated"}`} {...bindTap(() => setBench((v) => !v))}>
                   Bench
                 </button>
-                <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(simRest)}>
-                  Sim rest
-                </button>
                 <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(simToEnd)}>
                   Sim to end
                 </button>
@@ -207,7 +204,7 @@ export function GameView() {
             </li>
           ))}
         </ul>
-        <LiveBox home={live.homeLines} away={live.awayLines} homeName={home.abbr} awayName={away.abbr} final={live.done} />
+        <LiveBox home={live.homeLines} away={live.awayLines} homeOn={live.homeOn} awayOn={live.awayOn} homeName={home.abbr} awayName={away.abbr} final={live.done} />
         {bench && !live.done && <BenchPad state={state} live={live} />}
       </div>
       </div>
@@ -867,19 +864,31 @@ function BenchPad({ state, live }: { state: GameState; live: LiveGame }) {
 function LiveBox({
   home,
   away,
+  homeOn,
+  awayOn,
   homeName,
   awayName,
   final,
 }: {
   home?: RecapPlayer[];
   away?: RecapPlayer[];
+  homeOn?: string[];
+  awayOn?: string[];
   homeName: string;
   awayName: string;
   final?: boolean;
 }) {
-  const checked = (rows?: RecapPlayer[]) => (rows ?? []).filter((p) => (p.min ?? 0) > 0.05);
-  const h = checked(home);
-  const a = checked(away);
+  const checked = (rows?: RecapPlayer[], on?: string[]) => {
+    const list = rows ?? [];
+    if (!final && on && on.length) {
+      const ids = new Set(on);
+      const floor = list.filter((p) => ids.has(p.id));
+      return floor.length ? floor : list.slice(0, 5);
+    }
+    return list.filter((p) => (p.min ?? 0) > 0.05);
+  };
+  const h = checked(home, homeOn);
+  const a = checked(away, awayOn);
   if (!h.length && !a.length) return null;
   return (
     <div className="mt-6 grid gap-3 md:grid-cols-2">

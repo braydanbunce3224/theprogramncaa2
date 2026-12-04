@@ -93,6 +93,7 @@ export function RecruitingView() {
           {state.recruitingHours} recruiting hour{state.recruitingHours === 1 ? "" : "s"} left this week
           {portOn ? ` · ${portal.hours} portal hour${portal.hours === 1 ? "" : "s"}` : ""}
           {left <= 0 ? " · no scholarships left" : ` · ${left} scholarships left`}
+          {left > 0 && state.week >= 12 ? ` · ${left} open before signing day` : ""}
           {state.cpuRecruit ? " · staff's working" : ""}
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -340,7 +341,8 @@ export function RecruitingView() {
                   {read.text}
                 </span>
               </div>
-              <div className="interest-bar mt-2" aria-label={`Interest ${interest}`}>
+              <p className="mt-2 text-xs text-muted">Interest {interest}</p>
+              <div className="interest-bar mt-1" aria-label={`Interest ${interest}`}>
                 <span style={{ width: `${interest}%` }} />
               </div>
               {(() => {
@@ -527,9 +529,9 @@ function PortalBoard({
                     ) : null;
                   })()}
                 </div>
-                <span className="jersey-ovr">{heat}</span>
+                <span className="jersey-ovr" title={`Fit ${heat}`}>{heat >= 75 ? "Great" : heat >= 55 ? "Good" : heat >= 35 ? "Fair" : "Poor"}</span>
               </div>
-              <div className="interest-bar mt-2" aria-label={`Fit ${heat}`}>
+              <div className="interest-bar mt-2" aria-label={`Fit ${heat >= 75 ? "great" : heat >= 55 ? "good" : heat >= 35 ? "fair" : "poor"}`}>
                 <span style={{ width: `${heat}%` }} />
               </div>
               {!signed && (

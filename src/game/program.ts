@@ -379,7 +379,10 @@ export function fatigueMpg(state: GameState, p: Player) {
 
 export function isStarter(state: GameState, id: string) {
   const d = depthOf(state);
-  return Object.values(d.starters).includes(id);
+  const marked = Object.values(d.starters).filter(Boolean);
+  if (marked.length >= 5) return marked.includes(id);
+  const yours = state.players.filter((p) => p.teamId === state.playerTeamId && !p.redshirt).sort((a, b) => b.mpg - a.mpg || b.ovr - a.ovr);
+  return yours.slice(0, 5).some((p) => p.id === id);
 }
 
 export function tickFatigue(state: GameState): GameState {
@@ -580,6 +583,18 @@ export function tickProgramWeek(state: GameState): GameState {
   let s = ensureProgram(state);
   s = tickFatigue(s);
   s = tickEvents(s);
+  // Mood moves during the season, not only at the offseason.
+  const you = s.teams[s.playerTeamId];
+  if (you && s.phase === "regular" && (you.wins + you.losses) >= 4) {
+    const losing = you.wins < you.losses;
+    const step = losing ? -1 : 1;
+    s = {
+      ...s,
+      adHeat: Math.max(0, Math.min(100, s.adHeat + step)),
+      fanMood: Math.max(0, Math.min(100, s.fanMood + step)),
+      donorMood: Math.max(0, Math.min(100, s.donorMood + (losing ? -1 : 0))),
+    };
+  }
   return s;
 }
 

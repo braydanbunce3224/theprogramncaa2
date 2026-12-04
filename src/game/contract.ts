@@ -109,8 +109,9 @@ function letterFor(state: GameState, standing: boolean, decision: ContractReview
 export function jobOffers(state: GameState, rng: Rng, standing: boolean): JobOffer[] {
   const you = TEAM_BY_ID[state.playerTeamId];
   const p = you?.prestige ?? 58;
-  const lo = standing ? p - 6 : p - 16;
-  const hi = standing ? p + 14 : p + 2;
+  const fired = !standing && (state.contractReview?.decision === "fire" || (state.contract?.remaining ?? 1) <= 1);
+  const lo = fired ? p - 22 : standing ? p - 6 : p - 16;
+  const hi = fired ? p - 2 : standing ? p + 14 : p + 2;
   const alma = state.identity.almaMaterId;
   const pool = TEAMS.filter((t) => t.id !== state.playerTeamId && t.prestige >= lo && t.prestige <= Math.max(hi, lo + 8));
   const ranked = [...pool].sort((a, b) => {
@@ -134,6 +135,8 @@ export function jobOffers(state: GameState, rng: Rng, standing: boolean): JobOff
   for (const t of ranked) {
     if (take.length >= 3) break;
     if (used.has(t.id)) continue;
+    const close = take.some((o) => Math.abs((TEAM_BY_ID[o.teamId]?.prestige ?? 0) - t.prestige) < 6);
+    if (close && ranked.length > take.length + 3) continue;
     take.push({ teamId: t.id, contract: makeContract(t.id, state.season + 1, 1) });
     used.add(t.id);
   }
@@ -263,7 +266,7 @@ export function signExtension(state: GameState): { state: GameState; ok: boolean
     ok: true,
     state: {
       ...state,
-      contract: { ...offer, remaining: offer.years, yearOnJob: (state.contract?.yearOnJob ?? 1) + 1 },
+      contract: { ...offer, remaining: offer.years, yearOnJob: (state.contract?.yearOnJob ?? 1) + 1, clauseMisses: 0 },
       contractReview: { ...review, resolved: true, decision: "extend" },
       adHeat: raise ? clamp(state.adHeat + 4, 0, 100) : state.adHeat,
     },

@@ -2003,10 +2003,10 @@ html.title-booting .title-btn.is-queued,
     padding: 0.85rem 0.7rem;
   }
   .side-nav .brand-mark {
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     line-height: 1.4;
   }
-  .side-nav .brand-mark::after { content: none; }
+  .side-nav .brand-mark::after { content: none !important; }
   .side-tab {
     justify-content: flex-start;
     padding: 0.4rem 0.7rem;
@@ -2026,7 +2026,7 @@ html.title-booting .title-btn.is-queued,
     gap: 1.25rem;
     align-items: start;
   }
-  .gym-side { grid-column: 2; grid-row: 1 / span 2; }
+  .gym-page > .gym-side { grid-column: 2; grid-row: 1 / span 2; }
   .gym-extra { grid-column: 1; }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -3076,7 +3076,12 @@ html.title-booting .title-btn.is-queued,
   color: var(--color-gold);
   font-size: 0.58rem;
   font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
+.gym-side { min-width: 0; }
 .gym-abbr {
   margin: 0.15rem 0 0;
   font-weight: 800;
@@ -3735,3 +3740,16 @@ html.title-booting .title-btn.is-queued,
   }
 }
 
+
+.more-sheet, .more-sheet-list, .side-nav, .shell-main {
+  scrollbar-color: #3a2a55 #100818;
+  scrollbar-width: thin;
+}
+.more-sheet::-webkit-scrollbar, .more-sheet-list::-webkit-scrollbar, .side-nav::-webkit-scrollbar {
+  width: 8px;
+  background: #100818;
+}
+.more-sheet::-webkit-scrollbar-thumb, .more-sheet-list::-webkit-scrollbar-thumb, .side-nav::-webkit-scrollbar-thumb {
+  background: #3a2a55;
+  border-radius: 4px;
+}
