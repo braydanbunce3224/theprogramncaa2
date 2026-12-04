@@ -1707,6 +1707,18 @@ function simSlot(
     if (ctx) {
       next = { ...next, mail: afterGameMail(next, ctx) };
     }
+    const you = next.teams[next.playerTeamId];
+    const played = (you?.wins ?? 0) + (you?.losses ?? 0);
+    if (you && played >= 4) {
+      const won = (slot.homeId === next.playerTeamId) === homeWin;
+      const step = won ? 1 : -1;
+      next = {
+        ...next,
+        adHeat: Math.max(0, Math.min(100, next.adHeat + step)),
+        fanMood: Math.max(0, Math.min(100, next.fanMood + step)),
+        donorMood: Math.max(0, Math.min(100, next.donorMood + (won ? 0 : -1))),
+      };
+    }
   }
   return next;
 }

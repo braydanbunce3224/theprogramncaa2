@@ -586,18 +586,6 @@ export function tickProgramWeek(state: GameState): GameState {
   let s = ensureProgram(state);
   s = tickFatigue(s);
   s = tickEvents(s);
-  // Mood moves during the season, not only at the offseason.
-  const you = s.teams[s.playerTeamId];
-  if (you && s.phase === "regular" && (you.wins + you.losses) >= 4) {
-    const losing = you.wins < you.losses;
-    const step = losing ? -1 : 1;
-    s = {
-      ...s,
-      adHeat: Math.max(0, Math.min(100, s.adHeat + step)),
-      fanMood: Math.max(0, Math.min(100, s.fanMood + step)),
-      donorMood: Math.max(0, Math.min(100, s.donorMood + (losing ? -1 : 0))),
-    };
-  }
   return s;
 }
 

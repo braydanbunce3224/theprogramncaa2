@@ -298,7 +298,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
       outName: userName,
       inName: userName,
       kind: "fired",
-      note: `${userRec}. The AD is ready to move on. The jobs below are open if you want one. Staying is still a choice.`,
+      note: `${userRec}. The AD is ready to move on. Take one of the open jobs, or retire.`,
       record: userRec,
       yours: true,
       decision: "fire",
@@ -479,13 +479,15 @@ export function skipCarousel(state: GameState): GameState {
   if (!session || session.done) return state;
   let next = state;
   const beats = next.carousel?.beats ?? session.beats;
+  let stop = -1;
   for (let i = session.index; i < beats.length; i++) {
     const beat = next.carousel?.beats[i];
     if (!beat || beat.recap || beat.applied) continue;
-    if (beat.yours && (beat.decision === "fire" || beat.decision === "offer")) continue;
+    if (beat.yours && (beat.decision === "fire" || beat.decision === "offer")) { stop = i; break; }
     next = applyBeat(next, beat);
     next = markBeat(next, i, { applied: true });
   }
+  if (stop >= 0) return { ...next, carousel: { ...next.carousel!, index: stop, done: false } };
   const recapAt = (next.carousel?.beats ?? []).findIndex((b) => b.recap);
   const index = recapAt >= 0 ? recapAt : Math.max(0, (next.carousel?.beats.length ?? 1) - 1);
   return { ...next, carousel: { ...next.carousel!, index, done: false } };
@@ -500,6 +502,10 @@ export function advanceCarousel(state: GameState): GameState {
   if (beat.yours && (beat.decision === "fire" || beat.decision === "offer")) return state;
   let next = applyBeat(state, beat);
   next = markBeat(next, session.index, { applied: true });
+  const upcoming = (next.carousel?.beats ?? session.beats)[session.index + 1];
+  if (upcoming?.yours && (upcoming.decision === "fire" || upcoming.decision === "offer")) {
+    return { ...next, carousel: { ...next.carousel!, index: session.index + 1, done: false } };
+  }
   const index = session.index + 1;
   const done = index >= (next.carousel?.beats.length ?? session.beats.length);
   return { ...next, carousel: { ...next.carousel!, index, done } };

@@ -1264,7 +1264,14 @@ export function nextSeason(state) {
 		}
 		roster.sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
 		const prior = team.id === state.playerTeamId ? state.depth?.starters : null;
+		const keepMinutes = team.id === state.playerTeamId && (state.depth?.ids?.length ?? 0) >= 5;
+		const saved = keepMinutes ? new Map(roster.map((p) => [p.id, p.mpg])) : null;
 		const seated = seatRoster(roster, prior);
+		if (saved) {
+			for (const p of roster) p.mpg = saved.get(p.id) ?? p.mpg;
+			const total = roster.reduce((n, p) => n + p.mpg, 0);
+			if (total < 190) seatRoster(roster, prior);
+		}
 		if (team.id === state.playerTeamId) youStarters = seated;
 		rosterOf.set(team.id, roster);
 	}

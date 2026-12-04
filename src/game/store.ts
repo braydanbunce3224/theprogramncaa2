@@ -1409,7 +1409,17 @@ export const useGame = create<Store>((set, get) => ({
     if (!cur) return;
     // Fill exactly 200: top 5 by overall get starter minutes, the rest the bench split.
     const live = cur.players.filter((p) => p.teamId === cur.playerTeamId && !p.redshirt && !(p.injury && p.injury.weeksLeft > 0));
-    const ranked = [...live].sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+    const byOvr = [...live].sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+    const five: typeof byOvr = [];
+    const take = (pred: (p: typeof byOvr[number]) => boolean) => {
+      const pick = byOvr.find((p) => !five.includes(p) && pred(p));
+      if (pick) five.push(pick);
+    };
+    take((p) => p.pos === "PG");
+    take((p) => p.pos === "PF" || p.pos === "C");
+    for (const p of byOvr) { if (five.length >= 5) break; if (!five.includes(p)) five.push(p); }
+    const rest = byOvr.filter((p) => !five.includes(p));
+    const ranked = [...five, ...rest];
     const starterMin = [33, 32, 32, 31, 30];
     const benchMin = [14, 12, 10, 6];
     const plan = new Map<string, number>();

@@ -110,8 +110,8 @@ export function jobOffers(state: GameState, rng: Rng, standing: boolean): JobOff
   const you = TEAM_BY_ID[state.playerTeamId];
   const p = you?.prestige ?? 58;
   const fired = !standing && (state.contractReview?.decision === "fire" || (state.contract?.remaining ?? 1) <= 1);
-  const lo = fired ? p - 22 : standing ? p - 6 : p - 16;
-  const hi = fired ? p - 2 : standing ? p + 14 : p + 2;
+  const lo = fired ? Math.max(28, p - 24) : standing ? p - 6 : p - 16;
+  const hi = fired ? Math.max(lo, p - 4) : standing ? p + 14 : p + 2;
   const alma = state.identity.almaMaterId;
   const pool = TEAMS.filter((t) => t.id !== state.playerTeamId && t.prestige >= lo && t.prestige <= Math.max(hi, lo + 8));
   const ranked = [...pool].sort((a, b) => {
@@ -135,9 +135,16 @@ export function jobOffers(state: GameState, rng: Rng, standing: boolean): JobOff
   for (const t of ranked) {
     if (take.length >= 3) break;
     if (used.has(t.id)) continue;
-    const close = take.some((o) => Math.abs((TEAM_BY_ID[o.teamId]?.prestige ?? 0) - t.prestige) < 6);
+    const close = take.some((o) => Math.abs((TEAM_BY_ID[o.teamId]?.prestige ?? 0) - t.prestige) < 8);
     if (close && ranked.length > take.length + 3) continue;
-    take.push({ teamId: t.id, contract: makeContract(t.id, state.season + 1, 1) });
+    const offer = makeContract(t.id, state.season + 1, 1);
+    const years = t.prestige >= 60 ? 4 : t.prestige >= 48 ? 3 : 2;
+    const wins = Math.max(8, Math.round(t.prestige * 0.22));
+    const conf = Math.max(4, Math.round(wins * 0.45));
+    take.push({ teamId: t.id, contract: { ...offer, years, remaining: years, clauses: [
+      { kind: "wins", target: wins, label: `${wins} wins` },
+      { kind: "confWins", target: conf, label: `${conf} conference wins` },
+    ] } });
     used.add(t.id);
   }
   if (take.length < 3) {

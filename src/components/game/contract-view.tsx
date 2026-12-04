@@ -188,9 +188,11 @@ export function ContractView() {
         </div>
       )}
 
-      <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(retire)}>
-        Retire
-      </button>
+      {!(off && review.decision === "fire") && (
+        <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(retire)}>
+          Retire
+        </button>
+      )}
     </div>
   );
 }

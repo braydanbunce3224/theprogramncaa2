@@ -96,6 +96,9 @@ export function RecruitingView() {
           {left > 0 && state.week >= 12 ? ` · ${left} open before signing day` : ""}
           {state.cpuRecruit ? " · staff's working" : ""}
         </p>
+        {(state.offseasonReport?.walkons?.length ?? 0) > 0 && (
+          <p className="mt-1 text-xs text-muted">Staff filled open spots with walk-ons: {state.offseasonReport!.walkons.map((w) => w.name).join(", ")}. They are not part of the class.</p>
+        )}
         <p className="mt-1 text-xs text-muted">
           {prog.returning + prog.taken}/{prog.spots} spots filled.
           {" "}
