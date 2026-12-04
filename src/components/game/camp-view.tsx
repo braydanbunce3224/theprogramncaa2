@@ -60,7 +60,7 @@ export function CampView() {
           <ul className="mt-2 space-y-1 text-sm">
             {camp.jumps.slice(0, 8).map((j) => (
               <li key={j.id} className="flex justify-between gap-2">
-                <span>{j.name}</span>
+                <span>{j.name}{j.skill === "natural" ? " · natural" : ""}</span>
                 <span className={j.after > j.before ? "text-win" : "text-loss"}>
                   {j.before} → {j.after}
                 </span>

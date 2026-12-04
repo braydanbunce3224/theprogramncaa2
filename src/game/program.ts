@@ -377,12 +377,15 @@ export function fatigueMpg(state: GameState, p: Player) {
   return Math.max(4, p.mpg * (1 - (f - 52) / 170));
 }
 
-export function isStarter(state: GameState, id: string) {
-  const d = depthOf(state);
-  const marked = Object.values(d.starters).filter(Boolean);
-  if (marked.length >= 5) return marked.includes(id);
+export function starterIds(state: GameState): string[] {
+  const saved = state.depth?.ids?.filter(Boolean) ?? [];
+  if (saved.length >= 5) return saved.slice(0, 5);
   const yours = state.players.filter((p) => p.teamId === state.playerTeamId && !p.redshirt).sort((a, b) => b.mpg - a.mpg || b.ovr - a.ovr);
-  return yours.slice(0, 5).some((p) => p.id === id);
+  return yours.slice(0, 5).map((p) => p.id);
+}
+
+export function isStarter(state: GameState, id: string) {
+  return starterIds(state).includes(id);
 }
 
 export function tickFatigue(state: GameState): GameState {

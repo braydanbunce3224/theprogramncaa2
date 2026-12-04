@@ -184,7 +184,8 @@ export function lockCamp(state: GameState, rng?: Rng): GameState {
     next = applyPoints(next, extra, next.focus ?? "balanced", r);
     next = recordGrowth(next, before, state.season, next.focus ?? "balanced");
     if (p.teamId === you && next.ovr !== before) {
-      jumps.push({ id: p.id, name: `${p.first} ${p.last}`, before, after: next.ovr, skill: key });
+      const spentPts = spent[p.id] ?? 0;
+      jumps.push({ id: p.id, name: `${p.first} ${p.last}`, before, after: next.ovr, skill: spentPts > 0 ? key : "natural" });
     }
     return next;
   });
@@ -192,7 +193,7 @@ export function lockCamp(state: GameState, rng?: Rng): GameState {
 
   const report = {
     ...(state.offseasonReport ?? { grew: [], graduated: [], incoming: [], walkons: [], pointsEarned: 0 }),
-    grew: jumps.slice(0, 12).map((j) => ({ id: j.id, name: j.name, before: j.before, after: j.after })),
+    grew: jumps.slice(0, 12).map((j) => ({ id: j.id, name: j.skill === "natural" ? `${j.name} · natural` : j.name, before: j.before, after: j.after })),
   };
 
   const school = TEAM_BY_ID[you]?.name ?? "Camp";

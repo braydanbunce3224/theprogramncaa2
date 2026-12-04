@@ -70,17 +70,20 @@ export function CarouselView() {
                     </button>
                   );
                 })}
-                {!jobs.length && <p className="sel-copy">No jobs called. You can stay.</p>}
+                {!jobs.length && <p className="sel-copy">{beat.decision === "fire" ? "No jobs called. Retire, or wait for the next opening." : "No jobs called. You can stay."}</p>}
               </div>
             )}
           </>
         )}
       </div>
       <div className="sel-actions">
-        {choosing && (
+        {choosing && beat.decision !== "fire" && (
           <button type="button" className="sel-btn" {...bindTap(declineCarouselOffer)}>
             Stay at {here?.name ?? "your school"}
           </button>
+        )}
+        {choosing && beat.decision === "fire" && (
+          <p className="sel-copy">You're out. Take one of these jobs, or retire.</p>
         )}
         {!choosing && !beat.recap && (
           <button type="button" className="sel-btn" {...bindTap(skipCarousel)}>

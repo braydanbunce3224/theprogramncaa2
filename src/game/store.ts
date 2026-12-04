@@ -1407,25 +1407,26 @@ export const useGame = create<Store>((set, get) => ({
   setRotation: (rows) => {
     const cur = get().state;
     if (!cur) return;
+    // Fill exactly 200: top 5 by overall get starter minutes, the rest the bench split.
+    const live = cur.players.filter((p) => p.teamId === cur.playerTeamId && !p.redshirt && !(p.injury && p.injury.weeksLeft > 0));
+    const ranked = [...live].sort((a, b) => b.ovr - a.ovr || b.mpg - a.mpg);
+    const starterMin = [33, 32, 32, 31, 30];
+    const benchMin = [14, 12, 10, 6];
+    const plan = new Map<string, number>();
+    ranked.forEach((p, i) => plan.set(p.id, i < 5 ? starterMin[i] : (benchMin[i - 5] ?? 0)));
     let s = cur;
-    for (const row of rows) s = setPlayerMpg(s, row.id, Math.round(row.mpg));
-    // Mark the five highest-minute players as starters, one per position when possible.
-    const yours = s.players.filter((p) => p.teamId === s.playerTeamId && !p.redshirt).sort((a, b) => b.mpg - a.mpg || b.ovr - a.ovr);
+    for (const p of cur.players) {
+      if (p.teamId !== cur.playerTeamId) continue;
+      s = setPlayerMpg(s, p.id, plan.get(p.id) ?? 0);
+    }
+    const ids = ranked.slice(0, 5).map((p) => p.id);
     const starters: Record<string, string> = {};
-    const used = new Set<string>();
-    for (const pos of ["PG", "SG", "SF", "PF", "C"]) {
-      const pick = yours.find((p) => p.pos === pos && !used.has(p.id) && p.mpg > 0);
-      if (pick) { starters[pos] = pick.id; used.add(pick.id); }
+    for (const id of ids) {
+      const p = ranked.find((x) => x.id === id);
+      if (p && !starters[p.pos]) starters[p.pos] = id;
     }
-    for (const p of yours) {
-      if (Object.keys(starters).length >= 5) break;
-      if (used.has(p.id) || p.mpg <= 0) continue;
-      starters[p.pos] = p.id;
-      used.add(p.id);
-    }
-    s = { ...s, depth: { ...(s.depth ?? { starters: {}, captainId: null }), starters } };
-    const total = rows.reduce((n, r) => n + Math.round(r.mpg), 0);
-    apply(get, set, s, { feedback: { title: "Auto rotation", detail: `${total} minutes assigned. Five starters marked.`, parts: [] } });
+    s = { ...s, depth: { ...(s.depth ?? { starters: {}, captainId: null }), starters, ids } };
+    apply(get, set, s, { feedback: { title: "Auto rotation", detail: "200 minutes assigned. The five with the most minutes are starters.", parts: [] } });
   },
   bumpUsage: (id, d) => {
     const s = get().state;
@@ -1556,9 +1557,10 @@ export const useGame = create<Store>((set, get) => ({
     }
     const yours = s.players.filter((p) => p.teamId === s.playerTeamId && !p.redshirt);
     const minutes = yours.reduce((n, p) => n + (p.mpg || 0), 0);
-    const starters = Object.values(s.depth?.starters ?? {}).filter(Boolean).length;
+    const ids = (s.depth?.ids?.filter(Boolean) ?? []);
+    const starters = ids.length >= 5 ? ids.length : yours.slice().sort((a, b) => b.mpg - a.mpg).slice(0, 5).length;
     if (starters < 5 || minutes < 190) {
-      set({ view: "roster", toast: `Set the rotation first. ${starters}/5 starters, ${minutes}/200 minutes.` });
+      set({ view: "roster", toast: `Set the rotation first. ${Math.min(starters, 5)}/5 starters, ${minutes}/200 minutes.` });
       return;
     }
     const gen = ++bootGen;

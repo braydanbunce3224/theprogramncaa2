@@ -1030,6 +1030,8 @@ export interface ProgramEvent {
 
 export interface DepthChart {
   starters: Partial<Record<Pos, string>>;
+  /** The five starters, any positions. The position map is for the lineup; this list is the truth. */
+  ids?: string[];
   captainId: string | null;
 }
 
