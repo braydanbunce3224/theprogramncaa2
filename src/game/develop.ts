@@ -3,7 +3,7 @@ import type { CoachHistory, GameState, Player, Recruit } from "./types";
 import { SCHOLARSHIPS, WEEK_HOURS } from "./types";
 import { CONFERENCES, TEAM_BY_ID, TEAMS } from "./teams";
 import { clamp, hashString, mulberry32, randInt, pick, gaussian } from "./rng";
-import { randomPersonName, randomIntlName, distinctLast, lastStems } from "./people-names";
+import { randomPersonName, randomIntlName, distinctLast, lastStems, activeNameSet } from "./people-names";
 import { FreakKinds, INTL, heightFor, preseasonWatch } from "./depth";
 import { makeContract, applyReview, openingLetter } from "./contract";
 import { emptyCompliance } from "./compliance";
@@ -998,7 +998,10 @@ function nudgeCpuPrestige(state) {
 		else if (t.wins <= 6) delta -= 2;
 		else if (t.wins < t.losses && t.wins < 12) delta -= 1;
 		// Pull 12% of the gap back toward the school's base each year so the league average and spread stay flat.
-		const pull = Math.round((base - t.prestige) * 0.12);
+		let pull = Math.round((base - t.prestige) * 0.12);
+		// Mild extra pull for the very top, so one program can't snowball titles.
+		if (t.prestige >= 90) pull -= 1;
+		else if (t.prestige >= 86 && t.wins >= 28) pull -= 1;
 		const next = Math.round(Math.max(40, Math.min(96, t.prestige + delta + pull)));
 		teams[id] = { ...t, prestige: next };
 	}
@@ -1060,7 +1063,7 @@ export function enterOffseason(state) {
 	let yoursNow = rosterState.players.filter((p) => p.teamId === youId);
 	if (yoursNow.length < 10) {
 		const fillRng = mulberry32(rosterState.seed ^ rosterState.season * 9176);
-		const used = new Set(yoursNow.map((p) => `${p.first} ${p.last}`.toLowerCase()));
+		const used = activeNameSet(rosterState);
 		const added = [];
 		const players = rosterState.players.slice();
 		let i = 0;
@@ -1237,7 +1240,7 @@ export function nextSeason(state) {
 	for (const team of schools) {
 		let roster = rosterOf.get(team.id) ?? [];
 		let i = 0;
-		const used = new Set(roster.map((p) => `${p.first} ${p.last}`.toLowerCase()));
+		const used = activeNameSet({ players: roster, teams: state.teams });
 		while (roster.length < 13) {
 			const p = walkOn(team.id, team.prestige, i++, rng, used, state.season);
 			players.push(p);
@@ -1313,7 +1316,7 @@ export function nextSeason(state) {
 		week: 0,
 		phase: "preseason",
 		players,
-		recruits: recruitsFor(state.seed, season, state.playerTeamId),
+		recruits: recruitsFor(state.seed, season, state.playerTeamId, activeNameSet({ ...state, recruits: [] })),
 		schedule: [],
 		results: [],
 		liveGame: null,
@@ -1387,10 +1390,10 @@ function makeJuco(season, n, stars, rng, _used, name) {
 	};
 }
 
-export function recruitsFor(seed, season, skipOfferId): Recruit[] {
+export function recruitsFor(seed, season, skipOfferId, seedUsed?: Set<string>): Recruit[] {
 	const rng = mulberry32(seed ^ season * 7919);
 	const out = [];
-	const used = /* @__PURE__ */ new Set();
+	const used = seedUsed ?? /* @__PURE__ */ new Set();
 	const counts = {
 		5: 42,
 		4: 190,

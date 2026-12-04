@@ -124,6 +124,30 @@ export function lastStems(names: { last: string }[]): Set<string> {
   return new Set(names.map((p) => lastStem(p.last)));
 }
 
+
+/** Every live name in the world: players, recruits, walk-ons, portal, head coaches. */
+export function activeNameSet(state: {
+  players?: { first?: string; last?: string }[];
+  recruits?: { first?: string; last?: string }[];
+  teams?: Record<string, { coachName?: string }>;
+  portal?: { transfers?: { first?: string; last?: string }[] } | null;
+  identity?: { first?: string; last?: string };
+}): Set<string> {
+  const used = new Set<string>();
+  const add = (first?: string, last?: string) => {
+    const key = `${first ?? ""} ${last ?? ""}`.trim().toLowerCase();
+    if (key && key !== "staff") used.add(key);
+  };
+  for (const pl of state.players ?? []) add(pl.first, pl.last);
+  for (const r of state.recruits ?? []) add(r.first, r.last);
+  for (const t of state.portal?.transfers ?? []) add(t.first, t.last);
+  for (const t of Object.values(state.teams ?? {})) {
+    if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.trim().toLowerCase());
+  }
+  if (state.identity?.first && state.identity?.last) add(state.identity.first, state.identity.last);
+  return used;
+}
+
 export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = false): { first: string; last: string } {
   for (let i = 0; i < 48; i++) {
     const first = pick(rng, FIRST_NAMES);
@@ -137,8 +161,13 @@ export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = fals
     used?.add(key);
     return { first, last };
   }
-  const first = pick(rng, FIRST_NAMES);
+  let first = pick(rng, FIRST_NAMES);
   let last = `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}`;
+  let guard = 0;
+  while (used?.has(`${first} ${last}`.toLowerCase()) && guard++ < 24) {
+    first = pick(rng, FIRST_NAMES);
+    last = `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}-${guard}`;
+  }
   if (uniqueLast && used && lastTaken(used, last)) last = `${last}-${pick(rng, ["Jr", "II", "III", "IV"])}`;
   used?.add(`${first} ${last}`.toLowerCase());
   return { first, last };

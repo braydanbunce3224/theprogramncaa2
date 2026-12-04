@@ -2,7 +2,7 @@ import type { CarouselBeat, CoachMove, GameState, Mail, NewsArticle, StaffRole }
 import { TEAM_BY_ID } from "./teams";
 import { hashString, mulberry32, type Rng } from "./rng";
 import { identityName } from "./engine-util";
-import { randomPersonName } from "./people-names";
+import { randomPersonName, activeNameSet } from "./people-names";
 import { roleLabel } from "./program";
 
 const ROLE_WORD: Record<StaffRole, string> = {
@@ -19,11 +19,9 @@ function coachNow(state: GameState, teamId: string) {
   if (teamId === state.playerTeamId) return identityName(state.identity);
   const stored = state.teams[teamId]?.coachName;
   if (stored && stored !== "Staff") return stored;
-  const used = new Set<string>();
-  for (const pl of state.players) used.add(`${pl.first} ${pl.last}`.toLowerCase());
-  for (const t of Object.values(state.teams)) if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
+  const used = activeNameSet(state);
   let name = "";
-  for (let i = 0; i < 8 && (!name || used.has(name.toLowerCase())); i++) {
+  for (let i = 0; i < 24 && (!name || used.has(name.toLowerCase())); i++) {
     const rng = mulberry32(state.seed ^ hashString(`burner-coach:${teamId}:${i}`));
     const p = randomPersonName(rng, used);
     name = `${p.first} ${p.last}`.replace(/\d+/g, "").trim();
@@ -116,12 +114,8 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
   const board = seatsOf(state);
   if (!board.length) return state;
   const byId = new Map(board.map((s) => [s.id, s]));
-  const used = new Set(board.map((s) => s.coach.toLowerCase()));
+  const used = activeNameSet(state);
   used.add(identityName(state.identity).toLowerCase());
-  for (const p of state.players) used.add(`${p.first} ${p.last}`.toLowerCase());
-  for (const t of Object.values(state.teams)) {
-    if (t.coachName && t.coachName !== "Staff") used.add(t.coachName.toLowerCase());
-  }
 
   const vacancies: Vacancy[] = [];
   const vacant = new Set<string>();

@@ -17,7 +17,7 @@ export { simRestLive, startLiveGame, stepLive, offeredCalls, OFF_OPTS, DEF_OPTS,
 import { continuePostseason } from "./selection";
 import { stampOutletBubbles } from "./ranks";
 import type { CoachAxis } from "./types";
-import { randomPersonName } from "./people-names";
+import { randomPersonName, activeNameSet } from "./people-names";
 import { snapshotPack } from "./names";
 import { applyChemistryWeek, teamChemistry, bustChemCache } from "./chemistry";
 import { makeContract, openingLetter } from "./contract";
@@ -97,9 +97,9 @@ export const MTES: MteTemplate[] = [
   { id: "sunshine", name: "Citrus Slam", site: "Daytona Beach", week: 1, size: 4, minPrestige: 50 },
 ];
 
-function rosterFor(seed: number, teamId: string, prestige: number): Player[] {
+function rosterFor(seed: number, teamId: string, prestige: number, shared?: Set<string>): Player[] {
   const rng = mulberry32(seed ^ hashString(teamId));
-  const used = new Set<string>();
+  const used = shared ?? new Set<string>();
   const out: Player[] = [];
   const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
   const order = ["PG", "SG", "SF", "PF", "C"] as const;
@@ -910,6 +910,7 @@ export function newDynasty(
   const season = eraDecade != null ? eraDecade : START_SEASON;
   const teams: Record<string, TeamRuntime> = {};
   const players: Player[] = [];
+  const coachUsed = new Set<string>();
   for (const t of TEAMS) {
     teams[t.id] = {
       id: t.id,
@@ -930,10 +931,9 @@ export function newDynasty(
       allWins: 0,
       allLosses: 0,
     };
-    players.push(...rosterFor(seed, t.id, t.prestige));
+    players.push(...rosterFor(seed, t.id, t.prestige, coachUsed));
   }
   // Assign a unique coach name to every CPU school at dynasty start.
-  const coachUsed = new Set<string>();
   for (const pl of players) coachUsed.add(`${pl.first} ${pl.last}`.toLowerCase());
   coachUsed.add(`${identity.first} ${identity.last}`.toLowerCase());
   for (const t of TEAMS) {
@@ -960,7 +960,7 @@ export function newDynasty(
     playerTeamId: teamId,
     teams: aligned,
     players,
-    recruits: recruitsFor(seed, season, teamId),
+    recruits: recruitsFor(seed, season, teamId, activeNameSet({ players, teams })),
     schedule,
     results: [],
     mail: [
@@ -1558,6 +1558,26 @@ function tempoShift(state: GameState, slot: GameSlot): number {
   return n;
 }
 
+
+const ratingCache = { key: "", map: new Map<string, number>() };
+function teamRating(state: GameState, id: string): number {
+  const key = `${state.season}:${state.week}:${state.players.length}`;
+  if (ratingCache.key !== key) {
+    ratingCache.key = key;
+    ratingCache.map = new Map();
+    const sums = new Map<string, { n: number; s: number }>();
+    for (const p of state.players) {
+      if (p.redshirt || !p.teamId) continue;
+      const row = sums.get(p.teamId) ?? { n: 0, s: 0 };
+      row.n += 1;
+      row.s += p.ovr ?? 60;
+      sums.set(p.teamId, row);
+    }
+    for (const [tid, row] of sums) ratingCache.map.set(tid, row.n ? row.s / row.n : 60);
+  }
+  return ratingCache.map.get(id) ?? state.teams[id]?.prestige ?? 60;
+}
+
 function simSlot(
   state: GameState,
   slot: GameSlot,
@@ -1567,11 +1587,7 @@ function simSlot(
   if (slot.resultId) return { ...state, liveGame: state.liveGame?.slotId === slot.id ? null : state.liveGame };
   let hs: number;
   let as: number;
-  const avgOvr = (id: string) => {
-    const ps = state.players.filter((p) => p.teamId === id && !p.redshirt);
-    if (!ps.length) return state.teams[id]?.prestige ?? 60;
-    return ps.reduce((s, p) => s + (p.ovr ?? 60), 0) / ps.length;
-  };
+  const avgOvr = (id: string) => teamRating(state, id);
   const ncaaEdge = slot.kind === "ncaa" ? (avgOvr(slot.homeId) - avgOvr(slot.awayId)) * 1.15 : 0;
   const simmed = forced
     ? null
