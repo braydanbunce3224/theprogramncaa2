@@ -450,7 +450,7 @@ function WatchList() {
         <>
           <p className="desk-head">{lead.name}</p>
           <p className="desk-note">
-            {lead.ppg.toFixed(1)} PPG · projection
+            {lead.ppg.toFixed(1)} PPG{lead.games > 0 ? "" : " · projection"}
             {lead.yours ? " · yours" : ` · ${TEAM_BY_ID[lead.teamId]?.abbr ?? ""}`}
           </p>
         </>

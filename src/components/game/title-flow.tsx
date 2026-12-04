@@ -475,7 +475,7 @@ function TeamSelect() {
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold">{t.name}</span>
-                    <span className="text-xs text-muted">{t.mascot} · {t.city} · {leagueName(conferenceInYear(t.id, year), year)}</span>
+                    <span className="text-xs text-muted">{t.mascot} · {t.city} · {leagueName(conferenceInYear(t.id, year), year)} · rating {t.prestige}</span>
                   </span>
                   <span className="text-[11px] font-bold tracking-wider text-gold uppercase">
                     {selectedTeamId === t.id ? "Yours" : "Job"}

@@ -223,9 +223,10 @@ html.is-framed .app-frame {
 }
 .feedback-dock {
   position: fixed;
-  left: 0.75rem;
+  left: auto;
   right: 0.75rem;
-  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  width: min(18rem, calc(100% - 1.5rem));
+  top: calc(env(safe-area-inset-top, 0px) + 5.5rem);
   bottom: auto;
   z-index: 35;
   pointer-events: none;
@@ -337,7 +338,13 @@ html.is-framed .app-frame {
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.75rem), transparent);
   mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.75rem), transparent);
 }
+.chip-row {
+  scrollbar-color: #3a2a55 #100818;
+  scrollbar-width: thin;
+}
 .chip-row::-webkit-scrollbar {
+  height: 6px;
+  background: #100818;
   display:none}
 .chip-row>button {
   flex:none}
@@ -3753,3 +3760,10 @@ html.title-booting .title-btn.is-queued,
   background: #3a2a55;
   border-radius: 4px;
 }
+
+html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
+  scrollbar-color: #3a2a55 #100818;
+  scrollbar-width: thin;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; background: #100818; }
+*::-webkit-scrollbar-thumb { background: #3a2a55; border-radius: 4px; }

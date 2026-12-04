@@ -256,9 +256,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
             <li>Tap Start game.</li>
             <li>Every possession, tap a play. The small type says what it does. A filled button is the counter.</li>
           </ol>
-          <button type="button" className="mt-3 min-h-12 w-full rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(lockPlan)}>
-            Start game
-          </button>
+          <p className="mt-3 text-sm text-muted">Start game is below.</p>
         </div>
         <p className="mt-1 text-sm text-muted">
           {siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
@@ -754,7 +752,7 @@ function FloorStrip({ state, live }: { state: GameState; live: LiveGame }) {
           const hot = (live.half === 1 && fouls >= 2) || (live.half >= 2 && fouls >= 4);
           return (
             <button key={p.id} type="button" className={hot ? "is-on" : ""} {...bindTap(() => subPlayer(p.id))}>
-              {p.last} · {fouls}F · {legs}{showUse && (p.usage ?? 0) > 0 ? ` · ${p.usage}` : ""}
+              {p.last} · {fouls}F · {legs}
             </button>
           );
         })}

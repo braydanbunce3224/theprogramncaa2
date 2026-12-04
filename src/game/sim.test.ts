@@ -235,3 +235,10 @@ test("no player reaches 50 and archive monsters are rewritten", () => {
   assert.ok(home.every((p) => p.pts < 50));
   assert.equal(repairArchiveLine("0", 71, 68), undefined);
 });
+
+test("a new league almost never hyphenates last names", () => {
+  const s = newDynasty("sacramento-state", 7, { careerMode: true });
+  const hyph = s.players.filter((p) => p.last.includes("-"));
+  const rate = hyph.length / s.players.length;
+  assert.ok(rate < 0.01, `${hyph.length} of ${s.players.length} hyphenated (${(rate * 100).toFixed(1)}%)`);
+});

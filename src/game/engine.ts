@@ -100,6 +100,7 @@ export const MTES: MteTemplate[] = [
 function rosterFor(seed: number, teamId: string, prestige: number, shared?: Set<string>): Player[] {
   const rng = mulberry32(seed ^ hashString(teamId));
   const used = shared ?? new Set<string>();
+  const teamLasts = new Set<string>();
   const out: Player[] = [];
   const minutes = [33, 32, 32, 31, 30, 14, 12, 10, 6, 0, 0, 0, 0];
   const order = ["PG", "SG", "SF", "PF", "C"] as const;
@@ -109,7 +110,7 @@ function rosterFor(seed: number, teamId: string, prestige: number, shared?: Set<
     const base = 68 + (prestige - 50) * 0.32;
     const decay = i < 5 ? i * 0.22 : 1.7 + (i - 5) * 0.75;
     const ovr = clamp(Math.round(base + gaussian(rng) * 2.0 - decay), 58, 93);
-    const name = randomPersonName(rng, used, true);
+    const name = randomPersonName(rng, used, true, teamLasts);
     out.push(makePlayer({
       id: `${teamId}-p${i}`,
       first: name.first,

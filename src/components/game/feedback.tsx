@@ -43,7 +43,7 @@ export function FeedbackToast() {
                   key={p.label}
                   className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.delta > 0 ? "bg-win/20 text-win" : p.delta < 0 ? "bg-loss/20 text-loss" : "bg-elevated text-muted"}`}
                 >
-                  {p.label} {p.delta > 0 ? `+${p.delta}` : p.delta}
+                  {p.label} {(p as { text?: string }).text ?? (p.delta > 0 ? `+${p.delta}` : p.delta)}
                 </span>
               ))}
             </div>

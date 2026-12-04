@@ -802,7 +802,7 @@ function walkOn(teamId, prestige, i, rng, used, season) {
 		"C"
 	][i % 5];
 	const ovr = clamp(Math.round(prestige * .42 + 40 + gaussian(rng) * 2.5 - i * 0.6), 55, 80);
-	const name = randomPersonName(rng, used, true);
+	const name = randomPersonName(rng, used, true, lastStems(roster).size ? new Set(roster.map((p) => `${p.first} ${p.last}`.toLowerCase())) : undefined);
 	return makePlayer({
 		id: `${teamId}-wo-${season}-${i}-${Math.floor(rng() * 1e6)}`,
 		first: name.first,
@@ -1400,6 +1400,7 @@ function makeJuco(season, n, stars, rng, _used, name) {
 }
 
 export function recruitsFor(seed, season, skipOfferId, seedUsed?: Set<string>): Recruit[] {
+	const classLasts = new Set<string>();
 	const rng = mulberry32(seed ^ season * 7919);
 	const out = [];
 	const used = seedUsed ?? /* @__PURE__ */ new Set();
@@ -1477,7 +1478,7 @@ export function recruitsFor(seed, season, skipOfferId, seedUsed?: Set<string>): 
 			iq: clamp(skills0.iq + freak.bump.iq, 40, 99)
 		} : skills0;
 		const roll = (b) => clamp(Math.round(18 + rng() * 50 + b), 8, 96);
-		const name = intl ? randomIntlName(rng, used, intl.country) : randomPersonName(rng, used);
+		const name = intl ? randomIntlName(rng, used, intl.country) : randomPersonName(rng, used, true, classLasts);
 		out.push({
 			id: `r-${season}-${n}`,
 			first: name.first,

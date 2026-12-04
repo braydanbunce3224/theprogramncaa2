@@ -581,7 +581,7 @@ export const useGame = create<Store>((set, get) => ({
             detail: identity.almaMaterId
               ? `${TEAM_BY_ID[identity.almaMaterId]?.name} is still home. That job will reach further later.`
               : "No alma mater on the file.",
-            parts: [{ label: "Rating", delta: school.prestige }],
+            parts: [{ label: "Rating", delta: 0, text: String(school.prestige) }],
           },
         });
         afterPaint(() => {

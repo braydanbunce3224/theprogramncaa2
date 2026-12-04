@@ -682,7 +682,7 @@ export interface Presser {
 export interface Feedback {
   title: string;
   detail: string;
-  parts: { label: string; delta: number }[];
+  parts: { label: string; delta: number; text?: string }[];
 }
 
 export interface MteTemplate {
