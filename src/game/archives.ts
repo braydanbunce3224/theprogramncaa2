@@ -150,36 +150,10 @@ export function repairStoredMonsters(state: GameState): GameState {
     return { ...r, recap: { ...r.recap!, homeLeaders: home, awayLeaders: away } };
   });
   const byId = new Map(results.map((r) => [r.id, r]));
-  const namesOn = (id: string) => {
-    const set = new Set<string>();
-    for (const p of state.players) {
-      if (p.teamId === id) set.add(`${p.first} ${p.last}`.toLowerCase());
-    }
-    for (const g of state.legends ?? []) {
-      if (g.teamId === id) set.add(g.name.toLowerCase());
-    }
-    return set;
-  };
   const log = (state.history?.log ?? []).map((row) => {
     if (!row.boxes?.length) return row;
     // Game ids repeat each season. Only the open season may borrow from state.results.
-    if (row.season !== state.season) {
-      let rowChanged = false;
-      const boxes = row.boxes.map((b) => {
-        if (!b.line) return b;
-        const home = namesOn(b.homeId);
-        const away = namesOn(b.awayId);
-        if (!home.size && !away.size) return { ...b, line: undefined };
-        const names = b.line.split(",").map((s) => s.replace(/\s+\d+$/, "").trim().toLowerCase()).filter(Boolean);
-        const known = names.some((n) => home.has(n) || away.has(n));
-        if (known) return b;
-        rowChanged = true;
-        return { ...b, line: undefined };
-      });
-      if (!rowChanged) return row;
-      changed = true;
-      return { ...row, boxes };
-    }
+    if (row.season !== state.season) return row;
     let rowChanged = false;
     const boxes = row.boxes.map((b) => {
       const res = byId.get(b.id);
