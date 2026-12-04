@@ -4,6 +4,7 @@ import { TEAMS, teamOf } from "@/game/teams";
 import { DIFFICULTY_OPTS, settingsOf } from "@/game/engine";
 import { bugReport, challengeCode, CHANGELOG, BUILD, downloadText, hostRoom, readRoom, writeChallengeSeed, writeRoom } from "@/game/sheet";
 import { bindTap } from "@/lib/tap";
+import { ContactTrigger } from "@/components/game/contact-sheet";
 import { readUiPrefs, subscribeUi, writeUiPrefs, type SimSpeed } from "@/game/ui-prefs";
 import type { Difficulty, GameState, LeagueSettings } from "@/game/types";
 
@@ -184,6 +185,7 @@ export function SettingsView() {
           <a href="/privacy.html" className="flex min-h-11 items-center rounded-lg bg-bg px-3 text-sm font-semibold text-accent">
             Privacy
           </a>
+          <ContactTrigger className="flex min-h-11 items-center rounded-lg bg-bg px-3 text-sm font-semibold text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none" />
         </div>
       </div>
     </div>

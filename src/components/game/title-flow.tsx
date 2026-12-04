@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/game/store";
+import { ContactTrigger } from "@/components/game/contact-sheet";
 import { CAREER_MAX_PRESTIGE, careerEligible, CONFERENCES, TEAM_BY_ID, TEAMS, inkOn } from "@/game/teams";
 import { conferenceInYear, leagueName, leagueShort } from "@/game/align";
 import { hasAnySave } from "@/game/persist";
@@ -175,6 +176,7 @@ function TitleScreen() {
         </div>
         {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
       </nav>
+      <ContactTrigger className="mx-auto mt-3 flex min-h-11 items-center text-xs text-muted underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">Contact</ContactTrigger>
     </div>
   );
 }

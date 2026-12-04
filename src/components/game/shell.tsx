@@ -32,6 +32,7 @@ import { unreadMail, settingsOf } from "@/game/engine";
 import { readUiPrefs, subscribeUi } from "@/game/ui-prefs";
 import type { View } from "@/game/types";
 import { bindTap } from "@/lib/tap";
+import { ContactSheet } from "@/components/game/contact-sheet";
 
 function BallIcon({ className }: { className?: string }) {
   return (
@@ -79,6 +80,7 @@ const MORE_VIEWS = new Set<View>(["inbox", "standings", "places", "records", "le
 export function Shell({ children }: { children: React.ReactNode }) {
   const { state, view, setView, leaveToTitle, showTutorial, openNames, clearFeedback, saveNow, simWeek, simSeason } = useGame();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const ui = useSyncExternalStore(subscribeUi, readUiPrefs, readUiPrefs);
   useEffect(() => {
@@ -179,6 +181,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </li>
         );
       })}
+      <li className="border-t border-border">
+        <button type="button" {...bindTap(() => { setMoreOpen(false); setContactOpen(true); })} className="flex min-h-12 w-full items-center px-4 text-sm font-semibold">
+          Contact / feedback
+        </button>
+      </li>
       <li className="border-t border-border">
         <button type="button" {...bindTap(() => { setMoreOpen(false); saveNow(); })} className="flex min-h-12 w-full items-center px-4 text-sm font-semibold">
           Save now
@@ -308,6 +315,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+      <ContactSheet open={contactOpen} onClose={() => setContactOpen(false)} />
       {moreOpen && (
         <div className="more-overlay" role="dialog" aria-label="Menu">
           <button type="button" className="more-dim" aria-label="Dismiss menu" {...bindTap(() => setMoreOpen(false))} />
