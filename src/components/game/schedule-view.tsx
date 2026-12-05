@@ -259,7 +259,7 @@ export function ScheduleView() {
       <div>
         <h1 className="font-display text-3xl">{locked ? "Schedule" : "Customize schedule"}</h1>
         <p className="mt-1 text-sm text-muted">
-          {live.length}/{MAX_GAMES} games
+          {live.filter((g) => g.kind !== "ncaa" && g.kind !== "nit" && g.kind !== "crown" && g.kind !== "conf-tourney").length}/{MAX_GAMES} games
           {live.some((g) => g.kind === "mte")
             ? ` · ${live.filter((g) => g.kind === "mte").length} classic`
             : ""}

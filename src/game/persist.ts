@@ -672,10 +672,14 @@ function putSlot(id: string, name: string, state: GameState, auto: boolean) {
 }
 
 export function listSaves(): SaveMeta[] {
-  if (isDesktop()) {
-    return [...desktopIndex].sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
-  }
-  return readIndex().sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
+  const raw = isDesktop()
+    ? [...desktopIndex]
+    : readIndex();
+  const live = raw.filter((m) => {
+    const body = isDesktop() ? desktopBodies.get(m.id) : readRaw(m.id);
+    return Boolean(body && tryHydrate(body));
+  });
+  return live.sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
 }
 
 function hydrateSave(parsed: GameState): GameState {

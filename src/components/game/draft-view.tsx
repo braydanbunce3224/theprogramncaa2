@@ -88,7 +88,7 @@ export function DraftView() {
 
       {rows.filter((r) => r.decided).map((r) => {
         const picked = (d?.league ?? []).find((p) => p.playerId === r.playerId);
-        const result = r.decided === "stay" ? "coming back" : picked ? `pick ${picked.pick}` : open.length ? "declared" : "undrafted";
+        const result = r.decided === "stay" ? "coming back" : picked && picked.pick <= 60 ? `pick ${picked.pick}` : open.length ? "declared" : "Undrafted";
         return (
           <p key={r.playerId} className="text-sm text-muted">
             {r.name} — {result}

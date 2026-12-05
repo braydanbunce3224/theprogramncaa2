@@ -295,7 +295,7 @@ function persist(s: GameState) {
     persistQueued = null;
     if (!q) return;
     const ok = writeSave(q);
-    if (!ok) persistFail?.("This device is out of save room. Delete an old file and try again.");
+    if (!ok) persistFail?.("Save failed, storage full. Export your save from Settings.");
   }, wait);
 }
 
@@ -308,7 +308,7 @@ function flushPersist() {
   persistQueued = null;
   if (q) {
     const ok = writeSave(q);
-    if (!ok) persistFail?.("This device is out of save room. Delete an old file and try again.");
+    if (!ok) persistFail?.("Save failed, storage full. Export your save from Settings.");
   }
 }
 
@@ -445,7 +445,7 @@ export const useGame = create<Store>((set, get) => ({
 
   hydrate: () => {
     hookPersistFlush();
-    persistFail = (msg) => set({ toast: msg, saves: listSaves() });
+    persistFail = (msg) => set({ toast: msg || "Save failed, storage full. Export your save from Settings.", saves: listSaves() });
     void whenSavesReady().then(() => {
     loadSavedNames();
     const current = get();
@@ -1569,6 +1569,11 @@ export const useGame = create<Store>((set, get) => ({
     }
     if (draftWaiting(s)) {
       set({ view: "draft", toast: "Stay or go first. An underclassman has a decision to make." });
+      return;
+    }
+    const rosterSize = s.players.filter((p) => p.teamId === s.playerTeamId).length;
+    if (rosterSize > 13) {
+      set({ view: "roster", toast: `Release ${rosterSize - 13} player${rosterSize - 13 === 1 ? "" : "s"} to get to 13 before next season.` });
       return;
     }
     if (campWaiting(s)) {

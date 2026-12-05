@@ -174,7 +174,8 @@ export function reviewContract(state: GameState): ContractReview {
   let decision: ContractReview["decision"] = "continue";
   if (remainingAfter <= 0 && standing) decision = "extend";
   else if (canFire && remainingAfter <= 0) decision = "fire";
-  else if (canFire && !standing && state.adHeat < 34 && catastrophic) decision = "fire";
+  else if (canFire && !standing && (catastrophic || state.adHeat < 40)) decision = "fire";
+  else if (!standing && (state.reportCard?.overall === "F" || state.reportCard?.overall === "D")) decision = "continue";
   const school = TEAM_BY_ID[state.playerTeamId]?.name ?? "The school";
   const offer = decision === "extend" ? makeContract(state.playerTeamId, state.season + 1, c.yearOnJob + 1) : undefined;
   const jobs = decision === "fire" || decision === "extend" ? jobOffers(state, rng, standing) : [];
@@ -300,6 +301,7 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     contractReview: review ? { ...review, resolved: true } : null,
     offseasonReport: null,
     selection: null,
+    draft: null,
     reportCard: null,
     potw: [],
     awards: [],
@@ -318,7 +320,7 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     teams: {
       ...state.teams,
       [prev]: { ...state.teams[prev]!, coachName: "Staff" },
-      [teamId]: { ...state.teams[teamId]!, coachName: name, coachYear: 1, wins: 0, losses: 0, confW: 0, confL: 0 },
+      [teamId]: { ...state.teams[teamId]!, coachName: name, coachYear: 1, wins: 0, losses: 0, confW: 0, confL: 0, homeW: 0, homeL: 0, homeStreak: 0 },
     },
     news: followed ? [{
       id: `follow-${state.season}-${teamId}`,

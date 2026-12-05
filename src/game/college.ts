@@ -278,7 +278,7 @@ export function takeBalanced<T extends { pos: string }>(ranked: T[], size: numbe
 }
 
 function seatDraft(league: DraftPick[]): DraftPick[] {
-  const ranked = [...league].sort((a, b) => b.ovr - a.ovr || a.pick - b.pick);
+  const ranked = [...league].sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0) || a.pick - b.pick);
   return ranked.map((p, i) => ({
     ...p,
     pick: i + 1,
