@@ -832,6 +832,7 @@ export const useGame = create<Store>((set, get) => ({
       try {
         const next = lockSchedule(s);
         if (bootGen !== gen) return;
+        set({ seasonRun: null });
         apply(get, set, next, {
           starting: false,
           busy: null,
@@ -1560,7 +1561,7 @@ export const useGame = create<Store>((set, get) => ({
     });
   },
   nextSeason: () => {
-    const s = get().state;
+    let s = get().state;
     if (!s) return;
     if (get().busy) return;
     if (s.retired) {
@@ -1571,7 +1572,7 @@ export const useGame = create<Store>((set, get) => ({
       set({ view: "draft", toast: "Stay or go first. An underclassman has a decision to make." });
       return;
     }
-    const rosterSize = s.players.filter((p) => p.teamId === s.playerTeamId).length;
+    const rosterSize = s!.players.filter((p) => p.teamId === s!.playerTeamId).length;
     if (rosterSize > 13) {
       set({ view: "roster", toast: `Release ${rosterSize - 13} player${rosterSize - 13 === 1 ? "" : "s"} to get to 13 before next season.` });
       return;
@@ -1592,11 +1593,31 @@ export const useGame = create<Store>((set, get) => ({
       });
       return;
     }
-    const yours = s.players.filter((p) => p.teamId === s.playerTeamId && !p.redshirt);
+    const yours = s!.players.filter((p) => p.teamId === s!.playerTeamId && !p.redshirt);
     const minutes = yours.reduce((n, p) => n + (p.mpg || 0), 0);
     const ids = (s.depth?.ids?.filter(Boolean) ?? []);
     const starters = ids.length >= 5 ? ids.length : yours.slice().sort((a, b) => b.mpg - a.mpg).slice(0, 5).length;
-    if (starters < 5 || minutes < 190 || minutes > 200) {
+    if (minutes < 200) {
+      const live = yours.filter((p) => !p.redshirt && !(p.injury && p.injury.weeksLeft > 0));
+      const byOvr = [...live].sort((a, b) => b.ovr - a.ovr);
+      const plan = new Map<string, number>();
+      byOvr.forEach((p, i) => plan.set(p.id, i < 5 ? [33, 32, 32, 31, 30][i] ?? 30 : [14, 12, 10, 6][i - 5] ?? 0));
+      let total = [...plan.values()].reduce((n, v) => n + v, 0);
+      let g = 0;
+      while (total < 200 && byOvr.length && g++ < 40) {
+        const id = byOvr[(g - 1) % byOvr.length]!.id;
+        const cur = plan.get(id) ?? 0;
+        if (cur < 36) { plan.set(id, cur + 1); total++; }
+      }
+      let filled = s;
+      for (const p of s.players) {
+        if (p.teamId !== s.playerTeamId) continue;
+        filled = setPlayerMpg(filled, p.id, plan.get(p.id) ?? 0);
+      }
+      s = filled;
+      if (!s) return;
+      set({ toast: "Auto rotation filled the minutes to 200." });
+    } else if (starters < 5 || minutes > 200) {
       set({ view: "roster", toast: `Set the rotation first. ${Math.min(starters, 5)}/5 starters, ${minutes}/200 minutes.` });
       return;
     }
@@ -1606,6 +1627,7 @@ export const useGame = create<Store>((set, get) => ({
       if (bootGen !== gen) return;
       try {
         const next = startNextSeason(s);
+        set({ seasonRun: null });
         apply(get, set, next, {
           view: "schedule",
           feedback: {

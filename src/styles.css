@@ -3767,3 +3767,5 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
 }
 *::-webkit-scrollbar { width: 8px; height: 8px; background: #100818; }
 *::-webkit-scrollbar-thumb { background: #3a2a55; border-radius: 4px; }
+
+.toast { bottom: 5.5rem; }

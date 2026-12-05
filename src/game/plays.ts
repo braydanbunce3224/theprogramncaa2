@@ -949,10 +949,12 @@ export function playMenu(state, side): CallOption[] {
 function autoSub(state) {
 	const live = state.liveGame;
 	if (!live || state.settings?.autoSubs === false) return state;
+	const clockLeft = live.clock ?? 0;
+	if (clockLeft <= 30 && live.half <= 2) return state;
 	let next = state;
 	const sides = [
-		{ key: "homeOn", id: live.homeId, lines: live.homeLines },
-		{ key: "awayOn", id: live.awayId, lines: live.awayLines },
+		{ key: "homeOn", id: live.homeId, lines: live.homeLines, stints: live.homeStints ?? {} },
+		{ key: "awayOn", id: live.awayId, lines: live.awayLines, stints: live.awayStints ?? {} },
 	];
 	for (const side of sides) {
 		const on = live[side.key] ?? [];
@@ -960,16 +962,17 @@ function autoSub(state) {
 		for (const id of on) {
 			const row = side.lines?.find((l) => l.id === id);
 			const fouls = row?.pf ?? 0;
-			const played = row?.min ?? 0;
+			const stint = side.stints[id] ?? 0;
 			const trouble = (live.half === 1 && fouls >= 3) || (live.half >= 2 && fouls >= 4);
-			const tired = played >= 28;
+			const tired = stint >= 8;
 			if (!trouble && !tired) continue;
-			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5);
+			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) <= 0);
 			const inn = bench.sort((a, b) => b.ovr - a.ovr)[0];
 			const out = roster.find((p) => p.id === id);
 			if (!inn || !out) continue;
 			const swapped = on.map((x) => x === id ? inn.id : x);
-			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, log: [{ t: clockLabel(live.half, live.clock), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
+			const stints = { ...side.stints, [id]: -3, [inn.id]: 0 };
+			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, [side.key === "homeOn" ? "homeStints" : "awayStints"]: stints, log: [{ t: clockLabel(live.half, live.clock), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
 			break;
 		}
 	}
@@ -1126,6 +1129,14 @@ function onePoss(state) {
 	const live = state.liveGame;
 	if (!live || live.done) return state;
 	const tick = (live.ticks ?? 0) + 1;
+	const tickStints = (on, stints) => {
+		const next = { ...(stints ?? {}) };
+		for (const id of on ?? []) next[id] = Math.max(0, (next[id] ?? 0) + 0.4);
+		for (const id of Object.keys(next)) if (!(on ?? []).includes(id) && next[id] < 0) next[id] = Math.min(0, next[id] + 0.4);
+		return next;
+	};
+	live.homeStints = tickStints(live.homeOn, live.homeStints);
+	live.awayStints = tickStints(live.awayOn, live.awayStints);
 	const rng = mulberry32((Math.imul((state.seed ^ hashString(String(live.slotId))) >>> 0, 0x9e3779b1) ^ Math.imul(tick, 0x85ebca6b) ^ Math.imul((live.clock | 0) + 1, 0xc2b2ae35) ^ Math.imul((live.homeScore | 0) + 1, 0x27d4eb2f) ^ Math.imul((live.awayScore | 0) + 3, 0x165667b1) ^ Math.imul(live.half | 0, 0x94d049bb)) >>> 0);
 	const offId = live.poss === "home" ? live.homeId : live.awayId;
 	const defId = live.poss === "home" ? live.awayId : live.homeId;

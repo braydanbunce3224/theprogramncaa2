@@ -456,6 +456,10 @@ export function parkPair(home: RecapPlayer[], away: RecapPlayer[]) {
 export function finishRealism(homeLines: RecapPlayer[], awayLines: RecapPlayer[], _homeR: Player[], _awayR: Player[], _rng: Rng) {
   const legal = (lines: RecapPlayer[]) => {
     for (const p of lines) {
+      if ((p.min ?? 0) <= 0) {
+        p.pts = 0; p.fgm = 0; p.fga = 0; p.tpm = 0; p.tpa = 0; p.ftm = 0; p.fta = 0; p.reb = 0; p.ast = 0; p.pf = 0;
+        continue;
+      }
       if ((p.tpm ?? 0) > (p.tpa ?? 0)) p.tpm = p.tpa ?? 0;
       if (p.fgm > p.fga) p.fgm = p.fga;
       if ((p.ftm ?? 0) > (p.fta ?? 0)) p.ftm = p.fta ?? 0;

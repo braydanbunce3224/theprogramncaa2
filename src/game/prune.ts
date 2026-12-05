@@ -13,7 +13,7 @@ export function pruneHistory(state: GameState): GameState {
     return r.homeId === you || r.awayId === you;
   }).map((r) => {
     const rs = (r as any).season;
-    if (rs != null && rs < season) {
+    if (rs != null && rs < season - 2) {
       const { tape, log, homeBox, awayBox, recap, ...rest } = r as any;
       return rest;
     }

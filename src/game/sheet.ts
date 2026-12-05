@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 40;
+export const BUILD = 41;
 
 export const CHANGELOG = [
+  "Build 41: history pruning reverted, 0-minute lines are zeros, subs wait 8 straight minutes, and a short rotation fills itself.",
   "Build 40: long careers save and load, the draft matches the mock, the roster caps at 13, a bad year puts you on the hot seat, and a job change shows the new school's departures.",
   "Build 39: 5-stars wait until week 3 on every path, sub lines show the clock, draft picks land near the mock, short rosters reach 200 minutes, and the first dynasty asks about the tutorial.",
   "Build 38: Sim to the offseason has a real Yes and Stop, shows progress, and keeps a backup save. 5-stars wait until week 3, auto-subs log, and pre-1980 odds are hidden.",

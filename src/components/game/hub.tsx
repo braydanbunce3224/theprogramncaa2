@@ -885,8 +885,9 @@ function RecordsStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
   const tease = rivalryTease(state);
-  const book = state.recordBook;
-  const line = book && book.allW + book.allL > 0 ? `This job ${book.allW}-${book.allL}` : tease.note;
+  const rivals = state.schedule.filter((g) => g.resultId && (g.homeId === state.playerTeamId || g.awayId === state.playerTeamId));
+  const h2h = rivals.length ? `${rivals.filter((g) => { const r = state.results.find((x) => x.id === g.resultId); return r && ((r.homeId === state.playerTeamId && r.homeScore > r.awayScore) || (r.awayId === state.playerTeamId && r.awayScore > r.homeScore)); }).length}-${rivals.length - rivals.filter((g) => { const r = state.results.find((x) => x.id === g.resultId); return r && ((r.homeId === state.playerTeamId && r.homeScore > r.awayScore) || (r.awayId === state.playerTeamId && r.awayScore > r.homeScore)); }).length}` : tease.note;
+  const line = h2h;
   return (
     <button type="button" className="desk-tile" {...bindTap(() => setView("records"))}>
       <p className="desk-kicker">Record book</p>
