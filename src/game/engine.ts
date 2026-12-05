@@ -2302,7 +2302,7 @@ export function visitRecruit(state: GameState, id: string): { state: GameState; 
     const interest = { ...x.interest, [state.playerTeamId]: clamp(seedHeat(x, state.playerTeamId) + bump + pipelineBonus(x, state.playerTeamId), 0, 99) };
     let committedTo = x.committedTo;
     const prevCommit = x.committedTo;
-    if (prevCommit && prevCommit !== state.playerTeamId && settingsOf(state).flipsOn) {
+    if (prevCommit && prevCommit !== state.playerTeamId && settingsOf(state).flipsOn && !(x.stars >= 5 && state.week < 3)) {
       const them = interest[prevCommit] ?? prestigeFit(x, prevCommit);
       const us = interest[state.playerTeamId] ?? 0;
       if (us > them + 5 && rng() < 0.28 + (us - them) / 90) {
@@ -2345,8 +2345,8 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
       ? { state: forced.state, feedback: { title: `${r.first} committed`, detail: "God Mode. The pledge is in.", parts: [{ label: "Commit", delta: 1 }] } }
       : { state, feedback: { title: "No", detail: "", parts: [] } };
   }
-  if ((r.stars >= 5 || r.ovr >= 84) && state.week < 3 && state.phase === "regular") {
-    return { state, feedback: { title: "Too early", detail: `${r.first} ${r.last} won't commit before week 3.`, parts: [] } };
+  if ((r.stars >= 5 || r.ovr >= 84) && state.week < 3 && state.phase !== "offseason") {
+    return { state, feedback: { title: "Not yet", detail: "He wants to see more before committing (week 3+).", parts: [] } };
   }
   const asked = r.signAsk?.season === state.season && r.signAsk.week === state.week;
   if (asked && r.signAsk && !r.signAsk.hit) {

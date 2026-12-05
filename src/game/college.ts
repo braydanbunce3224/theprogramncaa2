@@ -278,12 +278,8 @@ export function takeBalanced<T extends { pos: string }>(ranked: T[], size: numbe
 }
 
 function seatDraft(league: DraftPick[]): DraftPick[] {
-  const first = takeBalanced(league, 30);
-  const firstIds = new Set(first.map((p) => p.playerId));
-  const second = takeBalanced(league.filter((p) => !firstIds.has(p.playerId)), 30);
-  const secondIds = new Set(second.map((p) => p.playerId));
-  const rest = league.filter((p) => !firstIds.has(p.playerId) && !secondIds.has(p.playerId));
-  return [...first, ...second, ...rest].map((p, i) => ({
+  const ranked = [...league].sort((a, b) => b.ovr - a.ovr || a.pick - b.pick);
+  return ranked.map((p, i) => ({
     ...p,
     pick: i + 1,
     round: i < 30 ? 1 : 2,

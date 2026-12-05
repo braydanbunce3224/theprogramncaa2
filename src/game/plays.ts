@@ -969,7 +969,7 @@ function autoSub(state) {
 			const out = roster.find((p) => p.id === id);
 			if (!inn || !out) continue;
 			const swapped = on.map((x) => x === id ? inn.id : x);
-			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, log: [{ t: clockLabel(live), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
+			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, log: [{ t: clockLabel(live.half, live.clock), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
 			break;
 		}
 	}

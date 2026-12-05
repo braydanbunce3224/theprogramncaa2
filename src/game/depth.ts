@@ -55,11 +55,9 @@ export function mockBoard(state: GameState): DraftPick[] {
   const ranked = state.players
     .filter((p) => !p.redshirt && (p.year < 4 || p.ovr >= 82))
     .slice()
-    .sort((a, b) => draftScore(b) - draftScore(a) || b.ovr - a.ovr);
-  const first = takeBalanced(ranked, 30);
-  const firstIds = new Set(first.map((p) => p.id));
-  const second = takeBalanced(ranked.filter((p) => !firstIds.has(p.id)), 30);
-  return [...first, ...second].map((p, i) => stampPro({
+    .sort((a, b) => draftScore(b) - draftScore(a) || b.ovr - a.ovr)
+    .slice(0, 60);
+  return ranked.map((p, i) => stampPro({
     playerId: p.id,
     name: `${p.first} ${p.last}`,
     pos: p.pos,

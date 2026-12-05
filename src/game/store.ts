@@ -127,6 +127,8 @@ interface Store {
   starting: boolean;
   busy: string | null;
   seasonRun: SeasonRun | null;
+  tutoPrompt: boolean;
+  dismissTuto: (yes: boolean) => void;
   seek: string;
   focusTeamId: string | null;
   focusPlayerId: string | null;
@@ -432,6 +434,7 @@ export const useGame = create<Store>((set, get) => ({
   starting: false,
   busy: null,
   seasonRun: null,
+  tutoPrompt: false,
   seek: "",
   focusTeamId: null,
   focusPlayerId: null,
@@ -570,13 +573,14 @@ export const useGame = create<Store>((set, get) => ({
           });
           const state = patchSettings(state0, { difficulty: get().draftDifficulty, godMode: get().draftGodMode });
           if (bootGen !== gen) return;
-          const tuto = tutorialDone() ? "hub" : "tutorial";
-          rememberView(tuto as View, true);
+          const showTuto = !tutorialDone();
+          rememberView("hub", true);
           set({
             starting: false,
             busy: null,
             state,
-            view: tuto as View,
+            view: "hub",
+            tutoPrompt: showTuto,
           feedback: {
             title: `${identityName(identity)} at ${school.name}`,
             detail: identity.almaMaterId
@@ -788,6 +792,7 @@ export const useGame = create<Store>((set, get) => ({
       starting: false,
       busy: null,
       seasonRun: null,
+    tutoPrompt: false,
       selectedTeamId: null,
       toast: null,
       feedback: null,
@@ -797,6 +802,10 @@ export const useGame = create<Store>((set, get) => ({
   },
 
   showTutorial: () => set({ view: "tutorial" }),
+  dismissTuto: (yes) => {
+    setTutorialDone(true);
+    set({ tutoPrompt: false, view: yes ? "tutorial" : "hub" });
+  },
   skipTutorial: () => {
     setTutorialDone(true);
     const s = get().state;
@@ -1427,6 +1436,16 @@ export const useGame = create<Store>((set, get) => ({
     const benchMin = [14, 12, 10, 6];
     const plan = new Map<string, number>();
     ranked.forEach((p, i) => plan.set(p.id, i < 5 ? starterMin[i] : (benchMin[i - 5] ?? 0)));
+    let total = [...plan.values()].reduce((n, v) => n + v, 0);
+    let guard = 0;
+    while (total < 200 && ranked.length && guard++ < 40) {
+      const i = (guard - 1) % ranked.length;
+      const id = ranked[i]!.id;
+      const curMin = plan.get(id) ?? 0;
+      if (curMin >= 36) continue;
+      plan.set(id, curMin + 1);
+      total++;
+    }
     let s = cur;
     for (const p of cur.players) {
       if (p.teamId !== cur.playerTeamId) continue;

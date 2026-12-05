@@ -95,7 +95,7 @@ export function Hub() {
       <div className="gym-main">
       <div className="scoreboard">
         <p className="scoreboard-kicker">
-          {identityName(state.identity)} · {phaseLabel(state.phase, state.week)}
+          {identityName(state.identity)} · {headerPhase(state)}
           {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${seasonSpan(state.season)}`}
         </p>
         <h1 className="scoreboard-name">{school.name}</h1>
@@ -227,7 +227,7 @@ export function Hub() {
         <div className="rounded-xl border border-border bg-elevated p-4">
           <p className="text-xs tracking-[0.16em] text-muted uppercase">{seasonRun.active ? "Simulating the year" : "Season sim"}</p>
           <p className="font-display mt-1 text-2xl">
-            {phaseLabel(state.phase, state.week)}
+            {headerPhase(state)}
             {state.phase === "regular" ? ` · ${weekDateLabel(state.season, state.week)}` : ` · ${seasonSpan(state.season)}`} · {t.wins}-{t.losses}
           </p>
           {seasonRun.active && (
@@ -793,9 +793,17 @@ function AnalyticsStrip() {
   );
 }
 
+function headerPhase(state: { phase: string; week: number; playerTeamId: string; selection?: { nit?: string[]; crown?: string[] } | null }): string {
+  const inIt = (list?: string[]) => (list ?? []).includes(state.playerTeamId);
+  if (state.phase === "crown" && !inIt(state.selection?.crown)) return "Postseason";
+  if (state.phase === "nit" && !inIt(state.selection?.nit)) return "Postseason";
+  return phaseLabel(state.phase, state.week);
+}
+
 function MarketStrip() {
   const { state, setView } = useGame();
   if (!state) return null;
+  if (state.eraDecade != null && state.eraDecade < 1980) return null;
   const next = nextYourGame(state);
   const line = next ? hangLine(state, next) : null;
   const home = line ? TEAM_BY_ID[line.homeId] : null;
