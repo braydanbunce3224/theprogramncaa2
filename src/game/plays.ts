@@ -534,6 +534,8 @@ export function startLiveGame(state) {
 		htAdj: false,
 		homeLines: availableRoster(state, g.homeId).slice(0, 13).map(blankLine),
 		awayLines: availableRoster(state, g.awayId).slice(0, 13).map(blankLine),
+		homeOn: availableRoster(state, g.homeId).slice().sort((a, b) => b.mpg - a.mpg).slice(0, 5).map((p) => p.id),
+		awayOn: availableRoster(state, g.awayId).slice().sort((a, b) => b.mpg - a.mpg).slice(0, 5).map((p) => p.id),
 		timeoutsHome: 4,
 		timeoutsAway: 4,
 		shots: [],
@@ -1054,6 +1056,7 @@ export function simRestLive(state, opts = {}) {
 			};
 			break;
 		}
+		s = autoSub(s);
 		s = onePoss(s);
 	}
 	if (held) return s;

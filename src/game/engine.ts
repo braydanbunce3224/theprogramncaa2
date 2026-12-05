@@ -1949,10 +1949,7 @@ function cpuRecruitWeek(state: GameState, rng: Rng): GameState {
     if (!best) return { ...r, interest };
     const heat = best[1];
     const elite = r.stars >= 5 || r.ovr >= 84;
-    if (elite && state.week < 3) {
-      const rival = ranked[1]?.[1] ?? 0;
-      if (!(heat >= 100 && heat - rival >= 20)) return { ...r, interest };
-    }
+    if (elite && state.week < 3) return { ...r, interest };
     const p = heat >= 80 ? 0.2 : heat >= 68 ? 0.11 : heat >= 58 ? 0.05 : 0;
     const late = state.week >= 10 ? 0.1 : state.week >= 6 ? 0.04 : 0;
     if (rng() < p + late) {
@@ -2347,6 +2344,9 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
     return forced.ok
       ? { state: forced.state, feedback: { title: `${r.first} committed`, detail: "God Mode. The pledge is in.", parts: [{ label: "Commit", delta: 1 }] } }
       : { state, feedback: { title: "No", detail: "", parts: [] } };
+  }
+  if ((r.stars >= 5 || r.ovr >= 84) && state.week < 3 && state.phase === "regular") {
+    return { state, feedback: { title: "Too early", detail: `${r.first} ${r.last} won't commit before week 3.`, parts: [] } };
   }
   const asked = r.signAsk?.season === state.season && r.signAsk.week === state.week;
   if (asked && r.signAsk && !r.signAsk.hit) {

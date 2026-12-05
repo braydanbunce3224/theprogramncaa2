@@ -78,7 +78,7 @@ const MORE: { id: View; label: string; icon: typeof LayoutGrid; hint: string }[]
 const MORE_VIEWS = new Set<View>(["inbox", "standings", "places", "records", "leaders", "bracketology", "news", "podcasts", "merch", "bracket", "team", "saves", "selection", "names", "hof", "contract", "compliance", "analytics", "market", "draft", "camp", "awards", "settings", "search", "burner", "program", "player", "archives"]);
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { state, view, setView, leaveToTitle, showTutorial, openNames, clearFeedback, saveNow, simWeek, simSeason, busy, starting } = useGame();
+  const { state, view, setView, leaveToTitle, showTutorial, openNames, clearFeedback, saveNow, simWeek, simSeason, busy, starting, seasonRun, stopSeason } = useGame();
   const [moreOpen, setMoreOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [help, setHelp] = useState(false);
@@ -319,6 +319,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {(busy || starting) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-bg/60">
           <p className="rounded-xl bg-elevated px-5 py-3 text-sm font-semibold">{busy || "Working…"}</p>
+        </div>
+      )}
+      {seasonRun?.active && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-bg/70 px-6">
+          <div className="w-full max-w-sm rounded-xl bg-elevated p-5 text-center">
+            <p className="font-semibold">{seasonRun.label || "Simming postseason…"}</p>
+            <button type="button" className="mt-4 min-h-12 w-full rounded-lg bg-accent font-semibold text-accent-fg" onClick={stopSeason}>
+              Stop
+            </button>
+          </div>
         </div>
       )}
       {moreOpen && (

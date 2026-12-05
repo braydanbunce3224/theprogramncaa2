@@ -261,7 +261,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
         </div>
         <p className="mt-1 text-sm text-muted">
           {siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
-          {state.eraDecade === 1960 ? "" : line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
+          {(state.eraDecade != null && state.eraDecade < 1980) ? "" : line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
         </p>
         {series && (
           <p className="mt-1 text-xs text-muted">

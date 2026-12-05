@@ -190,6 +190,16 @@ export function Hub() {
               : "Sim the rest of the year? It stops on Selection Sunday so you can watch the show."}
           </p>
         )}
+        {showSims && confirmSim && state.phase !== "regular" && (
+          <>
+            <button type="button" className="span-2 min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setConfirmSim(false); simSeason(); })}>
+              Sim to the offseason
+            </button>
+            <button type="button" className="span-2 min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(() => setConfirmSim(false))}>
+              Stop
+            </button>
+          </>
+        )}
         {showSims && state.phase === "regular" && (
           <>
             <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>

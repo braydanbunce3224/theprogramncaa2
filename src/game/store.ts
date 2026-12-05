@@ -22,7 +22,7 @@ import { addCustomSchool, type CustomSchoolInput } from "./custom-schools";
 import { noteError } from "./diag";
 import { revealSelection } from "./selection";
 import { applyMailReply } from "./mail";
-import { deleteSlot, listSaves, loadSave, loadSlot, readSaveText, saveNamed, saveText, setTutorialDone, tutorialDone, whenSavesReady, writeSave, type SaveMeta } from "./persist";
+import { deleteSlot, keepBackup, listSaves, loadSave, loadSlot, readSaveText, saveNamed, saveText, setTutorialDone, tutorialDone, whenSavesReady, writeSave, type SaveMeta } from "./persist";
 import { pruneHistory, compactArchive } from "./prune";
 import { unlockAchievementSync } from "./steam/unlock";
 import { readChallengeSeed } from "./sheet";
@@ -270,6 +270,7 @@ export interface SeasonLine {
 export interface SeasonRun {
   active: boolean;
   lines: SeasonLine[];
+  label?: string;
 }
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let persistQueued: GameState | null = null;
@@ -951,7 +952,8 @@ export const useGame = create<Store>((set, get) => ({
       return;
     }
     const token = ++seasonToken;
-    set({ seasonRun: { active: true, lines: get().seasonRun?.lines ?? [] }, toast: null, view: "hub", feedback: null });
+    keepBackup(s);
+    set({ seasonRun: { active: true, lines: get().seasonRun?.lines ?? [], label: "Simming postseason…" }, toast: null, view: "hub", feedback: null });
     const step = () => {
       if (seasonToken !== token) return;
       const cur = get().state;
@@ -993,12 +995,13 @@ export const useGame = create<Store>((set, get) => ({
         const show = next.phase === "selection" && !next.selection?.revealed;
         const stuck = `${next.phase}:${next.week}:${next.results.length}` === mark;
         const halt = !done && !show ? haltAfter(cur, next) : null;
+        const round = next.phase === "ncaa" ? "NCAA Tournament" : next.phase === "nit" ? "NIT" : next.phase === "crown" ? "CBI" : next.phase === "conference" ? "Conference tournament" : next.phase === "selection" ? "Selection Sunday" : "the postseason";
         set({
           state: next,
           starting: false,
           busy: null,
           view: show ? "selection" : "hub",
-          seasonRun: { active: !done && !show && !stuck && !halt, lines },
+          seasonRun: { active: !done && !show && !stuck && !halt, lines, label: `Simming postseason… ${round}` },
           toast: done ? "The year is in the book." : show ? "Selection Sunday. Watch the show, then sim season to play March." : halt ? `Stopped for ${halt}.` : stuck ? "Nothing left to sim." : null,
         });
         if (done || show || stuck || halt || seasonToken !== token) return;

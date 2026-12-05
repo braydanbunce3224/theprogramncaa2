@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 37;
+export const BUILD = 38;
 
 export const CHANGELOG = [
+  "Build 38: Sim to the offseason has a real Yes and Stop, shows progress, and keeps a backup save. 5-stars wait until week 3, auto-subs log, and pre-1980 odds are hidden.",
   "Build 37: NCAA loss no longer dumps you into the CBI. March buttons, era plays, auto-subs, and elite commits wait until week 3.",
   "Build 36: scoreboard, contract, camp, rotation, draft, recruiting, possessions, minutes, and desktop polish.",
   "Contact / feedback button added.",

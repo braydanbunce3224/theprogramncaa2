@@ -743,6 +743,11 @@ export function loadSlot(id: string): GameState | null {
   return loadCandidates(id);
 }
 
+export function keepBackup(state: GameState): void {
+  try { putSlot("backup", "Last good autosave", state, true); }
+  catch (e) { console.error(e); }
+}
+
 export function writeSave(state: GameState): boolean {
   if (isDesktop() && window.desktop) {
     try {
