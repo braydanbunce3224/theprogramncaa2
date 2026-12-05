@@ -962,11 +962,19 @@ export interface CarouselBeat {
   recap?: boolean;
 }
 
+export interface CarouselOpening {
+  teamId: string;
+  school: string;
+  outName: string;
+  inName: string | null;
+}
+
 export interface CarouselSession {
   season: number;
   beats: CarouselBeat[];
   index: number;
   done: boolean;
+  openings: CarouselOpening[];
 }
 
 export interface SnakeTalk {

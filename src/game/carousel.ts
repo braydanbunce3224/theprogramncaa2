@@ -384,11 +384,22 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     text: "The coaching carousel is open. Jobs move one at a time.",
   };
 
+  const openings = vacancies.map((v) => {
+    const hire = hires.get(v.id);
+    const taken = reserved?.id === v.id;
+    return {
+      teamId: v.id,
+      school: schoolName(v.id),
+      outName: v.outName,
+      inName: taken ? null : hire?.inName || null,
+    };
+  });
+
   return {
     ...state,
     teams,
     coachMoves: (state.coachMoves ?? []).filter((m) => m.season !== state.season),
-    carousel: { season: state.season, beats, index: 0, done: false },
+    carousel: { season: state.season, beats, index: 0, done: false, openings },
     news: [article, ...state.news.filter((n) => n.id !== article.id)].slice(0, 60),
     mail: state.mail.filter((m) => m.id !== `asst-job-${state.season}`),
   };
@@ -542,7 +553,7 @@ export function stayAtSchool(state: GameState): GameState {
       applied: false,
     };
     beats[session.index] = hired;
-    next = applyBeat({ ...state, carousel: { ...session, beats } }, hired);
+    next = applyBeat({ ...state, carousel: { ...session, beats, openings: (session.openings ?? []).map((o) => o.teamId === beat.teamId ? { ...o, inName: hired.inName } : o) } }, hired);
     beats = (next.carousel?.beats ?? beats).map((b, i) =>
       i === session.index ? { ...b, applied: true, decision: undefined, inName: hired.inName, note: hired.note } : b,
     );
@@ -575,10 +586,11 @@ export function finishUserCarousel(state: GameState): GameState {
   const beat = session.beats[session.index];
   if (!beat?.yours) return state;
   const taken = state.playerTeamId;
+  const openings = (session.openings ?? []).map((o) => o.teamId === taken ? { ...o, inName: identityName(state.identity) } : o);
   const beats = session.beats
     .filter((b, i) => i === session.index || b.teamId !== taken)
     .map((b, i) => (b.id === beat.id ? { ...b, applied: true } : b));
   const at = beats.findIndex((b) => b.id === beat.id);
   const index = at + 1;
-  return { ...state, carousel: { ...session, beats, index, done: index >= beats.length } };
+  return { ...state, carousel: { ...session, beats, openings, index, done: index >= beats.length } };
 }

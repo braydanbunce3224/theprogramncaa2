@@ -276,7 +276,8 @@ function confRoundsFor(members: string[]) {
   const mirror = mirrorRounds(once);
   const onceN = gamesInRounds(members[0]!, once);
   const full = onceN * 2;
-  const target = full >= 18 && full <= 20 ? full : 18;
+  // A 9-team league's double round robin is 16. Don't pad it up to 18.
+  const target = full >= 18 && full <= 20 ? full : full < 18 ? Math.max(full, 16) : 18;
   const rounds = [...once];
   const played = (id: string) => gamesInRounds(id, rounds);
   const queue = [...mirror, ...once, ...mirror, ...once];

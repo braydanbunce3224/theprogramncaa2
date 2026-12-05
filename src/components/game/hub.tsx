@@ -492,13 +492,13 @@ function WatchList() {
           <p className="desk-head">{yours.name}</p>
           <p className="desk-note">
             {yours.yours ? "Yours · " : ""}
-            {pre.length} on the preseason board
+            {pre.length} players on the preseason watch list
           </p>
         </>
       ) : null}
       {lead && pre.length > 0 && (
         <p className="desk-note">
-          {pre.length} on the preseason board
+          {pre.length} players on the preseason watch list
           {yours?.yours ? ` · ${yours.name} is on it` : ""}
         </p>
       )}

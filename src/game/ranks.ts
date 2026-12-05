@@ -582,8 +582,14 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   const you = teamId;
   const conf = state.teams[you]?.conference;
   const wonAuto = Boolean((conf && state.selection?.autos?.[conf] === you) || state.selection?.confTourney === you || state.selection?.ncaa?.some((b) => b.teamId === you && b.path === "auto"));
+  const confPlayed = state.results.filter((r) => {
+    if (r.homeId !== teamId && r.awayId !== teamId) return false;
+    const slot = state.schedule.find((g) => g.id === r.slotId);
+    return slot?.kind === "conference";
+  }).length;
   if (seasonOver) need = "The year is over.";
   else if (inCbi) need = "You're in the CBI.";
+  else if (path === "auto" && !wonAuto && confPlayed < 5) need = "Too early. Build the résumé.";
   else if (path === "auto") need = wonAuto ? "Auto bid. You won the conference tournament." : "Projected auto bid. Win the league and it is yours.";
   else if (path === "at-large" && (n?.rank ?? 99) <= 40) need = "You're in good shape. Don't drop a bad loss.";
   else if (path === "at-large") need = "A Quad 1 win would lock it. A Quad 4 loss would hurt.";
@@ -619,12 +625,18 @@ export function autoBidLabel(state: GameState, path: string): string {
   if (path === "nit") return "NIT";
   if (path !== "auto") return "Outside the field";
   const you = state.playerTeamId;
+  const confPlayed = state.results.filter((r) => {
+    if (r.homeId !== you && r.awayId !== you) return false;
+    const slot = state.schedule.find((g) => g.id === r.slotId);
+    return slot?.kind === "conference";
+  }).length;
   const conf = state.teams[you]?.conference;
   const won = Boolean(
     (conf && state.selection?.autos?.[conf] === you)
     || state.selection?.confTourney === you
     || state.selection?.ncaa?.some((b) => b.teamId === you && b.path === "auto"),
   );
+  if (!won && confPlayed < 5) return "Outside the field";
   return won ? "Auto bid" : "Projected auto bid";
 }
 

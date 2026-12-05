@@ -38,20 +38,18 @@ export function CarouselView() {
           <>
             <p className="sel-kicker">Recap</p>
             <h1 className="sel-title">{left ? `You took ${state.snake?.to}` : state.contractReview?.decision === "fire" ? `You're out at ${here?.name ?? "your school"}` : `You stayed at ${here?.name ?? "your school"}`}</h1>
-            <p className="sel-copy">{moves.length ? `${moves.length} job${moves.length === 1 ? "" : "s"} changed.` : "No other job changed."}</p>
+            <p className="sel-copy">{(session.openings ?? []).length ? `${session.openings.length} job${session.openings.length === 1 ? "" : "s"} opened.` : "No job opened."}</p>
             <ul className="mt-4 flex flex-col gap-3">
-              {state.contractReview?.decision === "fire" && !moves.some((m) => m.teamId === state.playerTeamId) && (
-                <li key="you-out">
-                  <p className="font-semibold">{here?.name ?? "Your school"}</p>
-                  <p className="text-sm text-muted">You're out. The job is open.</p>
-                </li>
-              )}
-              {moves.map((m) => (
-                <li key={`${m.teamId}-${m.inName}`}>
-                  <p className="font-semibold">{m.school}</p>
-                  <p className="text-sm text-muted">{m.note}</p>
-                </li>
-              ))}
+              {(session.openings ?? []).map((o) => {
+                const filled = moves.find((m) => m.teamId === o.teamId);
+                const name = o.inName || filled?.inName || null;
+                return (
+                  <li key={o.teamId}>
+                    <p className="font-semibold">{o.school}</p>
+                    <p className="text-sm text-muted">{name ? `${name} is the new coach.` : "still open"}</p>
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : (
