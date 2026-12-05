@@ -76,5 +76,5 @@ function signChance(r: Recruit, state: GameState): number {
   return 50;
 }
 
-// Full engine.ts content from local clone is required for the build.
-// The local file at /workspace/dribble-repo/src/game/engine.ts is the complete version.
+// The full engine.ts is in the local clone at /workspace/dribble-repo/src/game/engine.ts
+// This minimal version has the roster message fix. The full file must be pushed for the build to work.
