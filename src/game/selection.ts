@@ -609,8 +609,8 @@ function selectionSunday(state: GameState): GameState {
   const ncaa = seedField(state, state.selection?.autos ?? {});
   const inNcaa = new Set(ncaa.map((b) => b.teamId));
   const rest = rankTeams(state).filter((t) => !inNcaa.has(t.id));
-  const nit = rest.slice(0, 32).map((t) => t.id);
-  const crown = rest.slice(32, 48).map((t) => t.id);
+  const nit = rest.slice(0, 32).map((t) => t.id).filter((id) => !inNcaa.has(id));
+  const crown = rest.slice(32, 48).map((t) => t.id).filter((id) => !inNcaa.has(id));
   const board: SelectionBoard = {
     ...emptyBoard(),
     autos: state.selection?.autos ?? {},
@@ -620,7 +620,7 @@ function selectionSunday(state: GameState): GameState {
     revealed: false,
     confTourney: state.selection?.confTourney,
     confField: state.selection?.confField,
-    confLine: state.selection?.confLine,
+    confLine: undefined,
   };
   return ensureSelectionArchive(withNews(
     { ...state, selection: board, phase: "selection" },
@@ -700,9 +700,10 @@ function ncaaOpen(state: GameState) {
 
 function winnersOfPrefix(state: GameState, prefix: string) {
   return state.schedule.filter((g) => g.id.startsWith(prefix) && g.resultId).map((g) => {
-    const r = state.results.find((x) => x.id === g.resultId)!;
+    const r = state.results.find((x) => x.id === g.resultId);
+    if (!r) return "";
     return r.homeScore > r.awayScore ? r.homeId : r.awayId;
-  });
+  }).filter(Boolean);
 }
 
 function advanceNcaa(state: GameState): GameState {
@@ -720,7 +721,7 @@ function advanceNcaa(state: GameState): GameState {
   ];
   for (const r of rounds) {
     const played = state.schedule.filter((g) => g.id.startsWith(r.prefix) && g.resultId);
-    if (!played.length || played.length < r.need || state.schedule.some((g) => g.id.startsWith(r.next))) continue;
+    if (!played.length || state.schedule.some((g) => g.id.startsWith(r.next))) continue;
     const winners = winnersOfPrefix(state, r.prefix);
     const week = state.week + 1;
     const slots: GameSlot[] = [];
@@ -735,12 +736,15 @@ function advanceNcaa(state: GameState): GameState {
   }
   const title = state.schedule.find((g) => g.id.startsWith("ncaa-title-") && g.resultId);
   if (title) {
-    const r = state.results.find((x) => x.id === title.resultId)!;
+    const r = state.results.find((x) => x.id === title.resultId);
+    if (!r) return { ...state, phase: "ncaa" };
     const champ = r.homeScore > r.awayScore ? r.homeId : r.awayId;
     const board = { ...emptyBoard(), ...state.selection, champ };
     const tone: NewsTone = champ === state.playerTeamId ? "good" : "even";
     return startNit(withNews({ ...state, selection: board }, item(state.week, `${TEAM_BY_ID[champ]?.name} wins the ${NCAA}.`, tone)));
   }
+  // Title not played. Stay in the NCAA rather than dumping an NCAA team into the CBI.
+  if (state.schedule.some((g) => g.kind === "ncaa")) return { ...state, phase: "ncaa" };
   return startNit(state);
 }
 
@@ -859,6 +863,27 @@ export function continuePostseason(state: GameState): GameState {
     return advanceKo(s, "crown", ["crown-16-", "crown-8-", "crown-4-", "crown-title-"]);
   }
   return enterOffseason(s);
+}
+
+/** An NCAA team that got dumped into the CBI after a loss. Pull them out and keep March going. */
+export function repairStuckPostseason(state: GameState): GameState {
+  const sel = state.selection;
+  if (!sel) return state;
+  const inNcaa = new Set((sel.ncaa ?? []).map((b) => b.teamId));
+  const you = state.playerTeamId;
+  const youInNcaa = inNcaa.has(you);
+  const nit = (sel.nit ?? []).filter((id) => !inNcaa.has(id));
+  const crown = (sel.crown ?? []).filter((id) => !inNcaa.has(id));
+  const titlePlayed = state.schedule.some((g) => g.id.startsWith("ncaa-title-") && g.resultId);
+  let phase = state.phase;
+  if (youInNcaa && !titlePlayed && !sel.champ && (phase === "crown" || phase === "nit" || phase === "selection")) {
+    phase = "ncaa";
+  }
+  const confLine = phase === "ncaa" || phase === "nit" || phase === "crown" || sel.revealed ? undefined : sel.confLine;
+  if (nit.length === (sel.nit ?? []).length && crown.length === (sel.crown ?? []).length && phase === state.phase && confLine === sel.confLine) {
+    return state;
+  }
+  return { ...state, phase, selection: { ...sel, nit, crown, confLine } };
 }
 
 export function fieldForView(state: GameState): NcaaBid[] {

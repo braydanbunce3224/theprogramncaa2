@@ -352,6 +352,7 @@ export interface LeagueSettings {
   teamColor: boolean;
   forceWin: boolean;
   soundOn?: boolean;
+  autoSubs?: boolean;
   reducedMotion?: boolean;
   largerType?: boolean;
   haptics?: boolean;

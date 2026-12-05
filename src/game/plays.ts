@@ -912,9 +912,12 @@ export function playMenu(state, side): CallOption[] {
 	if (!live || live.done) return [];
 	const youScore = live.homeId === state.playerTeamId ? live.homeScore : live.awayScore;
 	const themScore = live.homeId === state.playerTeamId ? live.awayScore : live.homeScore;
-	let ids = side === "off" ? [...OFF_ORDER] : DEF_ORDER.filter((id) => {
-		if (id === "press" && !pressLegal(state)) return false;
-		if (id === "foul" && !foulIsLegal(live, youScore, themScore)) return false;
+	let ids = (side === "off" ? [...OFF_ORDER] : DEF_ORDER).filter((id) => {
+		if (side === "off" && id === "spread" && state.eraDecade != null && state.eraDecade < 1980) return false;
+		if (side !== "off") {
+			if (id === "press" && ((state.eraDecade != null && state.eraDecade < 1970) || !pressLegal(state))) return false;
+			if (id === "foul" && !foulIsLegal(live, youScore, themScore)) return false;
+		}
 		return true;
 	});
 	const plan = new Set(side === "off" ? live.planOff ?? [] : live.planDef ?? []);
@@ -941,10 +944,40 @@ export function playMenu(state, side): CallOption[] {
 		counter: false
 	});
 }
+function autoSub(state) {
+	const live = state.liveGame;
+	if (!live || state.settings?.autoSubs === false) return state;
+	let next = state;
+	const sides = [
+		{ key: "homeOn", id: live.homeId, lines: live.homeLines },
+		{ key: "awayOn", id: live.awayId, lines: live.awayLines },
+	];
+	for (const side of sides) {
+		const on = live[side.key] ?? [];
+		const roster = state.players.filter((p) => p.teamId === side.id);
+		for (const id of on) {
+			const row = side.lines?.find((l) => l.id === id);
+			const fouls = row?.pf ?? 0;
+			const played = row?.min ?? 0;
+			const trouble = (live.half === 1 && fouls >= 3) || (live.half >= 2 && fouls >= 4);
+			const tired = played >= 28;
+			if (!trouble && !tired) continue;
+			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5);
+			const inn = bench.sort((a, b) => b.ovr - a.ovr)[0];
+			const out = roster.find((p) => p.id === id);
+			if (!inn || !out) continue;
+			const swapped = on.map((x) => x === id ? inn.id : x);
+			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, log: [{ t: clockLabel(live), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
+			break;
+		}
+	}
+	return next;
+}
 export function stepLive(state, n = 1) {
 	let s = state;
 	for (let i = 0; i < n; i++) {
 		if (!s.liveGame || s.liveGame.done) break;
+		s = autoSub(s);
 		s = onePoss(s);
 	}
 	return s;

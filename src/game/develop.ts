@@ -19,6 +19,7 @@ import { recordHof } from "./hof";
 import { gradePromises } from "./locker";
 import { rollAwards } from "./awards";
 import { repairStoredMonsters, stampSeasonArchive } from "./archives";
+import { repairStuckPostseason } from "./selection";
 import { isPhantomTest, listCustomSchools, mountCustomList } from "./custom-schools";
 import { openDraft } from "./college";
 import { makeReportCard } from "./card";
@@ -601,8 +602,9 @@ export function hydrateState(state): GameState {
 		age: clamp(Number(state.identity?.age) || 38, 28, 82),
 		almaMaterId: state.identity?.almaMaterId && TEAM_BY_ID[state.identity.almaMaterId] ? state.identity.almaMaterId : null
 	};
+	const unstuck = repairStuckPostseason(state);
 	return refreshVoice(repairStoredMonsters(ensureProgram({
-		...state,
+		...unstuck,
 		version: Number(state.version) || 0,
 		seed,
 		season: Number(state.season) || 2026,
@@ -793,7 +795,7 @@ function recruitToPlayer(r, teamId, mpg, rng, i) {
 		height: r.height
 	};
 }
-function walkOn(teamId, prestige, i, rng, used, season) {
+function walkOn(teamId, prestige, i, rng, used, season, roster = []) {
 	const pos = [
 		"PG",
 		"SG",
@@ -1070,7 +1072,7 @@ export function enterOffseason(state) {
 		let i = 0;
 		const prestige = TEAM_BY_ID[youId]?.prestige ?? rosterState.teams[youId]?.prestige ?? 55;
 		while (yoursNow.length < 10) {
-			const p = walkOn(youId, prestige, i++, fillRng, used, rosterState.season);
+			const p = walkOn(youId, prestige, i++, fillRng, used, rosterState.season, players);
 			players.push(p);
 			yoursNow.push(p);
 			used.add(`${p.first} ${p.last}`.toLowerCase());
@@ -1244,7 +1246,7 @@ export function nextSeason(state) {
 		let i = 0;
 		const used = activeNameSet({ players: roster, teams: state.teams });
 		while (roster.length < 13) {
-			const p = walkOn(team.id, team.prestige, i++, rng, used, state.season);
+			const p = walkOn(team.id, team.prestige, i++, rng, used, state.season, roster);
 			players.push(p);
 			roster.push(p);
 			used.add(`${p.first} ${p.last}`.toLowerCase());

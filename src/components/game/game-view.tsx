@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/game/store";
 import { teamOf } from "@/game/teams";
 import { clockLabel, crowdFill, liveYouOffense, offeredCalls, playMenu, callScout, OFF_OPTS, DEF_OPTS } from "@/game/plays";
+import { eraHasThree } from "@/game/era";
 import { endgameMenu } from "@/game/liveControls";
 import { boxTotals, madeLine } from "@/game/box";
 import { hangLine, boardLine } from "@/game/market";
@@ -260,7 +261,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
         </div>
         <p className="mt-1 text-sm text-muted">
           {siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
-          {line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
+          {state.eraDecade === 1960 ? "" : line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
         </p>
         {series && (
           <p className="mt-1 text-xs text-muted">
@@ -284,7 +285,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
               key={`off-${i}`}
               label={i === 0 ? "1st" : i === 1 ? "2nd" : "3rd"}
               value={OFF_OPTS.find((o) => o.id === id)?.label ?? id}
-              options={OFF_OPTS}
+              options={OFF_OPTS.filter((o) => eraHasThree(state.eraDecade) || o.id !== "spread")}
               onPick={(next) => setPlan("off", i, next)}
             />
           ))}
@@ -296,7 +297,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
               key={`def-${i}`}
               label={i === 0 ? "Base" : "Change"}
               value={DEF_OPTS.find((o) => o.id === id)?.label ?? id}
-              options={DEF_OPTS.filter((o) => o.id !== "foul")}
+              options={DEF_OPTS.filter((o) => o.id !== "foul" && (state.eraDecade == null || state.eraDecade >= 1970 || o.id !== "press"))}
               onPick={(next) => setPlan("def", i, next)}
             />
           ))}

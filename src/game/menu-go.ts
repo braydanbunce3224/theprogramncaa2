@@ -11,6 +11,7 @@ export function applyMenuGo(go: string | null | undefined) {
   else if (go === "hof") st.openHof();
   else if (go === "saves") st.openSaves();
   else if (go === "continue") st.continueSave();
+  else if (go === "tutorial") st.showTutorial();
 }
 
 if (typeof window !== "undefined") {

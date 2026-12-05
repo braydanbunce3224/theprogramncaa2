@@ -90,6 +90,12 @@ export function SettingsView() {
         onToggle={(v) => patchLeague({ teamColor: v })}
       />
       <Toggle
+        on={s.autoSubs !== false}
+        onToggle={(v) => patchLeague({ autoSubs: v })}
+        title="Auto-subs"
+        hint="Sits a player in foul trouble or who's tired, and logs the sub."
+      />
+      <Toggle
         on={s.soundOn !== false}
         title="Gym sound"
         hint="Crowd, net, buzzer. First tap on the page unlocks it."

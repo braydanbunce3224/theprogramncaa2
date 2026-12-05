@@ -166,6 +166,9 @@ function TitleScreen() {
         <TitleBtn go="eras" className={`title-btn title-btn-ghost${queued === "eras" ? " is-queued" : ""}`}>
           Eras
         </TitleBtn>
+        <TitleBtn go="tutorial" className={`title-btn title-btn-ghost${queued === "tutorial" ? " is-queued" : ""}`}>
+          How to Play
+        </TitleBtn>
         <div className="title-menu-row">
           <TitleBtn go="saves" className={`title-btn title-btn-ghost${queued === "saves" ? " is-queued" : ""}`}>
             Load game

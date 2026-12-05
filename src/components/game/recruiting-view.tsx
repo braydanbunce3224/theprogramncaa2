@@ -103,7 +103,7 @@ export function RecruitingView() {
           {prog.returning + prog.taken}/{prog.spots} spots filled.
           {" "}
           {left} scholarship{left === 1 ? "" : "s"} left.
-          Other schools are in on the same names. An elite player rarely commits in week one.
+          Other schools are in on the same names. A 5-star won't commit before week 3.
           {prog.signed === 0 ? " Scout, offer, and visit before you ask." : ""}
         </p>
       </div>

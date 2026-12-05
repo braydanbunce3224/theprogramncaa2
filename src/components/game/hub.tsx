@@ -26,9 +26,10 @@ import type { GameState } from "@/game/types";
 
 export function Hub() {
   const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial } = useGame();
+  const [askTutorial, setAskTutorial] = useState(false);
   useEffect(() => {
-    if (state && !tutorialDone()) showTutorial();
-  }, [state, showTutorial]);
+    if (state && !tutorialDone()) setAskTutorial(true);
+  }, [state]);
   const [cardOn, setCardOn] = useState(false);
   const [confirmSim, setConfirmSim] = useState(false);
   if (!state) return null;
@@ -77,7 +78,15 @@ export function Hub() {
         : state.phase === "selection" && state.selection?.revealed && teamIsOut(state)
           ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
           : state.phase === "selection" && state.selection?.revealed
-            ? { label: "Open the bracket", go: () => setView("bracketology") }
+            ? { label: "Start NCAA Tournament", go: simWeek }
+            : (state.phase === "ncaa" || state.phase === "nit" || state.phase === "crown") && teamIsOut(state)
+              ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
+            : state.phase === "ncaa"
+              ? { label: "Sim NCAA round", go: simWeek }
+            : state.phase === "nit"
+              ? { label: "Sim NIT round", go: simWeek }
+            : state.phase === "crown"
+              ? { label: "Sim CBI round", go: simWeek }
             : { label: "Sim week", go: simWeek };
 
   return (
@@ -128,12 +137,22 @@ export function Hub() {
         <Stat label="Donors" value={state.donorMood} />
       </div>
 
+      {askTutorial && (
+        <div className="rounded-xl border border-border bg-elevated p-4">
+          <p className="font-display text-2xl">New to Dribble?</p>
+          <p className="mt-1 text-sm text-muted">A short tutorial covers the gym, the season, and recruiting.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="min-h-12 flex-1 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setAskTutorial(false); showTutorial(); })}>Yes</button>
+            <button type="button" className="min-h-12 flex-1 rounded-lg bg-elevated font-semibold" {...bindTap(() => { setAskTutorial(false); useGame.getState().skipTutorial(); })}>Skip</button>
+          </div>
+        </div>
+      )}
       {next && opp && (
         <div className="tip-card">
           <p className="tip-kicker">Next tip</p>
           <p className="font-display mt-1 text-3xl leading-none">{opp.name}</p>
           <p className="mt-1 text-sm text-muted">
-            {siteWord(next, state.playerTeamId)} · {opp.abbr} · Week {next.week} · {gameKindShort(next.kind)}
+            {next.homeId === state.playerTeamId ? `vs ${opp.abbr}` : `at ${opp.abbr}`} · Week {next.week} · {gameKindShort(next.kind)}
           </p>
           {(() => {
             const vs = seriesVs(state, state.playerTeamId, opp.id);
@@ -171,7 +190,7 @@ export function Hub() {
               : "Sim the rest of the year? It stops on Selection Sunday so you can watch the show."}
           </p>
         )}
-        {showSims && (
+        {showSims && state.phase === "regular" && (
           <>
             <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>
               Sim week
@@ -433,6 +452,15 @@ function teamIsOut(state: GameState) {
   const sel = state.selection;
   if (!sel?.revealed) return false;
   const id = state.playerTeamId;
+  const lost = state.results.some((r) => {
+    if (r.homeId !== id && r.awayId !== id) return false;
+    const slot = state.schedule.find((g) => g.id === r.slotId);
+    if (!slot || (slot.kind !== "ncaa" && slot.kind !== "nit" && slot.kind !== "crown")) return false;
+    const youScore = r.homeId === id ? r.homeScore : r.awayScore;
+    const oppScore = r.homeId === id ? r.awayScore : r.homeScore;
+    return youScore < oppScore;
+  });
+  if (lost) return true;
   if (sel.ncaa?.some((b) => b.teamId === id)) return false;
   if (sel.nit?.includes(id)) return false;
   if ((sel.crown ?? []).includes(id)) return false;
@@ -718,7 +746,7 @@ function AwardsStrip() {
 
 function ComplianceStrip() {
   const { state, setView } = useGame();
-  if (!state?.compliance) return null;
+  if (!state?.compliance || state.eraDecade === 1960) return null;
   const c = state.compliance;
   return (
     <button
