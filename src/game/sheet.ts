@@ -5,10 +5,9 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 47;
+export const BUILD = 46;
 
 export const CHANGELOG = [
-  "Build 47: backup loads, draft follows the mock, job change shows Players Leaving, and roster-full mentions commits.",
   "Build 46: 10-season career test with job changes, saves, reloads, roster cap, and unique drafts.",
   "Build 45: a new career keeps the old one, a full phone no longer deletes unbacked saves, quiet players keep real stats, and late close games keep the starters.",
   "Build 44: the court label matches the last play, and both teams' possessions stay within 2 so PPP is real.",
