@@ -302,18 +302,16 @@ export function openDraft(state: GameState): GameState {
   for (const p of state.players) {
     rosterLeft.set(p.teamId, (rosterLeft.get(p.teamId) ?? 0) + 1);
   }
-  // Rank the same way mockBoard does, then apply small random movement.
   const board = state.players
     .filter((p) => !p.redshirt && (p.year < 4 || p.ovr >= 82))
     .slice()
     .sort((a, b) => draftScore(b) - draftScore(a) || b.ovr - a.ovr)
     .slice(0, 60);
-  const topIds = new Set(board.slice(0, 10).map((p) => p.id));
   const order = board;
 
   for (const p of order) {
     if (!p) continue;
-    if (!considering(p, rng) && !topIds.has(p.id)) continue;
+    if (!considering(p, rng)) continue;
     const band = draftBand(p);
     if (p.teamId === you) {
       rows.push({
@@ -331,11 +329,11 @@ export function openDraft(state: GameState): GameState {
       continue;
     }
     const stay = stayChanceOf(state, p);
-    const stays = rng() * 100 < stay && band !== "lottery" && !topIds.has(p.id);
+    const stays = rng() * 100 < stay && band !== "lottery";
     if (stays) continue;
     const left = rosterLeft.get(p.teamId) ?? 0;
     const already = declaredFrom.get(p.teamId) ?? 0;
-    if ((already >= MAX_DECLARE_PER_TEAM || left - 1 < DRAFT_MIN_KEEP) && !topIds.has(p.id)) continue;
+    if (already >= MAX_DECLARE_PER_TEAM || left - 1 < DRAFT_MIN_KEEP) continue;
     declaredFrom.set(p.teamId, already + 1);
     rosterLeft.set(p.teamId, left - 1);
     gone.add(p.id);

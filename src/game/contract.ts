@@ -1,4 +1,3 @@
-import { openDraft } from "./college";
 import type { CoachContract, ContractClause, ContractReview, ClauseResult, GameState, JobOffer, Mail } from "./types";
 import { TEAM_BY_ID, TEAMS } from "./teams";
 import { clamp, mulberry32, type Rng } from "./rng";
@@ -59,6 +58,5 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
       ...state.mail,
     ].slice(0, 40),
   };
-  const withDraft = openDraft(finishUserCarousel(moved));
-  return { ok: true, state: withDraft };
+  return { ok: true, state: finishUserCarousel(moved) };
 }
