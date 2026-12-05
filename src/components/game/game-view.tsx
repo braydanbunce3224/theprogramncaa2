@@ -593,8 +593,8 @@ function Gamecast({
       <div className="gamecast-bar">
         <span data-crowd-heat={heat.toFixed(2)}>{house}</span>
         <span>
-          {(() => { const score = live.log.find((e) => e.kind === "two" || e.kind === "three" || e.kind === "ft"); return score?.kind === "three" ? "3PT" : score?.kind === "two" ? "2PT" : score?.kind === "ft" ? "FT" : "LIVE"; })()}
-          {(() => { const score = live.log.find((e) => e.kind === "two" || e.kind === "three" || e.kind === "ft"); return score ? (score.made ? " · good" : " · miss") : ""; })()}
+          {last?.kind === "three" ? "3PT" : last?.kind === "two" ? "2PT" : last?.kind === "ft" ? "FT" : last?.kind === "to" ? "TO" : "LIVE"}
+          {last && last.kind !== "period" ? (last.made ? " · good" : last.kind === "to" ? "" : " · miss") : ""}
         </span>
       </div>
     </div>

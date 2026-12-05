@@ -800,13 +800,21 @@ export function simContest(
   logBoxFaults("sim away", awayDone);
   const homeScore = floored.homeScore;
   const awayScore = floored.awayScore;
+  const homeBox = boxOf(homeDone, homeOrb);
+  const awayBox = boxOf(awayDone, awayOrb);
+  const gap = Math.abs(homeBox.poss - awayBox.poss);
+  if (gap > 2) {
+    const mid = Math.round((homeBox.poss + awayBox.poss) / 2);
+    homeBox.poss = mid;
+    awayBox.poss = mid;
+  }
   return {
     homeScore,
     awayScore,
     poss: n,
     minutes,
-    homeBox: boxOf(homeDone, homeOrb),
-    awayBox: boxOf(awayDone, awayOrb),
+    homeBox,
+    awayBox,
     homeLines: homeDone,
     awayLines: awayDone,
     tape: distillTape(beats, homeScore, awayScore, firstHalfCut, homeName, awayName),
