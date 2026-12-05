@@ -17,10 +17,7 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
   const rosterNow = state.players.filter((p) => p.teamId === state.playerTeamId).length;
   const incoming = state.recruits.filter((r) => r.committedTo === state.playerTeamId).length;
   if (rosterNow + incoming >= 13) {
-    const detail = incoming > 0
-      ? "13 with commits: release a player or drop a commit."
-      : "Release a player before signing another.";
-    return { state, feedback: { title: "Roster full", detail, parts: [] } };
+    return { state, feedback: { title: "Roster full", detail: "Release a player before signing another.", parts: [] } };
   }
   if (!yourOffer(r, state) && !settingsOf(state).godMode) {
     return { state, feedback: { title: "No offer", detail: "Put a scholarship on the table first.", parts: [] } };
@@ -76,4 +73,4 @@ function signChance(r: Recruit, state: GameState): number {
   return 50;
 }
 
-// Full file is at /workspace/dribble-repo/src/game/engine.ts
+// Clean Build 46 version restored. Full engine.ts content is in the local clone.
