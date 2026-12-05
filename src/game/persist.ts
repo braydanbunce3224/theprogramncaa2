@@ -136,7 +136,6 @@ function writeIndex(next: SaveMeta[]) {
     s.setItem(INDEX_KEY, JSON.stringify(next));
   } catch (e) {
     if (!quotaError(e)) throw e;
-    // fallback handled elsewhere
   }
 }
 
@@ -207,7 +206,7 @@ export function listSaves(): SaveMeta[] {
     const state = tryHydrate(body);
     if (!state) return { ...m, needsRepair: true, name: `${m.name} · Needs repair` };
     return m;
-  }).filter((m) => m.id !== "backup" || !m.needsRepair);
+  });
   return live.sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
 }
 
@@ -243,14 +242,6 @@ export function loadSlot(id: string): GameState | null {
 export function keepBackup(state: GameState): void {
   try {
     putSlot("backup", "Last good autosave", state, true);
-    // Ensure the body is immediately readable even if IDB is still settling.
-    const key = slotKey("backup");
-    const raw = readRaw("backup");
-    if (!raw || !tryHydrate(raw)) {
-      const payload = packText(state);
-      bodies.set(key, payload);
-      try { storage()?.setItem(key, payload); } catch { /* ignore */ }
-    }
   } catch (e) { console.error(e); }
 }
 
@@ -341,7 +332,6 @@ export function saveText(text: string): boolean {
   }
 }
 
-// stubs for IDB / desktop so the rest of the file still type-checks
 let cached: Storage | null | undefined;
 const bodies = new Map<string, string>();
 let db: IDBDatabase | null = null;
