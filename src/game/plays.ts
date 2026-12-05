@@ -966,7 +966,7 @@ function autoSub(state) {
 			const trouble = (live.half === 1 && fouls >= 3) || (live.half >= 2 && fouls >= 4);
 			const tired = stint >= 8;
 			if (!trouble && !tired) continue;
-			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) <= 0);
+			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) >= 0);
 			const inn = bench.sort((a, b) => b.ovr - a.ovr)[0];
 			const out = roster.find((p) => p.id === id);
 			if (!inn || !out) continue;

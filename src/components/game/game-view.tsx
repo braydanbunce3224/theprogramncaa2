@@ -260,7 +260,7 @@ function Pregame({ state, live }: { state: GameState; live: LiveGame }) {
           <p className="mt-3 text-sm text-muted">Start game is below.</p>
         </div>
         <p className="mt-1 text-sm text-muted">
-          {siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
+          {slot?.buy ? "Buy game · " : ""}{siteWord(slot, state.playerTeamId)} · {ht ? `${ht.wins}-${ht.losses}` : "—"} · {at ? `${at.wins}-${at.losses}` : "—"}
           {(state.eraDecade != null && state.eraDecade < 1980) ? "" : line ? ` · ${boardLine(line, home.abbr, away.abbr)} · O/U ${line.total}` : ""}
         </p>
         {series && (
@@ -593,9 +593,8 @@ function Gamecast({
       <div className="gamecast-bar">
         <span data-crowd-heat={heat.toFixed(2)}>{house}</span>
         <span>
-          {last?.kind === "three" ? "3PT" : last?.kind === "two" ? "2PT" : last?.kind === "ft" ? "FT" : last?.kind === "to" ? "TO" : "LIVE"}
-          {last && last.kind !== "period" ? (last.made ? " · good" : last.kind === "to" ? "" : " · miss") : ""}
-          {last?.text ? ` · ${last.text.slice(0, 28)}` : ""}
+          {(() => { const score = live.log.find((e) => e.kind === "two" || e.kind === "three" || e.kind === "ft"); return score?.kind === "three" ? "3PT" : score?.kind === "two" ? "2PT" : score?.kind === "ft" ? "FT" : "LIVE"; })()}
+          {(() => { const score = live.log.find((e) => e.kind === "two" || e.kind === "three" || e.kind === "ft"); return score ? (score.made ? " · good" : " · miss") : ""; })()}
         </span>
       </div>
     </div>

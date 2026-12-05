@@ -1430,12 +1430,16 @@ function fillBoard(state: GameState): GameSlot[] {
       if (booked.has(`${w}|${lo}|${hiId}`)) continue;
       const aPrestige = TEAM_BY_ID[aId]?.prestige ?? 50;
       const bPrestige = TEAM_BY_ID[bId]?.prestige ?? 50;
+      const buy = Math.abs(aPrestige - bPrestige) >= 25;
+      const buyCount = slots.filter((g) => g.buy && (g.homeId === aId || g.awayId === aId || g.homeId === bId || g.awayId === bId)).length;
+      if (buy && buyCount >= 3) return false;
       const aHome = aPrestige + 25 < bPrestige ? false : bPrestige + 25 < aPrestige ? true : rng() < 0.5;
       slots.push({
         id: `nc-fill-${slots.length}-${w}`,
         week: w,
         homeId: aHome ? aId : bId,
         awayId: aHome ? bId : aId,
+        buy,
         site: "home",
         kind: "noncon",
       });

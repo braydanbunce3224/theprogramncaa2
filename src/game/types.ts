@@ -521,6 +521,8 @@ export interface GameSlot {
   declined?: boolean;
   /** Exhibition cup. Opponent is not a Division I member. */
   cup?: "D2" | "D3" | "NAIA";
+  /** Road game at a program rated 25+ higher. No return home game. */
+  buy?: boolean;
 }
 
 export interface SeriesMark {

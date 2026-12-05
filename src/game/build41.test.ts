@@ -52,7 +52,7 @@ test("2: no sub within 2 minutes", () => {
 
 test("3: last log line and graphic label agree", () => {
   let s = lockSchedule(newDynasty("kentucky", 43, { careerMode: false }));
-  s = { ...s, settings: { ...s.settings, autoSubs: true } };
+  s = { ...s, settings: { ...(s.settings ?? {}), autoSubs: true } as any };
   let live = startLiveGame(s);
   let guard = 0;
   while (live?.liveGame && !live.liveGame.done && guard++ < 30) live = stepLive(live, 1);

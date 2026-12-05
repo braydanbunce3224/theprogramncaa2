@@ -59,7 +59,7 @@ function GameTile({
       <div className="cal-game-top">
         <span className="cal-site">{where}</span>
         <span className="cal-opp">{opp?.abbr ?? opp?.name ?? "TBD"}</span>
-        <span className="cal-kind">{g.cup ? `${g.cup} cup` : quad ? `Q${quad}` : rival ? rival.trophy : KIND[g.kind]}</span>
+        <span className="cal-kind">{g.buy ? "Buy game" : g.cup ? `${g.cup} cup` : quad ? `Q${quad}` : rival ? rival.trophy : KIND[g.kind]}</span>
       </div>
       <p className="cal-name">{opp?.name ?? "Opponent"}</p>
       {g.declined ? (

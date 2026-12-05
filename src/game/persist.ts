@@ -42,6 +42,7 @@ export interface SaveMeta {
   losses: number;
   coach: string;
   auto?: boolean;
+  needsRepair?: boolean;
 }
 
 let cached: Storage | null | undefined;
@@ -675,22 +676,42 @@ export function listSaves(): SaveMeta[] {
   const raw = isDesktop()
     ? [...desktopIndex]
     : readIndex();
-  const live = raw.filter((m) => {
+  const live = raw.map((m) => {
     const body = isDesktop() ? desktopBodies.get(m.id) : readRaw(m.id);
-    return Boolean(body && tryHydrate(body));
+    if (!body) return { ...m, needsRepair: true, name: `${m.name} · Needs repair` };
+    const state = tryHydrate(body);
+    if (!state) return { ...m, needsRepair: true, name: `${m.name} · Needs repair` };
+    return m;
   });
   return live.sort((a, b) => Number(b.auto) - Number(a.auto) || b.updatedAt - a.updatedAt);
 }
 
 function hydrateSave(parsed: GameState): GameState {
   if (!parsed || typeof parsed !== "object") throw new Error("Empty save.");
-  const state = hydrateState({
+  const filled = {
     ...parsed,
     liveGame: parsed.liveGame ?? null,
     lastPresserWeek: parsed.lastPresserWeek ?? -9,
     recentQuestionIds: parsed.recentQuestionIds ?? [],
     namePack: parsed.namePack ?? null,
-  });
+    settings: parsed.settings ?? {},
+    history: parsed.history ?? { titles: 0, log: [] },
+    contract: parsed.contract ?? null,
+    contractReview: parsed.contractReview ?? null,
+    draft: parsed.draft ?? null,
+    selection: parsed.selection ?? null,
+    reportCard: parsed.reportCard ?? null,
+    expectations: parsed.expectations ?? null,
+    depth: parsed.depth ?? { starters: {}, ids: [], captainId: null },
+    recordBook: parsed.recordBook ?? null,
+    awards: parsed.awards ?? [],
+    potw: parsed.potw ?? [],
+    news: parsed.news ?? [],
+    mail: parsed.mail ?? [],
+    recruits: parsed.recruits ?? [],
+    portal: parsed.portal ?? null,
+  };
+  const state = hydrateState(filled);
   if (!state.playerTeamId) throw new Error("Save is missing a team.");
   if (state.namePack?.title) {
     restorePack({
