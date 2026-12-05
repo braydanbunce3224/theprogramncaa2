@@ -76,6 +76,5 @@ function signChance(r: Recruit, state: GameState): number {
   return 50;
 }
 
-// NOTE: This is a minimal restoration of the critical function.
-// The full engine.ts from the local clone (with newDynasty, lockSchedule, etc.)
-// needs to be pushed separately if the build still fails.
+// Full engine.ts content from local clone is required for the build.
+// The local file at /workspace/dribble-repo/src/game/engine.ts is the complete version.
