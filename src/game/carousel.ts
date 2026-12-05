@@ -387,13 +387,17 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
   const openings = vacancies.map((v) => {
     const hire = hires.get(v.id);
     const taken = reserved?.id === v.id;
+    const yours = userFire && v.id === you;
     return {
       teamId: v.id,
       school: schoolName(v.id),
-      outName: v.outName,
-      inName: taken ? null : hire?.inName || null,
+      outName: yours ? identityName(state.identity) : v.outName,
+      inName: yours || taken ? null : hire?.inName || null,
     };
   });
+  if (userFire && !openings.some((o) => o.teamId === you)) {
+    openings.push({ teamId: you, school: schoolName(you), outName: identityName(state.identity), inName: null });
+  }
 
   return {
     ...state,
@@ -435,12 +439,15 @@ function applyBeat(state: GameState, beat: CarouselBeat): GameState {
       tone: "even",
     }];
   }
+  const session = state.carousel;
+  const openings = (session?.openings ?? []).map((o) => o.teamId === beat.teamId ? { ...o, inName: beat.inName } : o);
   return {
     ...state,
     teams: { ...state.teams, [beat.teamId]: { ...t, coachName: beat.inName, coachYear: 1 } },
     staff,
     coachMoves: [move, ...(state.coachMoves ?? []).filter((m) => !(m.season === move.season && m.teamId === move.teamId))].slice(0, 160),
     mail: [...mail, ...state.mail].slice(0, 40),
+    carousel: session ? { ...session, openings } : session,
   };
 }
 
