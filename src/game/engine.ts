@@ -73,4 +73,4 @@ function signChance(r: Recruit, state: GameState): number {
   return 50;
 }
 
-// Clean Build 46 version restored. Full engine.ts content is in the local clone.
+// Clean Build 46 restored. The full file is available in the local clone.
