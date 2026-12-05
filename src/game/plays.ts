@@ -951,6 +951,8 @@ function autoSub(state) {
 	if (!live || state.settings?.autoSubs === false) return state;
 	const clockLeft = live.clock ?? 0;
 	if (clockLeft <= 30 && live.half <= 2) return state;
+	const margin = Math.abs((live.homeScore ?? 0) - (live.awayScore ?? 0));
+	const lateClose = live.half >= 2 && clockLeft <= 120 && margin <= 8;
 	let next = state;
 	const sides = [
 		{ key: "homeOn", id: live.homeId, lines: live.homeLines, stints: live.homeStints ?? {} },
@@ -965,6 +967,7 @@ function autoSub(state) {
 			const stint = side.stints[id] ?? 0;
 			const trouble = (live.half === 1 && fouls >= 3) || (live.half >= 2 && fouls >= 4);
 			const tired = stint >= 8;
+			if (lateClose && !trouble) continue;
 			if (!trouble && !tired) continue;
 			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) >= 0);
 			const inn = bench.sort((a, b) => b.ovr - a.ovr)[0];

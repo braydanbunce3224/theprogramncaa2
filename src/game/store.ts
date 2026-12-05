@@ -566,6 +566,13 @@ export const useGame = create<Store>((set, get) => ({
             almaMaterId: d.almaMaterId && TEAM_BY_ID[d.almaMaterId] ? d.almaMaterId : null,
           };
           const forced = readChallengeSeed();
+          const old = loadSave();
+          if (old && old.playerTeamId && old.identity) {
+            const coach = `${old.identity.first} ${old.identity.last}`.trim();
+            const schoolName = TEAM_BY_ID[old.playerTeamId]?.name ?? old.playerTeamId;
+            const season = seasonSpan(old.season);
+            saveNamed(old, `${coach} · ${schoolName} · ${season}`);
+          }
           const state0 = newDynasty(teamId, forced || ((Date.now() ^ (Math.random() * 1e9)) >>> 0), {
             careerMode: mode === "career",
             identity,
@@ -746,7 +753,9 @@ export const useGame = create<Store>((set, get) => ({
       if (ticket !== bootGen) return;
       const state = loadSlot(id);
       if (!state) {
-        set({ toast: "That file is gone.", saves: listSaves() });
+        const meta = listSaves().find((m) => m.id === id);
+        const msg = meta?.needsRepair ? "This save's data is missing" : "That file is gone.";
+        set({ toast: msg, saves: listSaves() });
         return;
       }
       const opened = state.pendingPresser ? { ...state, pendingPresser: null } : state;

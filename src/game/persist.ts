@@ -268,7 +268,7 @@ function writeIndex(list: SaveMeta[]) {
     const doomed: string[] = [];
     for (let i = 0; i < s.length; i++) {
       const k = s.key(i);
-      if (k && k.startsWith("dribble-2026.slot.") && k !== slotKey("auto")) doomed.push(k);
+      if (k && k.startsWith("dribble-2026.slot.") && k !== slotKey("auto") && fromIdb.has(k)) doomed.push(k);
     }
     for (const k of doomed) {
       try {
