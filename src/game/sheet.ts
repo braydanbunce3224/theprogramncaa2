@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 41;
+export const BUILD = 42;
 
 export const CHANGELOG = [
+  "Build 42: the court label matches the last play, possessions stay within 2, staff fills spread noncon, and the expectations card uses the current rank.",
   "Build 41: history pruning reverted, 0-minute lines are zeros, subs wait 8 straight minutes, and a short rotation fills itself.",
   "Build 40: long careers save and load, the draft matches the mock, the roster caps at 13, a bad year puts you on the hot seat, and a job change shows the new school's departures.",
   "Build 39: 5-stars wait until week 3 on every path, sub lines show the clock, draft picks land near the mock, short rosters reach 200 minutes, and the first dynasty asks about the tutorial.",

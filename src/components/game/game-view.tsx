@@ -188,7 +188,7 @@ export function GameView() {
               <span className="text-xs text-muted" aria-hidden="true">{last.t} · </span>
               {cleanPlay(last.text)}
             </p>
-            {last.impact && (
+            {last.impact && last.kind && last.kind !== "period" && (
               <p className={`mt-2 text-sm font-semibold ${(last.pts ?? 0) > 0 ? "text-win" : "text-loss"}`}>
                 {last.impact}
               </p>
@@ -595,6 +595,7 @@ function Gamecast({
         <span>
           {last?.kind === "three" ? "3PT" : last?.kind === "two" ? "2PT" : last?.kind === "ft" ? "FT" : last?.kind === "to" ? "TO" : "LIVE"}
           {last && last.kind !== "period" ? (last.made ? " · good" : last.kind === "to" ? "" : " · miss") : ""}
+          {last?.text ? ` · ${last.text.slice(0, 28)}` : ""}
         </span>
       </div>
     </div>

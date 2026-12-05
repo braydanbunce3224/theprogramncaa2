@@ -22,6 +22,7 @@ import { downloadText, seasonReport } from "@/game/sheet";
 import { siteRecordLine } from "@/game/present";
 import { netHoldLine, netReleased, weekDateLabel, seasonSpan } from "@/game/calendar";
 import { marchCall, autoBidLabel } from "@/game/ranks";
+import { makeExpectations } from "@/game/card";
 import type { GameState } from "@/game/types";
 
 export function Hub() {
@@ -727,12 +728,13 @@ function CardStrip() {
   }
   if (!exp) return null;
   const need = state.contract?.clauses.find((c) => c.kind === "wins")?.target;
+  const live = makeExpectations(state);
   return (
     <div className="desk-tile">
       <p className="desk-kicker">Expectations</p>
-      <p className="desk-head">{exp.wins} projected{need != null ? ` · ${need} required` : ""}</p>
+      <p className="desk-head">{live.wins} projected{need != null ? ` · ${need} required` : ""}</p>
       <p className="desk-note">
-        {exp.note}
+        {live.note}
         {need != null ? ` The contract asks for ${need}.` : ""}
       </p>
     </div>

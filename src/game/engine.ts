@@ -1425,10 +1425,12 @@ function fillBoard(state: GameState): GameSlot[] {
     const lo = aId < bId ? aId : bId;
     const hiId = aId < bId ? bId : aId;
     for (const w of pool) {
-      if (weekUsed[ai * weeks + w] >= MAX_PER_WEEK) continue;
-      if (weekUsed[bi * weeks + w] >= MAX_PER_WEEK) continue;
+      if (weekUsed[ai * weeks + w] >= 2) continue;
+      if (weekUsed[bi * weeks + w] >= 2) continue;
       if (booked.has(`${w}|${lo}|${hiId}`)) continue;
-      const aHome = rng() < 0.5;
+      const aPrestige = TEAM_BY_ID[aId]?.prestige ?? 50;
+      const bPrestige = TEAM_BY_ID[bId]?.prestige ?? 50;
+      const aHome = aPrestige + 25 < bPrestige ? false : bPrestige + 25 < aPrestige ? true : rng() < 0.5;
       slots.push({
         id: `nc-fill-${slots.length}-${w}`,
         week: w,
