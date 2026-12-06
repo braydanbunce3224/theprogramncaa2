@@ -73,4 +73,4 @@ function signChance(r: Recruit, state: GameState): number {
   return 50;
 }
 
-// Full engine.ts needs to be restored. This is still incomplete.
+// NOTE: This is still a stub. The full engine.ts must be pushed for the build to succeed.
