@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 45;
+export const BUILD = 46;
 
 export const CHANGELOG = [
+  "Build 46: popups that clear on their own can also be tapped to dismiss.",
   "Build 45: a new career keeps the old one, a full phone no longer deletes unbacked saves, quiet players keep real stats, and late close games keep the starters.",
   "Build 44: the court label matches the last play, and both teams' possessions stay within 2 so PPP is real.",
   "Build 43: older saves show in Load Game, subs wait out their rest, the court label matches the last scoring play, and buy games are labeled and capped at 3.",

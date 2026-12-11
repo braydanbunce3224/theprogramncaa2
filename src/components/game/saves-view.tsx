@@ -42,7 +42,7 @@ export function SavesView() {
           </form>
         )}
 
-        {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
+        {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
 
         <ul className="mt-6 flex flex-col gap-2">
           {saves.length === 0 && <li className="text-sm text-muted">No saves on this device yet.</li>}

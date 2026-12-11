@@ -177,7 +177,7 @@ function TitleScreen() {
             Hall of Fame
           </TitleBtn>
         </div>
-        {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
+        {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
       </nav>
       <ContactTrigger className="mx-auto mt-3 flex min-h-11 items-center text-xs text-muted underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">Contact</ContactTrigger>
     </div>
@@ -274,7 +274,7 @@ function CreateCoach() {
                 : "First and last. Age and alma mater are optional. That school reaches further when the job opens."}
           </p>
           <NamesEntry from="create" />
-          {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
+          {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
           {needName && <p className="mt-3 text-sm text-loss">Give me a first and last. That's the name on the job.</p>}
           <label className="mt-6 block text-[11px] tracking-[0.16em] text-subtle uppercase">First name</label>
           <input
@@ -456,7 +456,7 @@ function TeamSelect() {
               Edit coach
             </PressButton>
           )}
-          {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
+          {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
           <AddSchool />
           {career && pool.length === 0 && <p className="mt-4 text-sm text-loss">No eligible jobs. Go back and pick a school instead.</p>}
           <input className="mt-4 h-12 w-full rounded-lg border border-border bg-elevated px-3" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Albany, Vermont…" />

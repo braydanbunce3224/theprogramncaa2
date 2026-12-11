@@ -328,7 +328,7 @@ export function NamesView() {
             : "Featured schools. Search to edit the rest."}
         </p>
 
-        {toast && <p className="mt-3 text-sm text-loss">{toast}</p>}
+        {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
       </div>
     </div>
   );

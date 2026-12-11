@@ -29,7 +29,7 @@ export function FeedbackToast() {
             {flash.pos ? `${flash.pos} · ` : ""}
             {flash.detail}
           </p>
-          <p className="mt-2 text-[11px] text-subtle">Clears on its own</p>
+          <p className="mt-2 text-[11px] text-subtle">Tap to clear</p>
         </button>
       )}
       {feedback && !flash && (
@@ -48,12 +48,13 @@ export function FeedbackToast() {
               ))}
             </div>
           )}
-          <p className="mt-2 text-[11px] text-subtle">Clears on its own</p>
+          <p className="mt-2 text-[11px] text-subtle">Tap to clear</p>
         </button>
       )}
       {toast && !feedback && !flash && (
-        <button type="button" {...bindTap(clearToast)} className="w-full rounded-xl border border-loss/40 bg-elevated p-3 text-sm text-loss">
+        <button type="button" {...bindTap(clearToast)} className="w-full rounded-xl border border-loss/40 bg-elevated p-3 text-left text-sm text-loss">
           {toast}
+          <p className="mt-1 text-[11px] text-subtle">Tap to clear</p>
         </button>
       )}
     </div>
