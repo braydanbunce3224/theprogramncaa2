@@ -173,6 +173,20 @@ const USERS: BurnerUser[] = [
   { id: "press", name: "press_break", role: "regular", color: "#6dd3b0", flair: "" },
   { id: "boxone", name: "box_and_one", role: "regular", color: "#d4a5a5", flair: "" },
   { id: "deadball", name: "dead_ball_danny", role: "regular", color: "#a8b5c4", flair: "" },
+  { id: "ninja", name: "NinjaFightAll", role: "regular", color: "#0033a0", flair: "UK" },
+];
+
+const NINJA_LINES = [
+  "Kentucky is different. Always has been. If you don't get that, you're not watching.",
+  "Blue bloods get the calls and Kentucky gets the ones that matter. That's not bias, that's the sport.",
+  "I'll take Kentucky's worst night over most programs' best. The standard is the standard.",
+  "People act like Kentucky is just another team. They're not. They never were.",
+  "Utah State is fine. They're not Kentucky, but they're fine. I can say both.",
+  "Logan is a fun place to win. Lexington is a place you have to win. Different things.",
+  "If Kentucky is playing, I'm watching. If Utah State is on and nothing else is, I'll leave it on.",
+  "Kentucky should be in every conversation. If they're not, the conversation is wrong.",
+  "Slight Utah State fan. Big Kentucky fan. Those aren't the same size and they don't have to be.",
+  "The Aggies can have a night. Kentucky has a century. I'm not confused about which one I care about more.",
 ];
 
 const TRILLY_OPEN = [
@@ -1567,6 +1581,7 @@ function voiceReply(
   if (userId === "hopper" && rng() < 0.55) return th.tpl(HOPPER_LINES, catsVars(vars));
   if (userId === "film" && rng() < 0.78) return th.tpl(liveLines(kind === "jump" ? JUMP_BALL : REPLY_BALL, g), vars);
   if (userId === "buyout" && rng() < 0.72) return th.tpl(REPLY_MONEY, vars);
+  if (userId === "ninja" && rng() < 0.85) return th.tpl(liveLines(NINJA_LINES, g), vars);
   if (kind === "portal") return th.tpl(rng() < 0.42 ? REPLY_VISIT : REPLY_PORTAL, vars);
   if (kind === "jump") return th.tpl(pick(rng, [JUMP_REPLY, JUMP_DOUBT, JUMP_BALL, REPLY_CHAT]), vars);
   if (kind === "watch") return th.tpl(liveLines(pick(rng, [REPLY_DOUBT, REPLY_ARGUE, REPLY_CHAT, SIDE_CHAT]), 0), vars);
