@@ -1,6 +1,6 @@
 import type { Award, GameResult, GameSlot, GameState, Player, Recruit, Transfer } from "./types";
 import { SAVE_VERSION } from "./types";
-import { hydrateState } from "./develop";
+import { hydrateState, recruitsFor } from "./develop";
 import { identityName } from "./engine-util";
 import { restorePack } from "./names";
 import type { NamePack } from "./names";
@@ -711,8 +711,12 @@ function hydrateSave(parsed: GameState): GameState {
     recruits: parsed.recruits ?? [],
     portal: parsed.portal ?? null,
   };
-  const state = hydrateState(filled);
+  let state = hydrateState(filled);
   if (!state.playerTeamId) throw new Error("Save is missing a team.");
+  const available = (state.recruits ?? []).filter((r) => !r.committedTo).length;
+  if (available < 100 && (state.phase === "preseason" || state.phase === "offseason")) {
+    state = { ...state, recruits: recruitsFor(state.seed, state.season, state.playerTeamId) };
+  }
   if (state.namePack?.title) {
     restorePack({
       kind: "dribble-2026-names",
@@ -769,8 +773,13 @@ export function loadSlot(id: string): GameState | null {
 }
 
 export function keepBackup(state: GameState): void {
-  try { putSlot("backup", "Last good autosave", state, true); }
-  catch (e) { console.error(e); }
+  try {
+    putSlot("backup", "Last good autosave", state, false);
+    const check = loadSlot("backup");
+    if (!check || check.playerTeamId !== state.playerTeamId) {
+      putSlot("backup", "Last good autosave", state, false);
+    }
+  } catch (e) { console.error(e); }
 }
 
 export function writeSave(state: GameState): boolean {
@@ -797,6 +806,7 @@ export function writeSave(state: GameState): boolean {
     };
     try {
       persist(state);
+      keepBackup(state);
       return true;
     } catch {
       try {

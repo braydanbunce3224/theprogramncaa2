@@ -320,6 +320,12 @@ export function openDraft(state: GameState): GameState {
         stayChance: stayChanceOf(state, p),
         talked: false,
       });
+      const stay = stayChanceOf(state, p);
+      const stays = rng() * 100 < stay && band !== "lottery";
+      if (!stays) {
+        gone.add(p.id);
+        league.push({ ...toPick(p, p.teamId, band, used, rng), yours: true });
+      }
       continue;
     }
     const stay = stayChanceOf(state, p);

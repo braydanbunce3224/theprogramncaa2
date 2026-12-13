@@ -56,10 +56,10 @@ export function compactArchive(state: GameState): GameState {
       }
     }
   }
-  // After signing day the recruit pool is dead weight. During the season the board stays.
-  const signed = state.phase === "offseason" || state.phase === "preseason";
-  const recruits = signed
-    ? (state.recruits ?? []).filter((r) => r.committedTo === you || r.userOffered).slice(0, 40)
-    : state.recruits;
+  // Only strip a finished class. The current season's board stays whole.
+  const current = `r-${state.season}-`;
+  const recruits = (state.recruits ?? []).filter((r) =>
+    r.id.startsWith(current) || r.committedTo === you || r.userOffered
+  );
   return { ...state, players, teams, recruits };
 }
