@@ -1,0 +1,15 @@
+import { lockSchedule, newDynasty, simGame, goOffseason, startNextSeason } from "./engine.ts";
+let s = lockSchedule(newDynasty("kentucky", 1, { careerMode: false }));
+console.log("start phase", s.phase, "sched", s.schedule.length);
+let g = 0;
+while (s.phase === "regular" && g++ < 40) s = simGame(s);
+console.log("after sim phase", s.phase, "record", s.teams[s.playerTeamId]?.wins, s.teams[s.playerTeamId]?.losses);
+if (s.phase !== "offseason") s = goOffseason(s);
+if (s.contractReview && !s.contractReview.resolved) s = { ...s, contractReview: { ...s.contractReview, resolved: true } };
+s = startNextSeason(s);
+console.log("next phase", s.phase, "sched", s.schedule.length, "season", s.season);
+s = lockSchedule(s);
+console.log("locked phase", s.phase, "sched", s.schedule.length);
+g = 0;
+while (s.phase === "regular" && g++ < 40) s = simGame(s);
+console.log("s2 phase", s.phase, "record", s.teams[s.playerTeamId]?.wins, s.teams[s.playerTeamId]?.losses);

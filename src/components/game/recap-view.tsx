@@ -3,6 +3,7 @@ import { useGame } from "@/game/store";
 import { boxTotals, madeLine, playedLines } from "@/game/box";
 import { TEAM_BY_ID } from "@/game/teams";
 import { recapFor, resultFor, yourGames, nextYourGame } from "@/game/engine";
+import { paperFor } from "@/game/paper";
 import { bindTap } from "@/lib/tap";
 import { ncaaRoundLabel, NCAA_SHORT, ncaaOutcome, confOutcome, siteWord } from "@/game/brand";
 import { confAliveBefore } from "@/game/selection";
@@ -175,6 +176,29 @@ function ShotChart({ shots, boxMade, boxAtt, home, away }: { shots: ShotMark[]; 
   );
 }
 
+function Paper({ article }: { article: ReturnType<typeof paperFor> }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" className="mt-3 w-full rounded-lg border border-border bg-elevated px-3 py-2 text-left text-sm" onClick={() => setOpen(true)}>
+        Read the article
+      </button>
+    );
+  }
+  return (
+    <article className="mt-3 rounded-lg border border-border bg-elevated p-4">
+      <p className="text-[11px] tracking-[0.18em] uppercase text-muted">{article.masthead}</p>
+      <p className="mt-1 text-xs text-subtle">{article.date} · {article.byline}</p>
+      <h2 className="font-display mt-2 text-xl">{article.headline}</h2>
+      <p className="mt-1 text-sm italic text-muted">{article.dek}</p>
+      <div className="mt-3 space-y-2 text-sm">
+        {article.grafs.map((g, i) => <p key={i}>{g}</p>)}
+      </div>
+      <button type="button" className="mt-3 text-xs text-muted underline" onClick={() => setOpen(false)}>Close</button>
+    </article>
+  );
+}
+
 export function RecapView() {
   const { state, recapId, closeRecap, openRecap } = useGame();
   const result = state
@@ -249,6 +273,8 @@ export function RecapView() {
         <p className="recap-kicker">Key sequence</p>
         <p>{recap.keyPlay}</p>
       </div>
+
+      <Paper article={paperFor(state, result, recap)} />
 
       <div className="recap-factors">
         <div>
