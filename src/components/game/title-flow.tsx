@@ -9,6 +9,7 @@ import { packTitle } from "@/game/names";
 import { DIFFICULTY_OPTS } from "@/game/engine";
 import type { ConferenceId, View } from "@/game/types";
 import titlePoster from "@/assets/landing-poster.jpg";
+import diagramBlue from "@/assets/diagram-blue.png";
 import { AppFrame } from "@/components/game/app-frame";
 import { bindTap } from "@/lib/tap";
 import { applyMenuGo } from "@/game/menu-go";
@@ -142,26 +143,7 @@ function TitleScreen() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100dvh", background: "linear-gradient(180deg, #070b14 0%, #0b1424 50%, #070b14 100%)" }}>
       <div style={{ textAlign: "center", padding: "1rem 1rem 0", position: "relative" }}>
-        <svg viewBox="0 0 320 200" style={{ width: "min(300px, 85vw)", height: "auto", filter: "drop-shadow(0 0 8px rgba(79,156,249,0.5))" }}>
-          <path d="M40 20 L40 160 Q160 200 280 160 L280 20" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
-          <path d="M100 20 L100 100 Q160 130 220 100 L220 20" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
-          <line x1="100" y1="100" x2="220" y2="100" stroke="#4f9cf9" strokeWidth="1.5" />
-          <circle cx="160" cy="55" r="6" fill="none" stroke="#4f9cf9" strokeWidth="1" />
-          <path d="M115 70 Q160 90 205 70" fill="none" stroke="#4f9cf9" strokeWidth="1" strokeDasharray="3 3" />
-          <path d="M30 50 Q160 10 290 50" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
-          <polygon points="30,50 22,46 26,54" fill="#4f9cf9" />
-          <line x1="55" y1="95" x2="130" y2="115" stroke="#4f9cf9" strokeWidth="1.5" />
-          <polygon points="130,115 122,110 124,120" fill="#4f9cf9" />
-          <line x1="70" y1="130" x2="140" y2="108" stroke="#4f9cf9" strokeWidth="1.5" />
-          <polygon points="140,108 132,112 136,100" fill="#4f9cf9" />
-          <path d="M60 155 L68 148 L64 158 L72 152 L68 162 L76 156 L72 166" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
-          <polygon points="50,145 42,140 48,150" fill="#4f9cf9" />
-          <circle cx="55" cy="90" r="11" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="55" y="95" textAnchor="middle" fill="#4f9cf9" fontSize="12" fontFamily="system-ui" fontWeight="600">3</text>
-          <circle cx="100" cy="75" r="11" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="100" y="80" textAnchor="middle" fill="#4f9cf9" fontSize="12" fontFamily="system-ui" fontWeight="600">4</text>
-          <circle cx="220" cy="75" r="11" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="220" y="80" textAnchor="middle" fill="#4f9cf9" fontSize="12" fontFamily="system-ui" fontWeight="600">5</text>
-          <circle cx="275" cy="100" r="11" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="275" y="105" textAnchor="middle" fill="#4f9cf9" fontSize="12" fontFamily="system-ui" fontWeight="600">2</text>
-          <circle cx="145" cy="170" r="11" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="145" y="175" textAnchor="middle" fill="#4f9cf9" fontSize="12" fontFamily="system-ui" fontWeight="600">1</text>
-        </svg>
+        <img src={diagramBlue} alt="" style={{ width: "min(320px, 90vw)", height: "auto", display: "block", margin: "0 auto" }} />
         <h1 style={{ position: "absolute", left: "50%", top: "55%", transform: "translate(-50%, -50%)", margin: 0, fontSize: "clamp(28px, 7vw, 40px)", letterSpacing: "0.06em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 24px rgba(244,196,78,0.5)" }}>DRIBBLE</h1>
       </div>
       <div style={{ display: "flex", gap: "0.75rem", padding: "0.5rem 1rem 1rem", flexWrap: "wrap", maxWidth: 720, margin: "0 auto", width: "100%" }}>
