@@ -39,7 +39,7 @@
   --color-subtle: #c9a86a;
   --color-accent: #ffe14a;
   --color-accent-fg: #1a1024;
-  --color-border: #07040e;
+  --color-border: #3a2260;
   --color-win: #5dff9a;
   --color-loss: #ff5b6e;
   --color-ap: #1a0e30;
@@ -79,11 +79,12 @@
   --color-court: #c47a32;
   --color-court-dark: #8b4a1a;
   --color-score-led: #fff6c2;
-  --font-kp: "Pixelify Sans", "Trebuchet MS", sans-serif;
-  --font-site: "Pixelify Sans", "Trebuchet MS", sans-serif;
-  --font-display: "Pixelify Sans", "Trebuchet MS", sans-serif;
-  --font-sans: "Pixelify Sans", "Trebuchet MS", sans-serif;
-  --font-hud: "Pixelify Sans", "Trebuchet MS", sans-serif;
+  --font-pixel: "Pixelify Sans", "Trebuchet MS", sans-serif;
+  --font-kp: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-site: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-hud: system-ui, "Segoe UI", Roboto, sans-serif;
   --vv-top: 0px;
   --vv-bottom: 0px;
   --vv-height: 100dvh;
@@ -3769,3 +3770,15 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
 *::-webkit-scrollbar-thumb { background: #3a2a55; border-radius: 4px; }
 
 .toast { bottom: 5.5rem; }
+
+
+/* Build 50 polish: softer cards, tabular numbers */
+.gym-card, .sheet-quad, .recap-sheet, .feedback-dock button {
+  border-radius: 8px;
+}
+.tabular, .recap-pts, .gym-record {
+  font-variant-numeric: tabular-nums;
+}
+.muted-line {
+  opacity: 0.8;
+}

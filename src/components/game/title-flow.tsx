@@ -142,7 +142,7 @@ function TitleScreen() {
   return (
     <div className={`title-screen${armed ? "" : " is-booting"}`}>
       <img src={titlePoster} alt="" className="title-poster" draggable={false} />
-      <h1 className="sr-only">Dribble</h1>
+      <h1 className="sr-only font-[family-name:var(--font-pixel)]">Dribble</h1>
       <nav className="title-menu" aria-label="Main menu" aria-busy={!armed}>
         <div className="title-boot" aria-hidden={armed}>
           <p className="title-boot-kicker" aria-live={armed ? "off" : "polite"}>

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 49;
+export const BUILD = 50;
 
 export const CHANGELOG = [
+  "Build 50: cleaner UI. System sans for body and records, Pixelify only on the title and badges, softer borders.",
   "Build 49: NinjaFightAll is in the Burner. Big Kentucky fan, slight Utah State.",
   "Build 48: the recruiting board refills every offseason, the backup loads, and the draft matches the mock.",
   "Build 47: each recap has a newspaper article you can open and read.",
