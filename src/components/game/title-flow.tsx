@@ -141,20 +141,7 @@ function TitleScreen() {
 
   return (
     <div className={`title-screen${armed ? "" : " is-booting"}`}>
-            <div className="title-hero" style={{ textAlign: "center", padding: "2rem 1rem 1rem" }}>
-        <p style={{ fontSize: 12, letterSpacing: "0.28em", color: "#e2e8f0", fontWeight: 600, margin: 0 }}>COLLEGE BASKETBALL COACHING</p>
-        <svg viewBox="0 0 200 120" width="180" height="108" style={{ margin: "0.5rem auto", filter: "drop-shadow(0 0 8px rgba(79,156,249,0.45))" }}>
-          <rect x="10" y="10" width="180" height="100" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
-          <line x1="100" y1="10" x2="100" y2="110" stroke="#4f9cf9" strokeWidth="1" />
-          <circle cx="100" cy="60" r="18" fill="none" stroke="#4f9cf9" strokeWidth="1" />
-          <circle cx="40" cy="40" r="8" fill="#05080f" stroke="#4f9cf9" /><text x="40" y="44" textAnchor="middle" fill="#4f9cf9" fontSize="10">2</text>
-          <circle cx="40" cy="80" r="8" fill="#05080f" stroke="#4f9cf9" /><text x="40" y="84" textAnchor="middle" fill="#4f9cf9" fontSize="10">3</text>
-          <circle cx="160" cy="40" r="8" fill="#05080f" stroke="#4f9cf9" /><text x="160" y="44" textAnchor="middle" fill="#4f9cf9" fontSize="10">4</text>
-          <circle cx="160" cy="80" r="8" fill="#05080f" stroke="#4f9cf9" /><text x="160" y="84" textAnchor="middle" fill="#4f9cf9" fontSize="10">5</text>
-        </svg>
-        <h1 style={{ margin: 0, fontSize: 42, letterSpacing: "0.08em", color: "#f4c44e", fontWeight: 700, textShadow: "0 0 24px rgba(244,196,78,0.35)" }}>DRIBBLE</h1>
-      </div>
-
+            <img src={titlePoster} alt="" className="title-poster" draggable={false} />
       <h1 className="sr-only font-[family-name:var(--font-pixel)]">Dribble</h1>
       <nav className="title-menu" aria-label="Main menu" aria-busy={!armed}>
         <div className="title-boot" aria-hidden={armed}>
