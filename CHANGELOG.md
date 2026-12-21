@@ -1,3 +1,11 @@
+# Build 56
+
+- Scholarships: signing no longer blocked by seniors who are leaving.
+- Play button loads the same game the hub shows when two games share a week.
+- Daily Challenge rolls are independent, so runs can reach the Final Four.
+- Daily scores vary instead of repeating.
+- Best finish counts the title game.
+
 # Changelog
 
 ## Championship build 31 — presentation

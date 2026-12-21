@@ -496,7 +496,7 @@ function believeLine(live, rng, kind, made) {
 }
 export function startLiveGame(state) {
 	if (state.liveGame && !state.liveGame.done) return state;
-	const open = state.schedule.filter((x) => !x.resultId && !x.declined && (x.homeId === state.playerTeamId || x.awayId === state.playerTeamId)).sort((a, b) => a.week - b.week);
+	const open = state.schedule.filter((x) => !x.resultId && !x.declined && (x.homeId === state.playerTeamId || x.awayId === state.playerTeamId)).sort((a, b) => a.week - b.week || a.id.localeCompare(b.id));
 	const g = state.phase === "regular" ? open.find((x) => x.week === state.week) : open[0];
 	if (!g) return null;
 	const home = teamOf(g.homeId);

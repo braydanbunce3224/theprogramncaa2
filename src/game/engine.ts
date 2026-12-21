@@ -2344,10 +2344,7 @@ export function signRecruit(state: GameState, id: string): { state: GameState; f
   const r = state.recruits.find((x) => x.id === id);
   if (!r) return { state, feedback: { title: "Gone", detail: "", parts: [] } };
   if (r.committedTo === state.playerTeamId) return { state, feedback: { title: "Already in", detail: `${r.first} ${r.last}`, parts: [] } };
-  if (scholarshipsLeft(state) <= 0) return { state, feedback: { title: "No scholarships", detail: "", parts: [] } };
-  const rosterNow = state.players.filter((p) => p.teamId === state.playerTeamId).length;
-  const incoming = state.recruits.filter((r) => r.committedTo === state.playerTeamId).length;
-  if (rosterNow + incoming >= 13) return { state, feedback: { title: "Roster full", detail: "Release a player before signing another.", parts: [] } };
+  if (scholarshipsLeft(state) <= 0) return { state, feedback: { title: "No scholarships", detail: "All 13 scholarships are committed for next season.", parts: [] } };
   if (!yourOffer(r, state) && !settingsOf(state).godMode) {
     return { state, feedback: { title: "No offer", detail: "Put a scholarship on the table first.", parts: [] } };
   }

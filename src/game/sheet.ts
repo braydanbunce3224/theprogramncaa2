@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 55;
+export const BUILD = 56;
 
 export const CHANGELOG = [
+  "Build 56: scholarships, the right game, and Daily runs that can reach the Final Four.",
   "Build 55: Daily Challenge is a seeded mini-game. How to Play and Daily open from the title.",
   "Build 54: Daily Challenge on the title screen. Same team for everyone, Wordle-style share.",
   "Build 53: Discord link removed until the server is ready.",

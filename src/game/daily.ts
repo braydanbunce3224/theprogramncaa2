@@ -90,7 +90,8 @@ export function dailyBracket(): Opp[] {
 }
 
 export function roundResult(date: string, round: number, mySeed: number, oppSeed: number, plan: Plan, counter: Plan): { win: boolean; score: string; margin: number } {
-  const roll = hashString(`${date}-${round}`) % 1000 / 1000;
+  const rng = mulberry(hashString(`${date}-${round}`));
+  const roll = rng();
   let p = 1 / (1 + Math.exp(0.1 * (mySeed - oppSeed)));
   if (plan === counter) p += 0.10;
   else if (plan === "slow" || plan === "threes") p += mySeed > oppSeed ? 0.02 : -0.03;
@@ -99,7 +100,7 @@ export function roundResult(date: string, round: number, mySeed: number, oppSeed
   const win = roll < p;
   const margin = Math.min(24, 1 + Math.round(Math.abs(p - roll) * 40));
   const base = plan === "slow" ? 60 : plan === "threes" ? 72 : plan === "press" ? 74 : 67;
-  const pts = base + (win ? 4 : -4);
+  const pts = base + Math.floor(rng() * 11) - 5 + (win ? 4 : -4);
   const opp = pts - (win ? margin : -margin);
   const score = win ? `${pts}-${opp}` : `${opp}-${pts}`;
   return { win, score, margin };
@@ -148,8 +149,8 @@ function isYesterday(d: string): boolean {
   return d === `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
 }
 
-const ORDER = ["Round of 64", "Round of 32", "Sweet 16", "Elite Eight", "Final Four", "National Champs"];
-function better(a: string, b: string): string {
+const ORDER = ["Round of 64", "Round of 32", "Sweet 16", "Elite Eight", "Final Four", "National title game", "National Champs"];
+export function better(a: string, b: string): string {
   return ORDER.indexOf(a) >= ORDER.indexOf(b) ? a : b;
 }
 
