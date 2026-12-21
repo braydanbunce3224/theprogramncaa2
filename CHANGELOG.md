@@ -1,3 +1,7 @@
+# Build 59
+
+- Arena-navy palette replaces purple. Condensed tabular numerals for scores and records. Title screen gradient and softer cards.
+
 # Build 58
 
 - NIT and CBI teams see Sim to the NIT / Sim to the CBI instead of NCAA buttons.

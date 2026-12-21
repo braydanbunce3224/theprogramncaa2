@@ -31,45 +31,45 @@
 @source "./**/*.{ts,tsx}";
 
 @theme {
-  --color-bg: #160c28;
-  --color-surface: #24143c;
-  --color-elevated: #342056;
-  --color-fg: #fff4c8;
-  --color-muted: #f0d48a;
-  --color-subtle: #c9a86a;
-  --color-accent: #ffe14a;
-  --color-accent-fg: #1a1024;
-  --color-border: #3a2260;
-  --color-win: #5dff9a;
-  --color-loss: #ff5b6e;
-  --color-ap: #1a0e30;
-  --color-ap-fg: #fff4c8;
-  --color-ap-gold: #ffe14a;
-  --color-bo: #24143c;
-  --color-bo-fg: #fff4c8;
-  --color-bo-muted: #e4c98a;
+  --color-bg: #090d16;
+  --color-surface: #111827;
+  --color-elevated: #182235;
+  --color-fg: #f3f6fb;
+  --color-muted: #94a3b8;
+  --color-subtle: #64748b;
+  --color-accent: #f5c451;
+  --color-accent-fg: #090d16;
+  --color-border: #1e293b;
+  --color-win: #34d399;
+  --color-loss: #f87171;
+  --color-ap: #090d16;
+  --color-ap-fg: #f3f6fb;
+  --color-ap-gold: #f5c451;
+  --color-bo: #111827;
+  --color-bo-fg: #f3f6fb;
+  --color-bo-muted: #94a3b8;
   --color-bo-blue: #7ec8ff;
-  --color-bo-line: #07040e;
-  --color-bo-cut: #3a2260;
-  --color-kp: #1a0e30;
-  --color-kp-fg: #fff4c8;
-  --color-kp-head: #ffe14a;
-  --color-kp-head-fg: #1a1024;
-  --color-kp-stripe: #2a1848;
-  --color-kp-you: #3a2260;
+  --color-bo-line: #05080f;
+  --color-bo-cut: #1e293b;
+  --color-kp: #090d16;
+  --color-kp-fg: #f3f6fb;
+  --color-kp-head: #f5c451;
+  --color-kp-head-fg: #090d16;
+  --color-kp-stripe: #162033;
+  --color-kp-you: #1e293b;
   --color-kp-link: #7ec8ff;
-  --color-espn: #100818;
-  --color-espn-fg: #fff4c8;
+  --color-espn: #090d16;
+  --color-espn-fg: #f3f6fb;
   --color-espn-red: #ff3355;
-  --color-espn-muted: #e4c98a;
-  --color-espn-line: #07040e;
-  --color-cbs: #160c28;
-  --color-cbs-fg: #fff4c8;
+  --color-espn-muted: #94a3b8;
+  --color-espn-line: #05080f;
+  --color-cbs: #090d16;
+  --color-cbs-fg: #f3f6fb;
   --color-cbs-navy: #7ec8ff;
-  --color-cbs-gold: #ffe14a;
+  --color-cbs-gold: #f5c451;
   --color-cbs-link: #7ec8ff;
-  --color-cbs-line: #07040e;
-  --color-title: #100818;
+  --color-cbs-line: #05080f;
+  --color-title: #090d16;
   --color-wood: #1a0e2e;
   --color-wood-plank: #2a1648;
   --color-paint: #0c0616;
@@ -84,7 +84,7 @@
   --font-site: system-ui, "Segoe UI", Roboto, sans-serif;
   --font-display: system-ui, "Segoe UI", Roboto, sans-serif;
   --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-hud: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-hud: "DIN Condensed", "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --vv-top: 0px;
   --vv-bottom: 0px;
   --vv-height: 100dvh;
@@ -3781,4 +3781,20 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
 }
 .muted-line {
   opacity: 0.8;
+}
+
+
+/* Build 59: arena-navy polish */
+.scoreboard, .gym-card, .sheet-quad, .recap-sheet {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.scoreboard-name, .recap-pts, .gym-record, .tabular {
+  font-family: var(--font-hud);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .title-menu { flex-direction: column; }
+  .title-btn { width: 100%; }
 }
