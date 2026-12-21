@@ -144,8 +144,7 @@ function TitleScreen() {
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100dvh", background: "linear-gradient(180deg, #070b14 0%, #0b1424 50%, #070b14 100%)" }}>
       <div style={{ textAlign: "center", padding: "1rem 1rem 0", position: "relative" }}>
         <img src={diagramBlue} alt="" style={{ width: "min(320px, 90vw)", height: "auto", display: "block", margin: "0 auto" }} />
-        <h1 style={{ position: "absolute", left: "50%", top: "55%", transform: "translate(-50%, -50%)", margin: 0, fontSize: "clamp(28px, 7vw, 40px)", letterSpacing: "0.06em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 24px rgba(244,196,78,0.5)" }}>DRIBBLE</h1>
-      </div>
+              </div>
       <div style={{ display: "flex", gap: "0.75rem", padding: "0.5rem 1rem 1rem", flexWrap: "wrap", maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <button type="button" onClick={() => applyMenuGo(has ? "continue" : "career")} style={{ flex: "1 1 200px", minWidth: 180, background: "linear-gradient(160deg, rgba(24,48,84,0.75), rgba(11,18,32,0.95))", border: "1px solid rgba(79,156,249,0.4)", borderRadius: 16, padding: "1rem", textAlign: "left", color: "#f3f6fb", fontFamily: "system-ui, sans-serif", cursor: "pointer" }}>
           <p style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", color: "#4f9cf9", fontWeight: 600 }}>CONTINUE CAREER</p>
