@@ -1251,7 +1251,7 @@ export const useGame = create<Store>((set, get) => ({
       if (bootGen !== gen) return;
       try {
         let next = s;
-        for (let i = 0; i < 12 && next.phase !== kind && next.phase !== "offseason"; i++) next = simWeek(next);
+        for (let i = 0; i < 20 && next.phase !== kind && next.phase !== "offseason"; i++) next = simWeek(next);
         apply(get, set, next, { view: afterSimView(next) });
       } catch (e) {
         if (bootGen !== gen) return;
