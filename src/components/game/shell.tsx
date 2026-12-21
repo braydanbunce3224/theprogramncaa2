@@ -32,7 +32,6 @@ import { unreadMail, settingsOf } from "@/game/engine";
 import { readUiPrefs, subscribeUi } from "@/game/ui-prefs";
 import type { View } from "@/game/types";
 import { bindTap } from "@/lib/tap";
-import { DISCORD_INVITE_URL, discordReady } from "@/game/config";
 import { ContactSheet } from "@/components/game/contact-sheet";
 
 function BallIcon({ className }: { className?: string }) {
@@ -354,9 +353,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
               {menuList}
-              {discordReady() && (
-                <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center px-4 text-sm text-accent">Join Discord</a>
-              )}
             </div>
           </div>
         </div>
