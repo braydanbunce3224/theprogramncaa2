@@ -140,64 +140,44 @@ function TitleScreen() {
               : "Loading";
 
   return (
-    <div className={`title-screen${armed ? "" : " is-booting"}`} style={{ display: "flex", flexDirection: "column", minHeight: "100dvh" }}>
-      <div style={{ flexShrink: 0, textAlign: "center", padding: "1.5rem 1rem 0.5rem" }}>
-        <svg viewBox="0 0 240 140" width="220" height="128" style={{ margin: "0 auto", filter: "drop-shadow(0 0 6px rgba(79,156,249,0.4))" }}>
-          <rect x="20" y="10" width="200" height="120" fill="none" stroke="#4f9cf9" strokeWidth="1.5" opacity="0.6" />
-          <line x1="120" y1="10" x2="120" y2="130" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
-          <circle cx="120" cy="70" r="22" fill="none" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
-          <path d="M40 30 Q80 50 60 70" fill="none" stroke="#4f9cf9" strokeWidth="1.5" markerEnd="url(#a)" />
-          <circle cx="55" cy="45" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="55" y="49" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">4</text>
-          <circle cx="185" cy="45" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="185" y="49" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">5</text>
-          <circle cx="40" cy="95" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="40" y="99" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">3</text>
-          <circle cx="200" cy="95" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="200" y="99" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">2</text>
-          <path d="M70 110 L85 100 L75 115" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100dvh", background: "linear-gradient(180deg, #070b14 0%, #0b1424 50%, #070b14 100%)" }}>
+      <div style={{ textAlign: "center", padding: "1rem 1rem 0", position: "relative" }}>
+        <svg viewBox="0 0 280 160" style={{ width: "min(260px, 75vw)", height: "auto", filter: "drop-shadow(0 0 8px rgba(79,156,249,0.45))" }}>
+          <rect x="30" y="15" width="220" height="130" fill="none" stroke="#4f9cf9" strokeWidth="1.5" opacity="0.7" />
+          <line x1="140" y1="15" x2="140" y2="145" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
+          <circle cx="140" cy="80" r="28" fill="none" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
+          <circle cx="70" cy="55" r="12" fill="#05080f" stroke="#4f9cf9" strokeWidth="2" /><text x="70" y="60" textAnchor="middle" fill="#4f9cf9" fontSize="13" fontFamily="system-ui" fontWeight="600">4</text>
+          <circle cx="210" cy="55" r="12" fill="#05080f" stroke="#4f9cf9" strokeWidth="2" /><text x="210" y="60" textAnchor="middle" fill="#4f9cf9" fontSize="13" fontFamily="system-ui" fontWeight="600">5</text>
+          <circle cx="50" cy="110" r="12" fill="#05080f" stroke="#4f9cf9" strokeWidth="2" /><text x="50" y="115" textAnchor="middle" fill="#4f9cf9" fontSize="13" fontFamily="system-ui" fontWeight="600">3</text>
+          <circle cx="230" cy="110" r="12" fill="#05080f" stroke="#4f9cf9" strokeWidth="2" /><text x="230" y="115" textAnchor="middle" fill="#4f9cf9" fontSize="13" fontFamily="system-ui" fontWeight="600">2</text>
         </svg>
-        <h1 style={{ margin: "0.25rem 0 0", fontSize: "clamp(32px, 8vw, 48px)", letterSpacing: "0.1em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 20px rgba(244,196,78,0.4)" }}>DRIBBLE</h1>
+        <h1 style={{ position: "absolute", left: "50%", top: "55%", transform: "translate(-50%, -50%)", margin: 0, fontSize: "clamp(28px, 7vw, 40px)", letterSpacing: "0.06em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 24px rgba(244,196,78,0.5)" }}>DRIBBLE</h1>
       </div>
-      <nav className="title-menu" aria-label="Main menu" aria-busy={!armed} style={{ position: "relative", zIndex: 2, marginTop: "0.5rem" }}>
-        <div className="title-boot" aria-hidden={armed}>
-          <p className="title-boot-kicker" aria-live={armed ? "off" : "polite"}>
-            {bootLine}
-          </p>
-          <span className="title-boot-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-label="Loading the menu">
-            <span className="title-boot-fill" />
-          </span>
+      <div style={{ display: "flex", gap: "0.75rem", padding: "0.5rem 1rem 1rem", flexWrap: "wrap", maxWidth: 720, margin: "0 auto", width: "100%" }}>
+        <button type="button" onClick={() => applyMenuGo(has ? "continue" : "career")} style={{ flex: "1 1 200px", minWidth: 180, background: "linear-gradient(160deg, rgba(24,48,84,0.75), rgba(11,18,32,0.95))", border: "1px solid rgba(79,156,249,0.4)", borderRadius: 16, padding: "1rem", textAlign: "left", color: "#f3f6fb", fontFamily: "system-ui, sans-serif", cursor: "pointer" }}>
+          <p style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", color: "#4f9cf9", fontWeight: 600 }}>CONTINUE CAREER</p>
+          <p style={{ margin: "0.4rem 0 0", fontSize: 20, fontWeight: 700 }}>{has ? "Your team" : "Start a career"}</p>
+          <p style={{ margin: "0.2rem 0 0", fontSize: 13, color: "#94a3b8" }}>{has ? "Pick up where you left off" : "Create a coach and take a job"}</p>
+          <div style={{ marginTop: "0.6rem", background: "#4f9cf9", color: "#070b14", borderRadius: 8, padding: "0.45rem", textAlign: "center", fontWeight: 700, fontSize: 14 }}>Continue ›</div>
+        </button>
+        <div style={{ flex: "1 1 160px", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+          <button type="button" onClick={() => applyMenuGo("career")} style={card}>New Career<span style={hint}>Create a coach and take a job ›</span></button>
+          <button type="button" onClick={() => applyMenuGo("dynasty")} style={card}>Pick a School<span style={hint}>365 programs ›</span></button>
+          <button type="button" onClick={() => applyMenuGo("daily")} style={card}>Daily Challenge<span style={hint}>Same team for everyone ›</span></button>
+          <button type="button" onClick={() => applyMenuGo("tutorial")} style={card}>How to Play<span style={hint}>Rules and the postseason ›</span></button>
+          <div style={{ display: "flex", gap: "0.4rem" }}>
+            <button type="button" onClick={() => applyMenuGo("saves")} style={{ ...card, flex: 1 }}>Load Game</button>
+            <button type="button" onClick={() => applyMenuGo("hof")} style={{ ...card, flex: 1 }}>Hall of Fame</button>
+          </div>
         </div>
-        <TitleBtn go={has ? "continue" : "career"} className={`title-btn title-btn-primary${queued === (has ? "continue" : "career") ? " is-queued" : ""}`}>
-          {has ? "Continue" : "Career"}
-        </TitleBtn>
-        {has && (
-          <TitleBtn go="career" className={`title-btn title-btn-ghost${queued === "career" ? " is-queued" : ""}`}>
-            Career
-          </TitleBtn>
-        )}
-        <TitleBtn go="dynasty" className={`title-btn title-btn-ghost${queued === "dynasty" ? " is-queued" : ""}`}>
-          Pick a school
-        </TitleBtn>
-        <TitleBtn go="daily" className={`title-btn title-btn-ghost${queued === "daily" ? " is-queued" : ""}`}>
-          Daily Challenge
-        </TitleBtn>
-        <TitleBtn go="eras" className={`title-btn title-btn-ghost${queued === "eras" ? " is-queued" : ""}`}>
-          Eras
-        </TitleBtn>
-        <TitleBtn go="tutorial" className={`title-btn title-btn-ghost${queued === "tutorial" ? " is-queued" : ""}`}>
-          How to Play
-        </TitleBtn>
-        <div className="title-menu-row">
-          <TitleBtn go="saves" className={`title-btn title-btn-ghost${queued === "saves" ? " is-queued" : ""}`}>
-            Load game
-          </TitleBtn>
-          <TitleBtn go="hof" className={`title-btn title-btn-ghost${queued === "hof" ? " is-queued" : ""}`}>
-            Hall of Fame
-          </TitleBtn>
-        </div>
-        {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
-      </nav>
-      <ContactTrigger className="mx-auto mt-3 flex min-h-11 items-center text-xs text-muted underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none">Contact</ContactTrigger>
+      </div>
+      <ContactTrigger className="mx-auto mb-3 flex min-h-11 items-center text-xs text-muted">Contact</ContactTrigger>
     </div>
   );
 }
+
+const card: React.CSSProperties = { background: "rgba(15,23,42,0.7)", border: "1px solid rgba(148,163,184,0.18)", borderRadius: 14, padding: "0.65rem 0.85rem", textAlign: "left", color: "#f3f6fb", fontFamily: "system-ui, sans-serif", fontWeight: 600, fontSize: 14, cursor: "pointer" };
+const hint: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 400, color: "#94a3b8", marginTop: 2 };
 
 function EraSelect() {
   const { pickEra, setView } = useGame();
