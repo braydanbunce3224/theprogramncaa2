@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 61;
+export const BUILD = 62;
 
 export const CHANGELOG = [
+  "Build 62: Sim game button for multi-game weeks, broadcast live scoreboard, and polished box score.",
   "Build 61: arena-navy Gym/Hub overhaul and Eras restored on title.",
   "Build 60: obsidian-navy title screen with glowing blue play-diagram logo and purple holdovers removed.",
   "Build 59: arena-navy visual overhaul part 1 — global palette, typography, title screen, and sidebar.",

@@ -1,3 +1,7 @@
+# Build 62
+
+- Sim game plays one game at a time on multi-game weeks. Live scoreboard and box score polish.
+
 # Build 61
 
 - Eras restored on the title screen. Gym scoreboard and stat tiles use arena-navy. AD/Fans/Donors get color-coded bars.

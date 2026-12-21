@@ -3856,3 +3856,25 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
   background: var(--bar, #f5c451);
   width: var(--bar-w, 50%);
 }
+
+
+/* Build 62: scoreboard and tip polish */
+.scoreboard-leds .led {
+  border: 1px solid #1e293b !important;
+  box-shadow: none !important;
+}
+.next-tip, .tip-card {
+  background: #111827;
+  border: 1px solid #1e293b;
+  border-left: 3px solid var(--color-accent);
+}
+.live-board {
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+}
+.live-score {
+  font-family: var(--font-hud);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

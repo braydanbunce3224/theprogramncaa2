@@ -28,7 +28,7 @@ import { makeExpectations } from "@/game/card";
 import type { GameState } from "@/game/types";
 
 export function Hub() {
-  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial, simToEvent } = useGame();
+  const { state, simWeek, simGame, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial, simToEvent } = useGame();
   const [askTutorial, setAskTutorial] = useState(false);
   useEffect(() => {
     if (state && !tutorialDone()) setAskTutorial(true);
@@ -96,7 +96,7 @@ export function Hub() {
               ? { label: "Sim NIT round", go: simWeek }
             : state.phase === "crown"
               ? { label: "Sim CBI round", go: simWeek }
-            : { label: "Sim week", go: simWeek };
+            : nextYourGame(state) ? { label: "Sim game", go: simGame } : { label: "Sim week", go: simWeek };
 
   return (
     <div className="flex flex-col gap-4">
@@ -190,7 +190,7 @@ export function Hub() {
         </button>
         )}
         {nextStep.label.startsWith("Play ") && (
-          <p className="span-2 text-sm text-muted">Live play-by-play. Sim week and Sim season skip it.</p>
+          <p className="span-2 text-sm text-muted">Live play-by-play. Sim game and Sim season skip it.</p>
         )}
         {showSims && confirmSim && (
           <p className="span-2 text-sm text-muted">
@@ -212,7 +212,7 @@ export function Hub() {
         {showSims && state.phase === "regular" && (
           <>
             <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>
-              Sim week
+              Sim game
             </button>
             {confirmSim ? (
               <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setConfirmSim(false); simSeason(); })}>
