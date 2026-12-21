@@ -140,10 +140,20 @@ function TitleScreen() {
               : "Loading";
 
   return (
-    <div className={`title-screen${armed ? "" : " is-booting"}`} style={{ display: "flex", flexDirection: "column" }}>
-      <div className="title-hero-wrap" style={{ position: "relative", flexShrink: 0 }}>
-        <img src={titlePoster} alt="" className="title-poster" draggable={false} style={{ position: "relative", width: "100%", height: "auto", display: "block" }} />
-        <h1 style={{ position: "absolute", left: "50%", top: "55%", transform: "translate(-50%, -50%)", margin: 0, fontSize: "clamp(36px, 10vw, 64px)", letterSpacing: "0.08em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 24px rgba(244,196,78,0.45)", pointerEvents: "none" }}>DRIBBLE</h1>
+    <div className={`title-screen${armed ? "" : " is-booting"}`} style={{ display: "flex", flexDirection: "column", minHeight: "100dvh" }}>
+      <div style={{ flexShrink: 0, textAlign: "center", padding: "1.5rem 1rem 0.5rem" }}>
+        <svg viewBox="0 0 240 140" width="220" height="128" style={{ margin: "0 auto", filter: "drop-shadow(0 0 6px rgba(79,156,249,0.4))" }}>
+          <rect x="20" y="10" width="200" height="120" fill="none" stroke="#4f9cf9" strokeWidth="1.5" opacity="0.6" />
+          <line x1="120" y1="10" x2="120" y2="130" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
+          <circle cx="120" cy="70" r="22" fill="none" stroke="#4f9cf9" strokeWidth="1" opacity="0.5" />
+          <path d="M40 30 Q80 50 60 70" fill="none" stroke="#4f9cf9" strokeWidth="1.5" markerEnd="url(#a)" />
+          <circle cx="55" cy="45" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="55" y="49" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">4</text>
+          <circle cx="185" cy="45" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="185" y="49" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">5</text>
+          <circle cx="40" cy="95" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="40" y="99" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">3</text>
+          <circle cx="200" cy="95" r="10" fill="#05080f" stroke="#4f9cf9" strokeWidth="1.5" /><text x="200" y="99" textAnchor="middle" fill="#4f9cf9" fontSize="11" fontFamily="system-ui">2</text>
+          <path d="M70 110 L85 100 L75 115" fill="none" stroke="#4f9cf9" strokeWidth="1.5" />
+        </svg>
+        <h1 style={{ margin: "0.25rem 0 0", fontSize: "clamp(32px, 8vw, 48px)", letterSpacing: "0.1em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 20px rgba(244,196,78,0.4)" }}>DRIBBLE</h1>
       </div>
       <nav className="title-menu" aria-label="Main menu" aria-busy={!armed} style={{ position: "relative", zIndex: 2, marginTop: "0.5rem" }}>
         <div className="title-boot" aria-hidden={armed}>
