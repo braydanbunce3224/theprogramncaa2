@@ -14,7 +14,7 @@ const STEPS = [
 ];
 
 export function Tutorial() {
-  const { skipTutorial, finishTutorial } = useGame();
+  const { skipTutorial, finishTutorial, state } = useGame();
   const [i, setI] = useState(0);
   const step = STEPS[i]!;
   const last = i === STEPS.length - 1;
@@ -32,7 +32,7 @@ export function Tutorial() {
             className="min-h-12 flex-[2] rounded-lg bg-accent font-semibold text-accent-fg"
             {...bindTap(() => (last ? finishTutorial() : setI(i + 1)))}
           >
-            {last ? "Take the job" : "Next"}
+            {last ? (state ? "Take the job" : "Back to title") : "Next"}
           </button>
         </div>
       }

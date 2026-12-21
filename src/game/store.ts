@@ -819,15 +819,17 @@ export const useGame = create<Store>((set, get) => ({
     setTutorialDone(true);
     const s = get().state;
     if (s) persist({ ...s, tutorialDone: true });
-    rememberView("hub", Boolean(s));
-    set({ view: "hub", state: s ? { ...s, tutorialDone: true } : s });
+    const back = s ? "hub" : "title";
+    rememberView(back, Boolean(s));
+    set({ view: back, state: s ? { ...s, tutorialDone: true } : s });
   },
   finishTutorial: () => {
     setTutorialDone(true);
     const s = get().state;
     if (s) persist({ ...s, tutorialDone: true });
-    rememberView("hub", Boolean(s));
-    set({ view: "hub", state: s ? { ...s, tutorialDone: true } : s });
+    const back = s ? "hub" : "title";
+    rememberView(back, Boolean(s));
+    set({ view: back, state: s ? { ...s, tutorialDone: true } : s });
   },
 
   lock: () => {
