@@ -211,8 +211,8 @@ export function Hub() {
         )}
         {showSims && state.phase === "regular" && (
           <>
-            <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(simWeek)} disabled={seasonRun?.active}>
-              Sim game
+            <button type="button" className="min-h-12 rounded-lg bg-elevated font-semibold" {...bindTap(nextYourGame(state) ? simGame : simWeek)} disabled={seasonRun?.active}>
+              {nextYourGame(state) ? "Sim game" : "Sim week"}
             </button>
             {confirmSim ? (
               <button type="button" className="min-h-12 rounded-lg bg-accent font-semibold text-accent-fg" {...bindTap(() => { setConfirmSim(false); simSeason(); })}>

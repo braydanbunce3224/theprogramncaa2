@@ -3878,3 +3878,17 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
+
+
+/* Build 63: recruiting and bracket polish */
+.recruit-bar, .board-summary {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+}
+.recruit-row, .bracket-card {
+  background: #111827;
+  border: 1px solid #1e293b;
+}
+.recruit-row:hover { background: #182235; }
+.recap-box { width: 100%; }

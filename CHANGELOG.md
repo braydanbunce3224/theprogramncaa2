@@ -1,3 +1,7 @@
+# Build 63
+
+- Sim game button calls simGame. Box score stacks full-width. Recruiting and bracket get navy polish.
+
 # Build 62
 
 - Sim game plays one game at a time on multi-game weeks. Live scoreboard and box score polish.

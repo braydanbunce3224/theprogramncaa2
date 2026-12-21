@@ -900,7 +900,7 @@ function LiveBox({
   const a = checked(away, awayOn);
   if (!h.length && !a.length) return null;
   return (
-    <div className="mt-6 grid gap-3 md:grid-cols-2">
+    <div className="mt-6 grid gap-3">
       <MiniBox title={homeName} rows={h} final={final} />
       <MiniBox title={awayName} rows={a} final={final} />
     </div>
