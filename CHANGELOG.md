@@ -1,3 +1,7 @@
+# Build 61
+
+- Eras restored on the title screen. Gym scoreboard and stat tiles use arena-navy. AD/Fans/Donors get color-coded bars.
+
 # Build 60
 
 - Obsidian-navy title screen. Glowing blue play-diagram. Remaining purple hexes removed.

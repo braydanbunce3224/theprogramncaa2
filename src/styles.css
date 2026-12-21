@@ -3825,3 +3825,34 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
   text-transform: none;
   letter-spacing: 0;
 }
+
+
+/* Build 61: Gym polish */
+.scoreboard {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  border-left: 3px solid var(--color-accent);
+}
+.scoreboard-leds .led {
+  background: rgba(9, 13, 22, 0.7);
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+}
+.scoreboard-leds .led b {
+  font-family: var(--font-hud);
+  font-variant-numeric: tabular-nums;
+}
+.mood-cell {
+  position: relative;
+}
+.mood-cell::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bar, #f5c451);
+  width: var(--bar-w, 50%);
+}

@@ -157,6 +157,7 @@ function TitleScreen() {
           <button type="button" onClick={() => applyMenuGo("dynasty")} style={card}>Pick a School<span style={hint}>365 programs ›</span></button>
           <button type="button" onClick={() => applyMenuGo("daily")} style={card}>Daily Challenge<span style={hint}>Same team for everyone ›</span></button>
           <button type="button" onClick={() => applyMenuGo("tutorial")} style={card}>How to Play<span style={hint}>Rules and the postseason ›</span></button>
+          <button type="button" onClick={() => applyMenuGo("eras")} style={card}>Eras<span style={hint}>Play a past decade ›</span></button>
           <div style={{ display: "flex", gap: "0.4rem" }}>
             <button type="button" onClick={() => applyMenuGo("saves")} style={{ ...card, flex: 1 }}>Load Game</button>
             <button type="button" onClick={() => applyMenuGo("hof")} style={{ ...card, flex: 1 }}>Hall of Fame</button>

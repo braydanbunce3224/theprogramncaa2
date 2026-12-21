@@ -460,10 +460,11 @@ export function Hub() {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
+  const bar = value >= 75 ? "#34d399" : value >= 50 ? "#f5c451" : "#f87171";
   return (
-    <div className="mood-cell">
+    <div className="mood-cell" style={{ "--bar": bar, "--bar-w": `${value}%` } as React.CSSProperties}>
       <p>{label}</p>
-      <p>{value}</p>
+      <p style={{ fontFamily: "var(--font-hud)", fontVariantNumeric: "tabular-nums" }}>{value}</p>
     </div>
   );
 }
