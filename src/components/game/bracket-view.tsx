@@ -5,6 +5,7 @@ import { NCAA_REGIONS, PAIR_64, fieldSize } from "@/game/selection";
 import { bubbleLists, cbsField, espnField, recOf, teamLabel, apPoll, netRanks, marchCall, type BracketOutlet } from "@/game/ranks";
 import type { GameState, NcaaBid, NcaaRegion } from "@/game/types";
 import { bindTap } from "@/lib/tap";
+import { shareCard, copyText } from "@/lib/share-card";
 import { ncaaRoundLabel, playInTag } from "@/game/brand";
 import { seasonSpan } from "@/game/calendar";
 
@@ -236,6 +237,11 @@ function CbsBoard() {
         <p className="cbs-mark">FIELD OF {fieldSize(state.season)}</p>
         {fieldSize(state.season) >= 76 && <p className="cbs-by">76 teams, twelve opening-round games, then the bracket of 64.</p>}
         <p className="cbs-title">NCAA Tournament Bracket</p>
+        <button type="button" className="mb-2 min-h-10 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg" onClick={() => {
+          const you = state.teams[state.playerTeamId];
+          const seed = state.selection?.ncaa.find(b => b.teamId === state.playerTeamId)?.seed;
+          shareCard({ kicker: "Bracket", headline: you ? `${seed ? `#${seed} ` : ""}${state.playerTeamId}` : "The Field", sub: "Locked bracket", lines: ["Selection Sunday"] }, `Dribble bracket\nhttps://playdribble.app`, () => {});
+        }}>Share card</button>
         <p className="cbs-by">{state.selection?.selectedLabel ? state.selection.selectedLabel : state.selection?.ncaa.length ? `Locked field · ${seasonSpan(state.season)}` : `Projection · ${seasonSpan(state.season)} field of ${fieldSize(state.season)}`}</p>
       </div>
       <div className="chip-row cbs-regions">

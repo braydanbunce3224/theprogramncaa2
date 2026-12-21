@@ -4,6 +4,7 @@ import { boxTotals, madeLine, playedLines } from "@/game/box";
 import { TEAM_BY_ID } from "@/game/teams";
 import { recapFor, resultFor, yourGames, nextYourGame } from "@/game/engine";
 import { paperFor } from "@/game/paper";
+import { shareCard, copyText } from "@/lib/share-card";
 import { bindTap } from "@/lib/tap";
 import { ncaaRoundLabel, NCAA_SHORT, ncaaOutcome, confOutcome, siteWord } from "@/game/brand";
 import { confAliveBefore } from "@/game/selection";
@@ -275,6 +276,14 @@ export function RecapView() {
       </div>
 
       <Paper article={paperFor(state, result, recap)} />
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="min-h-11 flex-1 rounded-lg bg-accent text-sm font-semibold text-accent-fg" onClick={() => {
+          const home = TEAM_BY_ID[result.homeId]?.name ?? "Home";
+          const away = TEAM_BY_ID[result.awayId]?.name ?? "Away";
+          shareCard({ kicker: "Recap", headline: recap.headline, sub: `${home} ${result.homeScore} – ${away} ${result.awayScore}`, lines: recap.grafs.slice(0, 3) }, `${recap.headline}\n${home} ${result.homeScore}, ${away} ${result.awayScore}\nhttps://playdribble.app`, () => {});
+        }}>Share card</button>
+        <button type="button" className="min-h-11 rounded-lg bg-elevated px-3 text-sm" onClick={() => copyText(`${recap.headline}\nhttps://playdribble.app`, () => {})}>Copy text</button>
+      </div>
 
       <div className="recap-factors">
         <div>

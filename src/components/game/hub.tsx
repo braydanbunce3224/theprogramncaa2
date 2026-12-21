@@ -12,6 +12,7 @@ import { tapeLine, teamTape } from "@/game/analytics";
 import { hangLine, boardLine } from "@/game/market";
 import { COACH_AXES } from "@/game/develop";
 import { bindTap } from "@/lib/tap";
+import { InstallNudge } from "@/components/game/install-nudge";
 import { CBI, NCAA, NIT, gameKindShort, phaseLabel, outletLabel, siteWord } from "@/game/brand";
 import { leagueName } from "@/game/align";
 import { burnerTease } from "@/game/burner";
@@ -446,6 +447,7 @@ export function Hub() {
           <p className="font-display mt-1 text-2xl">{goatLine(state)}</p>
         </div>
       )}
+      <InstallNudge />
     </div>
   );
 }

@@ -13,6 +13,8 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
       { name: "theme-color", content: "#160c28" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Dribble" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "format-detection", content: "telephone=no" },
@@ -36,7 +38,7 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: TITLE_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: TITLE_BOOT_SCRIPT + ";window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e})" }} />
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />
