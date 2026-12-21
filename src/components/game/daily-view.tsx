@@ -1,54 +1,55 @@
 import { useState } from "react";
 import { useGame } from "@/game/store";
-import { dailyTeam, todayLabel, loadDaily, saveDaily, shareText, type DailyResult } from "@/game/daily";
-import { TEAM_BY_ID } from "@/game/teams";
+import { dailyTeam, todayLabel, todayKey, loadDaily, saveDaily, shareText, dailyBracket, roundResult, loadPicks, savePicks, PLANS, ROUNDS, type Plan, type DailyResult } from "@/game/daily";
 import { bindTap } from "@/lib/tap";
-
-const ROUNDS = ["Round of 64", "Round of 32", "Sweet 16", "Elite Eight", "Final Four", "National Champs"];
 
 export function DailyView() {
   const { setView } = useGame();
   const team = dailyTeam();
+  const bracket = dailyBracket();
   const existing = loadDaily();
-  const [round, setRound] = useState(0);
-  const [wins, setWins] = useState<boolean[]>([]);
+  const saved = loadPicks();
+  const [picks, setPicks] = useState<Plan[]>(saved);
   const [done, setDone] = useState<DailyResult | null>(existing);
-  const [score, setScore] = useState("");
+  const [last, setLast] = useState("");
 
-  const play = (win: boolean) => {
-    const next = [...wins, win];
-    setWins(next);
-    if (!win || round === 5) {
-      const grid = next.map((w, i) => (w ? (i === 5 ? "🏆" : "🏀") : "❌")).join("");
-      const label = win ? "National Champs" : ROUNDS[round]!;
-      const opp = `Opponent ${round + 1}`;
-      const sc = win ? "Won the title" : `Lost in the ${label}`;
-      setScore(sc);
+  const round = picks.length;
+  const opp = bracket[round];
+
+  const choose = (plan: Plan) => {
+    if (!opp || done) return;
+    const res = roundResult(todayKey(), round, team.seed, opp.seed, plan, opp.counter);
+    const next = [...picks, plan];
+    setPicks(next);
+    savePicks(next);
+    setLast(`${res.win ? "W" : "L"} ${res.score}`);
+    if (!res.win || round === 5) {
+      const grid = next.map((_, i) => {
+        const r = roundResult(todayKey(), i, team.seed, bracket[i]!.seed, next[i]!, bracket[i]!.counter);
+        return r.win ? (i === 5 ? "🏆" : "🏀") : "❌";
+      }).join("");
+      const label = res.win ? "National Champs" : ROUNDS[round]!;
       const result = saveDaily({
-        date: new Date().toISOString().slice(0, 10),
+        date: todayKey(),
         teamId: team.id,
         teamName: team.name,
         seed: team.seed,
         round: label,
         grid,
-        score: sc,
+        score: `${res.win ? "Won" : "Lost"} ${res.score}`,
       });
       setDone(result);
-    } else {
-      setRound(round + 1);
     }
   };
 
   const share = async () => {
     if (!done) return;
     const text = shareText(done);
-    if (navigator.share) {
-      try { await navigator.share({ text }); return; } catch {}
-    }
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch {} }
     await navigator.clipboard.writeText(text);
   };
 
-  if (done && existing) {
+  if (done) {
     return (
       <div className="flex flex-col gap-4 px-5 py-8">
         <p className="text-xs tracking-[0.18em] text-muted uppercase">Daily Challenge · {todayLabel()}</p>
@@ -67,12 +68,18 @@ export function DailyView() {
     <div className="flex flex-col gap-4 px-5 py-8">
       <p className="text-xs tracking-[0.18em] text-muted uppercase">Daily Challenge · {todayLabel()}</p>
       <h1 className="font-display text-3xl">#{team.seed} {team.name}</h1>
-      <p className="text-muted">{ROUNDS[round]}</p>
-      <div className="flex gap-2">
-        <button type="button" className="min-h-12 flex-1 rounded-lg bg-win font-semibold" {...bindTap(() => play(true))}>Win</button>
-        <button type="button" className="min-h-12 flex-1 rounded-lg bg-loss font-semibold" {...bindTap(() => play(false))}>Loss</button>
+      <p className="text-muted">{ROUNDS[round]} · vs #{opp?.seed} {opp?.name}</p>
+      <p className="text-sm italic text-subtle">{opp?.line}</p>
+      {last && <p className="text-sm text-win">{last}</p>}
+      <div className="flex flex-col gap-2">
+        {PLANS.map((p) => (
+          <button key={p.id} type="button" className="min-h-12 rounded-lg bg-elevated text-left px-3" {...bindTap(() => choose(p.id))}>
+            <span className="font-semibold">{p.label}</span>
+            <span className="ml-2 text-xs text-muted">{p.hint}</span>
+          </button>
+        ))}
       </div>
-      <p className="text-sm text-subtle">Same team and path for everyone today. One official attempt.</p>
+      <p className="text-xs text-subtle">Same bracket for everyone today. One official attempt.</p>
       <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(() => setView("title"))}>Back to title</button>
     </div>
   );

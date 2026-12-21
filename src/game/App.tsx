@@ -121,12 +121,12 @@ function GameAppInner() {
     );
   }
 
+  if (view === "tutorial") return <Tutorial />;
+  if (view === "daily") return <DailyView />;
+
   if (view === "title" || view === "create" || view === "select" || view === "eras" || !state) {
     return <TitleFlow />;
   }
-
-  if (view === "tutorial") return <Tutorial />;
-  if (view === "daily") return <DailyView />;
   if (view === "selection") {
     return (
       <>
