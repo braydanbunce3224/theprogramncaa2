@@ -38,6 +38,15 @@ test("2: startLiveGame matches nextYourGame when two games share a week", () => 
     phase: "regular" as const,
     schedule: s.schedule.map((g) => played.has(g.id) ? { ...g, resultId: "done" } : g),
   };
+  const pairIds = ids.slice().sort();
+  const later = pairIds[1]!;
+  const earlier = pairIds[0]!;
+  const reordered = [
+    ...s.schedule.filter((g) => g.id === later),
+    ...s.schedule.filter((g) => g.id !== later && g.id !== earlier),
+    ...s.schedule.filter((g) => g.id === earlier),
+  ];
+  s = { ...s, schedule: reordered };
   const next = nextYourGame(s);
   const live = startLiveGame(s);
   assert.ok(next, "next exists");

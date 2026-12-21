@@ -38,6 +38,10 @@ export function Hub() {
   if (!state) return null;
   const t = state.teams[state.playerTeamId];
   const school = teamOf(state.playerTeamId);
+  const ev = myEvent(state);
+  const toEvent = ev === "nit" || ev === "crown"
+    ? { label: ev === "nit" ? "Sim to the NIT" : "Sim to the CBI", go: () => simToEvent(ev) }
+    : null;
   if (!t) {
     return (
       <div className="flex flex-col gap-3">
@@ -80,10 +84,12 @@ export function Hub() {
               ? { label: "Sim to Selection Sunday", go: () => setConfirmSim(true) }
         : state.phase === "selection" && state.selection?.revealed && teamIsOut(state)
           ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
+          : state.phase === "selection" && state.selection?.revealed && toEvent ? toEvent
           : state.phase === "selection" && state.selection?.revealed
             ? { label: "Start NCAA Tournament", go: simWeek }
             : (state.phase === "ncaa" || state.phase === "nit" || state.phase === "crown") && teamIsOut(state)
               ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
+            : toEvent && (state.phase === "ncaa" || (state.phase === "nit" && ev === "crown")) ? toEvent
             : state.phase === "ncaa"
               ? { label: "Sim NCAA round", go: simWeek }
             : state.phase === "nit"

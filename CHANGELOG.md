@@ -1,3 +1,7 @@
+# Build 58
+
+- NIT and CBI teams see Sim to the NIT / Sim to the CBI instead of NCAA buttons.
+
 # Build 57
 
 - Players with 0 minutes stay off the floor and anyone on the floor shoots.
