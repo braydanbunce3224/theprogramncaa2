@@ -140,10 +140,12 @@ function TitleScreen() {
               : "Loading";
 
   return (
-    <div className={`title-screen${armed ? "" : " is-booting"}`}>
-            <img src={titlePoster} alt="" className="title-poster" draggable={false} />
-      <h1 className="sr-only font-[family-name:var(--font-pixel)]">Dribble</h1>
-      <nav className="title-menu" aria-label="Main menu" aria-busy={!armed}>
+    <div className={`title-screen${armed ? "" : " is-booting"}`} style={{ display: "flex", flexDirection: "column" }}>
+      <div className="title-hero-wrap" style={{ position: "relative", flexShrink: 0 }}>
+        <img src={titlePoster} alt="" className="title-poster" draggable={false} style={{ position: "relative", width: "100%", height: "auto", display: "block" }} />
+        <h1 style={{ position: "absolute", left: "50%", top: "55%", transform: "translate(-50%, -50%)", margin: 0, fontSize: "clamp(36px, 10vw, 64px)", letterSpacing: "0.08em", color: "#f4c44e", fontWeight: 700, fontFamily: "system-ui, sans-serif", textShadow: "0 0 24px rgba(244,196,78,0.45)", pointerEvents: "none" }}>DRIBBLE</h1>
+      </div>
+      <nav className="title-menu" aria-label="Main menu" aria-busy={!armed} style={{ position: "relative", zIndex: 2, marginTop: "0.5rem" }}>
         <div className="title-boot" aria-hidden={armed}>
           <p className="title-boot-kicker" aria-live={armed ? "off" : "polite"}>
             {bootLine}

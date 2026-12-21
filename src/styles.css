@@ -3815,3 +3815,13 @@ html, body, .app-scroll, .sel-inner, .chip-row, .more-sheet, .more-sheet-list {
   .title-menu { flex-direction: column; gap: 0.75rem; overflow-y: auto; }
   .title-btn { width: 100%; }
 }
+
+/* Build 60 layout fix: diagram above buttons, clean font */
+.title-screen { display: flex; flex-direction: column; }
+.title-poster { position: relative !important; width: 100%; height: auto !important; }
+.title-menu { position: relative; z-index: 2; }
+.title-btn, .title-btn-primary, .title-btn-ghost {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
