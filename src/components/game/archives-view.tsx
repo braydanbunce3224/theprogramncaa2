@@ -78,16 +78,12 @@ export function ArchivesView() {
           </label>
           <div>
             <p className="text-xs tracking-[0.18em] text-muted uppercase">Conference standings</p>
-            <div className="chip-row mt-2">
-              <button type="button" className={`min-h-11 rounded-full px-3 text-sm font-semibold ${conf === "YOURS" ? "bg-accent text-accent-fg" : "bg-elevated"}`} {...bindTap(() => setConf("YOURS"))}>
-                Yours
-              </button>
-              {confs.filter((id) => id !== yours).slice(0, 12).map((id) => (
-                <button key={id} type="button" className={`min-h-11 rounded-full px-3 text-sm font-semibold ${conf === id ? "bg-accent text-accent-fg" : "bg-elevated"}`} {...bindTap(() => setConf(id))}>
-                  {leagueName(id as ConferenceId, row.season)}
-                </button>
+            <select className="mt-2 min-h-11 w-full rounded-lg bg-elevated px-3 text-sm" value={conf} onChange={(e) => setConf(e.target.value)}>
+              <option value="YOURS">Yours</option>
+              {confs.filter((id) => id !== yours).sort((a, b) => leagueName(a as ConferenceId, row.season).localeCompare(leagueName(b as ConferenceId, row.season))).map((id) => (
+                <option key={id} value={id}>{leagueName(id as ConferenceId, row.season)}</option>
               ))}
-            </div>
+            </select>
             {table ? (
               <ol className="mt-2 rounded-xl border border-border bg-elevated">
                 {table.rows.filter((r) => !q || teamOf(r.id).name.toLowerCase().includes(q)).map((r, i) => (

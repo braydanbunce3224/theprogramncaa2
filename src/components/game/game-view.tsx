@@ -17,7 +17,7 @@ import { ncaaRoundLabel, NCAA_SHORT, siteWord } from "@/game/brand";
 import type { DefPlay, GameSlot, GameState, LiveEvent, LiveGame, NcaaBid, OffPlay, RecapPlayer } from "@/game/types";
 
 export function GameView() {
-  const { state, runCall, runLate, simRest, simToEnd, leaveGame, lockPlan, takeTimeout, sitTrouble, callOff, callDef } = useGame();
+  const { state, runCall, runLate, simRest, simToEnd, simTo, leaveGame, lockPlan, takeTimeout, sitTrouble, callOff, callDef } = useGame();
   const live = state?.liveGame ?? undefined;
   const crowd = state && live ? crowdFill(state, live) : { home: 0.5, away: 0.2, packed: false, split: false };
   const heard = useRef("");
@@ -138,6 +138,16 @@ export function GameView() {
                 <button type="button" className={`min-h-11 rounded-lg text-sm font-semibold ${bench ? "bg-accent text-accent-fg" : "bg-elevated"}`} {...bindTap(() => setBench((v) => !v))}>
                   Bench
                 </button>
+                {live.half === 1 && (
+                  <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(() => simTo("half"))}>
+                    Sim to halftime
+                  </button>
+                )}
+                {!(live.half >= 2 && live.clock <= 240) && (
+                  <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(() => simTo("late"))}>
+                    Sim to 4:00 left
+                  </button>
+                )}
                 <button type="button" className="min-h-11 text-sm text-muted" {...bindTap(simToEnd)}>
                   Sim to end
                 </button>

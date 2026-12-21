@@ -1778,7 +1778,7 @@ export function runLivePossession(state: GameState): GameState {
   return stepLive(state, 1);
 }
 
-export function runLiveRest(state: GameState, opts?: { finish?: boolean }): GameState {
+export function runLiveRest(state: GameState, opts?: { finish?: boolean; until?: "half" | "late" }): GameState {
   return simRestLive(state, opts);
 }
 

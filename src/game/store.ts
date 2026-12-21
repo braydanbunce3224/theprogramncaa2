@@ -187,6 +187,8 @@ interface Store {
   takeTimeout: () => void;
   simRest: () => void;
   simToEnd: () => void;
+  simTo: (until: "half" | "late") => void;
+  simToEvent: (kind: "nit" | "crown") => void;
   leaveGame: () => void;
   skipPresser: () => void;
   openRecap: (id: string, from?: View) => void;
@@ -1219,6 +1221,41 @@ export const useGame = create<Store>((set, get) => ({
       } catch (e) {
         if (bootGen !== gen) return;
         failPlay(set, e, "Couldn't finish that game.");
+      }
+    });
+  },
+  simTo: (until) => {
+    const s0 = get().state;
+    if (!s0) return;
+    if (get().busy) return;
+    const gen = ++bootGen;
+    set({ busy: until === "half" ? "Playing to halftime" : "Playing to 4:00" });
+    afterPaint(() => {
+      if (bootGen !== gen) return;
+      try {
+        const s = s0.liveGame && !s0.liveGame.planned ? lockGamePlan(s0) : s0;
+        apply(get, set, runLiveRest(s, { until }), { view: "game" });
+      } catch (e) {
+        if (bootGen !== gen) return;
+        failPlay(set, e, "Couldn't finish that stretch.");
+      }
+    });
+  },
+  simToEvent: (kind) => {
+    const s = get().state;
+    if (!s) return;
+    if (get().starting || get().busy || get().seasonRun?.active) return;
+    const gen = ++bootGen;
+    set({ busy: kind === "nit" ? "Playing to the NIT" : "Playing to the CBI", toast: null });
+    afterPaint(() => {
+      if (bootGen !== gen) return;
+      try {
+        let next = s;
+        for (let i = 0; i < 12 && next.phase !== kind && next.phase !== "offseason"; i++) next = simWeek(next);
+        apply(get, set, next, { view: afterSimView(next) });
+      } catch (e) {
+        if (bootGen !== gen) return;
+        failPlay(set, e, "Couldn't reach that tournament.");
       }
     });
   },

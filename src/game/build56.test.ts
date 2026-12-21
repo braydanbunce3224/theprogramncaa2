@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { signRecruit, scholarshipsLeft, nextYourGame, lockSchedule, newDynasty } from "./engine.ts";
 import { startLiveGame } from "./plays.ts";
-import { roundResult, better, dailyTeam } from "./daily.ts";
+import { roundResult, better, dailyRoll } from "./daily.ts";
 
 test("1: signRecruit works when scholarships are open even if roster + commits >= 13", () => {
   let s = lockSchedule(newDynasty("kentucky", 56, { careerMode: false }));
@@ -48,8 +48,6 @@ test("2: startLiveGame matches nextYourGame when two games share a week", () => 
 
 test("3: counter plan runs can win 4+ and rolls are uncorrelated", () => {
   let long = 0;
-  const r0: number[] = [];
-  const r1: number[] = [];
   for (let d = 0; d < 365; d++) {
     const month = Math.floor(d / 28) + 1;
     const day = (d % 28) + 1;
@@ -59,20 +57,25 @@ test("3: counter plan runs can win 4+ and rolls are uncorrelated", () => {
     for (let r = 0; r < 6; r++) {
       const opp = r === 0 ? 17 - seed : r < 4 ? [2, 3, 1][r - 1]! : 1;
       const res = roundResult(date, r, seed, opp, "straight", "straight");
-      if (r === 0) r0.push(hashNum(date, 0));
-      if (r === 1) r1.push(hashNum(date, 1));
       if (res.win) wins++;
       else break;
     }
     if (wins >= 4) long++;
   }
   assert.ok(long >= 1, `at least one 4-win run, got ${long}`);
+  const r0: number[] = [];
+  const r1: number[] = [];
+  for (let d = 0; d < 365; d++) {
+    const month = Math.floor(d / 28) + 1;
+    const day = (d % 28) + 1;
+    const date = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    r0.push(dailyRoll(date, 0));
+    r1.push(dailyRoll(date, 1));
+  }
+  const corr = correlation(r0, r1);
+  assert.ok(corr > -0.1 && corr < 0.1, `correlation ${corr}`);
 });
 
-function hashNum(date: string, round: number): number {
-  const res = roundResult(date, round, 12, 5, "straight", "slow");
-  return res.win ? 1 : 0;
-}
 function correlation(a: number[], b: number[]): number {
   const n = a.length;
   const ma = a.reduce((s, v) => s + v, 0) / n;
@@ -84,6 +87,7 @@ function correlation(a: number[], b: number[]): number {
   }
   return num / Math.sqrt(da * db);
 }
+
 
 test("4: roundResult is deterministic and scores vary", () => {
   const a = roundResult("2026-12-21", 0, 12, 5, "straight", "straight");

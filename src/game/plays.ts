@@ -64,7 +64,7 @@ function pickPlayer(rng, r, prefer) {
 		careerGames: 0
 	};
 	const w = use.map((p) => {
-		const usg = p.usage ?? Math.max(1, Math.round((p.mpg ?? 8) * 0.9));
+		const usg = Math.max(8, p.usage ?? Math.round((p.mpg ?? 8) * 0.9));
 		const skill = prefer?.includes("C") || prefer?.includes("PF") ? p.skills?.finish ?? p.ovr : prefer?.includes("SG") || prefer?.includes("SF") ? p.skills?.shoot ?? p.ovr : ((p.skills?.shoot ?? p.ovr) + (p.skills?.finish ?? p.ovr) + (p.skills?.iq ?? p.ovr)) / 3;
 		const preferBonus = prefer?.includes(p.pos) ? 1.7 : prefer ? 0.62 : 1;
 		return Math.max(0.12, usg * (0.5 + skill / 180) * preferBonus);
@@ -970,9 +970,10 @@ function autoSub(state) {
 			if (lateClose && !trouble) continue;
 			if (!trouble && !tired) continue;
 			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) >= 0);
-			const inn = bench.sort((a, b) => b.ovr - a.ovr)[0];
+			const inn = bench.sort((a, b) => Number((b.mpg ?? 0) > 0) - Number((a.mpg ?? 0) > 0) || b.ovr - a.ovr)[0];
 			const out = roster.find((p) => p.id === id);
 			if (!inn || !out) continue;
+			if (!trouble && !((inn.mpg ?? 0) > 0)) continue;
 			const swapped = on.map((x) => x === id ? inn.id : x);
 			const stints = { ...side.stints, [id]: -3, [inn.id]: 0 };
 			next = { ...next, liveGame: { ...next.liveGame, [side.key]: swapped, [side.key === "homeOn" ? "homeStints" : "awayStints"]: stints, log: [{ t: clockLabel(live.half, live.clock), text: `SUB: ${inn.last} in for ${out.last}`, homeScore: live.homeScore, awayScore: live.awayScore, kind: "sub" }, ...next.liveGame.log].slice(0, 48) } };
@@ -1036,11 +1037,14 @@ function sealLive(state, live) {
 }
 export function simRestLive(state, opts = {}) {
 	const finish = !opts || opts.finish !== false;
+	const until = opts?.until;
 	let s = state;
 	let guard = 0;
 	let held = false;
 	while (s.liveGame && !s.liveGame.done && guard++ < 320) {
 		const live = s.liveGame;
+		if (until === "half" && live.half >= 2) { held = true; break; }
+		if (until === "late" && live.half >= 2 && live.clock <= 240) { held = true; break; }
 		if (!finish && live.half >= 2 && live.clock > 0 && live.clock <= 120 && Math.abs(live.homeScore - live.awayScore) <= 8) {
 			held = true;
 			const youHave = (live.poss === "home" ? live.homeId : live.awayId) === s.playerTeamId;
@@ -1107,8 +1111,10 @@ function liveFive(rng, roster, lines, pinned) {
 		}
 		if (on.length >= 5) return on.slice(0, 5);
 	}
-	const played = use.map((p) => lines?.find((x) => x.id === p.id)?.min ?? 0);
-	return onCourtFive(rng, use, use.map((p) => Math.max(8, p.mpg)), played);
+	const rot = use.filter((p) => (p.mpg ?? 0) > 0);
+	const pick = rot.length >= 5 ? rot : use;
+	const played = pick.map((p) => lines?.find((x) => x.id === p.id)?.min ?? 0);
+	return onCourtFive(rng, pick, pick.map((p) => Math.max(8, p.mpg)), played);
 }
 export function activeFive(rng, roster, lines, pinned) {
 	return liveFive(rng, roster, lines, pinned);

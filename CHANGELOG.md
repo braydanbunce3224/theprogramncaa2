@@ -1,3 +1,10 @@
+# Build 57
+
+- Players with 0 minutes stay off the floor and anyone on the floor shoots.
+- Sim to halftime and Sim to 4:00 left in live games.
+- NIT and CBI teams see the right tournament buttons.
+- Archives standings list every conference.
+
 # Build 56
 
 - Scholarships: signing no longer blocked by seniors who are leaving.

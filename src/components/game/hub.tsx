@@ -23,11 +23,12 @@ import { downloadText, seasonReport } from "@/game/sheet";
 import { siteRecordLine } from "@/game/present";
 import { netHoldLine, netReleased, weekDateLabel, seasonSpan } from "@/game/calendar";
 import { marchCall, autoBidLabel } from "@/game/ranks";
+import { myEvent } from "@/game/selection";
 import { makeExpectations } from "@/game/card";
 import type { GameState } from "@/game/types";
 
 export function Hub() {
-  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial } = useGame();
+  const { state, simWeek, simSeason, stopSeason, seasonRun, playGame, setView, nextSeason, spendSkill, setAssisted, openContract, openRecap, showTutorial, simToEvent } = useGame();
   const [askTutorial, setAskTutorial] = useState(false);
   useEffect(() => {
     if (state && !tutorialDone()) setAskTutorial(true);

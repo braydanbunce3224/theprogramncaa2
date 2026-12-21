@@ -89,6 +89,10 @@ export function dailyBracket(): Opp[] {
   });
 }
 
+export function dailyRoll(date: string, round: number): number {
+  return mulberry(hashString(`${date}-${round}`))();
+}
+
 export function roundResult(date: string, round: number, mySeed: number, oppSeed: number, plan: Plan, counter: Plan): { win: boolean; score: string; margin: number } {
   const rng = mulberry(hashString(`${date}-${round}`));
   const roll = rng();

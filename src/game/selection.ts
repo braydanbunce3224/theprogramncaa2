@@ -890,3 +890,11 @@ export function fieldForView(state: GameState): NcaaBid[] {
   if (state.selection?.ncaa.length) return state.selection.ncaa;
   return projectedField(state);
 }
+export function myEvent(state: GameState): "ncaa" | "nit" | "crown" | null {
+  const sel = state.selection; const id = state.playerTeamId;
+  if (!sel?.revealed) return null;
+  if (sel.ncaa?.some((b) => b.teamId === id)) return "ncaa";
+  if (sel.nit?.includes(id)) return "nit";
+  if ((sel.crown ?? []).includes(id)) return "crown";
+  return null;
+}
