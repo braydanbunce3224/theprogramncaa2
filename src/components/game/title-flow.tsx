@@ -163,6 +163,9 @@ function TitleScreen() {
         <TitleBtn go="dynasty" className={`title-btn title-btn-ghost${queued === "dynasty" ? " is-queued" : ""}`}>
           Pick a school
         </TitleBtn>
+        <TitleBtn go="daily" className={`title-btn title-btn-ghost${queued === "daily" ? " is-queued" : ""}`}>
+          Daily Challenge
+        </TitleBtn>
         <TitleBtn go="eras" className={`title-btn title-btn-ghost${queued === "eras" ? " is-queued" : ""}`}>
           Eras
         </TitleBtn>

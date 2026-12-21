@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 53;
+export const BUILD = 54;
 
 export const CHANGELOG = [
+  "Build 54: Daily Challenge on the title screen. Same team for everyone, Wordle-style share.",
   "Build 53: Discord link removed until the server is ready.",
   "Build 52: share cards on recap and bracket, add-to-home nudge, and a Discord link.",
   "Build 51: How to Play from the title screen returns to the title, not a blank Gym.",

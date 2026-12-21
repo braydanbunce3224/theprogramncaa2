@@ -5,7 +5,7 @@ export type ConferenceId =
   | "UAC" | "WCC" | "SWC" | "IND";
 
 export type View =
-  | "title" | "select" | "create" | "eras" | "tutorial" | "hub" | "roster" | "schedule"
+  | "title" | "select" | "create" | "eras" | "tutorial" | "daily" | "hub" | "roster" | "schedule"
   | "recruiting" | "standings" | "news" | "bracketology" | "bracket" | "game" | "inbox"
   | "presser" | "saves" | "team" | "selection" | "names" | "hof" | "contract" | "compliance"
   | "recap" | "analytics" | "market" | "draft" | "camp" | "awards" | "story" | "settings" | "search"

@@ -12,6 +12,7 @@ import { RosterView } from "@/components/game/roster-view";
 import { MoreViews } from "@/components/game/more-views";
 import { FeedbackToast } from "@/components/game/feedback";
 import { Tutorial } from "@/components/game/tutorial";
+import { DailyView } from "@/components/game/daily-view";
 import { GameView } from "@/components/game/game-view";
 import { SelectionShow } from "@/components/game/selection-show";
 import { CarouselView } from "@/components/game/carousel-view";
@@ -125,6 +126,7 @@ function GameAppInner() {
   }
 
   if (view === "tutorial") return <Tutorial />;
+  if (view === "daily") return <DailyView />;
   if (view === "selection") {
     return (
       <>

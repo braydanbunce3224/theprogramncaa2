@@ -12,6 +12,7 @@ export function applyMenuGo(go: string | null | undefined) {
   else if (go === "saves") st.openSaves();
   else if (go === "continue") st.continueSave();
   else if (go === "tutorial") st.showTutorial();
+  else if (go === "daily") st.setView("daily");
 }
 
 if (typeof window !== "undefined") {
