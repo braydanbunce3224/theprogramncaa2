@@ -1,3 +1,7 @@
+# Build 60
+
+- Obsidian-navy title screen. Glowing blue play-diagram. Remaining purple hexes removed.
+
 # Build 59
 
 - Arena-navy palette replaces purple. Condensed tabular numerals for scores and records. Title screen gradient and softer cards.

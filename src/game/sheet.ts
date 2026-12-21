@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 59;
+export const BUILD = 60;
 
 export const CHANGELOG = [
+  "Build 60: obsidian-navy title screen with glowing blue play-diagram logo and purple holdovers removed.",
   "Build 59: arena-navy visual overhaul part 1 — global palette, typography, title screen, and sidebar.",
   "Build 58: NIT and CBI teams see Sim to the NIT / Sim to the CBI.",
   "Build 57: rotation minutes, sim to half, NIT/CBI buttons, and all conferences in archives.",
