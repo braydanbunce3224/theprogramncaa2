@@ -122,7 +122,7 @@ export function makeReportCard(state: GameState): SeasonCard {
   const open = state.openMood ?? { ad: 55, fan: 60, donor: 58 };
   const adDelta = state.adHeat - open.ad;
   const moodDelta = (state.adHeat + state.fanMood + state.donorMood - (open.ad + open.fan + open.donor)) / 3;
-  const supportDown = adDelta <= -6 || moodDelta <= -4;
+  const supportDown = adDelta < 0 && (adDelta <= -6 || moodDelta <= -4);
   const supportUp = !supportDown && (adDelta >= 6 || moodDelta >= 4);
   if (missedWins) overall = shiftLetter(overall, 1);
   else if (metWins && !losing && !lastPlace) overall = shiftLetter(overall, -1);

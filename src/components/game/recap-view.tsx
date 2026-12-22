@@ -116,7 +116,8 @@ function Box({ title, color, rows }: { title: string; color?: string; rows: Reca
 
 function RecapStrip({ state, result, recap }: { state: GameState; result: GameResult; recap: NonNullable<GameResult["recap"]> }) {
   const { closeRecap, setView } = useGame();
-  const top = [...(recap.homeLeaders ?? []), ...(recap.awayLeaders ?? [])].sort((a, b) => b.pts - a.pts)[0];
+  const winnerLeaders = result.homeScore > result.awayScore ? recap.homeLeaders : recap.awayLeaders;
+  const top = (winnerLeaders ?? []).sort((a, b) => b.pts - a.pts)[0];
   const next = nextYourGame(state);
   const oppId = next ? (next.homeId === state.playerTeamId ? next.awayId : next.homeId) : "";
   return (

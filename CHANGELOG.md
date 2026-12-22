@@ -1,3 +1,9 @@
+# Build 68
+
+- Season review only says AD/fans/donors down if the rating actually dropped.
+- Pipeline says "verbal" during the season and "signed" after signing day.
+- Recap card features the winning team's top scorer.
+
 # Build 67
 
 - Switching tabs scrolls to the top.

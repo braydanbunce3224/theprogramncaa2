@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 67;
+export const BUILD = 68;
 
 export const CHANGELOG = [
+  "Build 68: AD review only says down if it dropped, pipeline separates verbal from signed, recap features the winner.",
   "Build 67: scroll to top on tab switch.",
   "Build 66: text fixes, continue only when a save exists, carousel reasons match the record.",
   "Build 65: elite teams decline low-major home games, Selection Sunday is a Sunday, one visit per week, international recruits don't want home.",
@@ -303,9 +304,10 @@ export function pipelineLine(state: GameState): string {
   const you = state.playerTeamId;
   const home = TEAM_BY_ID[you]?.state;
   const mine = state.recruits.filter((r) => r.state && home && r.state === home);
-  const signed = mine.filter((r) => r.committedTo === you).length;
+  const committed = mine.filter((r) => r.committedTo === you).length;
+  const word = state.phase === "offseason" || !state.settings?.flipsOn ? "signed" : "verbal";
   return home
-    ? `Pipeline · ${home}: ${mine.length} on the national board, ${signed} signed. ${pipelineMemoryLine(state)}`
+    ? `Pipeline · ${home}: ${mine.length} on the national board, ${committed} ${word}. ${pipelineMemoryLine(state)}`
     : "Pipeline opens once the school has a home state.";
 }
 
