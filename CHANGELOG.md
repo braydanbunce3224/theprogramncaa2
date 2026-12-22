@@ -1,3 +1,9 @@
+# Build 70
+
+- Toast is narrower and sits lower so it doesn't cover buttons.
+- Browser back button returns to the hub instead of leaving the game.
+- Camp history shows the actual rating change, not a cumulative jump.
+
 # Build 69
 
 - Players are subbed out when they exceed their mpg target by 2 minutes.

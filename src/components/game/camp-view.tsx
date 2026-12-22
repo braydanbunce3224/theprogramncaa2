@@ -115,7 +115,11 @@ export function CampView() {
               )}
               {p.growth && p.growth.length > 0 && (
                 <p className="mt-2 text-xs text-muted">
-                  History: {p.growth.slice(-4).map((g) => `${seasonSpan(g.season)} ${g.ovr}${g.jump ? `(${g.jump > 0 ? "+" : ""}${g.jump})` : ""}`).join(" · ")}
+                  History: {p.growth.slice(-4).map((g, i, arr) => {
+                    const prev = i > 0 ? arr[i - 1].ovr : g.ovr - (g.jump || 0);
+                    const gain = g.ovr - prev;
+                    return `${seasonSpan(g.season)} ${g.ovr}${gain !== 0 ? `(${gain > 0 ? "+" : ""}${gain})` : ""}`;
+                  }).join(" · ")}
                 </p>
               )}
             </li>

@@ -224,11 +224,11 @@ html.is-framed .app-frame {
 }
 .feedback-dock {
   position: fixed;
-  left: 0.75rem;
-  right: 0.75rem;
-  width: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(280px, 80vw);
   top: auto;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 6.5rem);
   z-index: 35;
   pointer-events: none;
 }

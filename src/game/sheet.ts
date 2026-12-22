@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 69;
+export const BUILD = 70;
 
 export const CHANGELOG = [
+  "Build 70: toast is narrower, browser back goes to hub, camp history shows actual gains.",
   "Build 69: players are subbed when they exceed their mpg target.",
   "Build 68: AD review only says down if it dropped, pipeline separates verbal from signed, recap features the winner.",
   "Build 67: scroll to top on tab switch.",

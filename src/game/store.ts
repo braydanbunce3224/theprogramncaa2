@@ -489,6 +489,7 @@ export const useGame = create<Store>((set, get) => ({
     else if (view === "standings") set({ view, ranksTab: null });
     else set({ view });
     window.scrollTo(0, 0);
+    history.pushState({ view }, "", location.href);
   },
 
   openSearch: (q) => {
@@ -1960,3 +1961,11 @@ useGame.subscribe((s) => {
   else syncEraLabels(null);
 });
 
+
+
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    const s = useGame.getState();
+    if (s.view !== "title" && s.view !== "hub") s.setView("hub");
+  });
+}
