@@ -1,3 +1,9 @@
+# Build 66
+
+- "an 8-0 run" and "1 scholarship left" are correct.
+- Continue Career only shows when a save exists.
+- Carousel notes no longer say a coach left for a better job unless they did.
+
 # Build 65
 
 - Elite teams (prestige 80+) decline road games at low-majors (prestige under 60).

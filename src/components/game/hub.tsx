@@ -568,7 +568,7 @@ function RecruitingCard() {
         {p.paper > 0 && <i className="pap" style={{ width: pct(p.paper) }} />}
       </div>
       <p className="desk-note">
-        {p.close} close · {p.leaning} leaning · {p.left} scholarships left
+        {p.close} close · {p.leaning} leaning · {p.left} scholarship{p.left === 1 ? "" : "s"} left
       </p>
     </button>
   );

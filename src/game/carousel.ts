@@ -262,10 +262,10 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
       kind = "promoted";
       note = hire.fromId === you
         ? `${hire.inName}, your ${ROLE_WORD[leftRole ?? "oc"]}, got the head job.`
-        : `${hire.inName} was promoted off the ${fromSchool} bench. ${v.outName} left for a better job.`;
+        : `${hire.inName} was promoted off the ${fromSchool} bench. ${v.outName} is out.`;
     } else if (v.reason === "poached") {
       kind = "jumped";
-      note = `${v.outName} left for a better job. ${hire.inName} is the replacement.`;
+      note = `${v.outName} is out. ${hire.inName} is the replacement.`;
     } else if (v.id === you) {
       kind = "fired";
       note = `${schoolName(you)} hires ${hire.inName} after the seat opens.`;

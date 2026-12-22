@@ -147,10 +147,10 @@ function TitleScreen() {
               </div>
       <div style={{ display: "flex", gap: "0.75rem", padding: "0.5rem 1rem 1rem", flexWrap: "wrap", maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <button type="button" onClick={() => applyMenuGo(has ? "continue" : "career")} style={{ flex: "1 1 200px", minWidth: 180, background: "linear-gradient(160deg, rgba(24,48,84,0.75), rgba(11,18,32,0.95))", border: "1px solid rgba(79,156,249,0.4)", borderRadius: 16, padding: "1rem", textAlign: "left", color: "#f3f6fb", fontFamily: "system-ui, sans-serif", cursor: "pointer" }}>
-          <p style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", color: "#4f9cf9", fontWeight: 600 }}>CONTINUE CAREER</p>
+          <p style={{ margin: 0, fontSize: 11, letterSpacing: "0.14em", color: "#4f9cf9", fontWeight: 600 }}>{has ? "CONTINUE CAREER" : "NEW CAREER"}</p>
           <p style={{ margin: "0.4rem 0 0", fontSize: 20, fontWeight: 700 }}>{has ? "Your team" : "Start a career"}</p>
           <p style={{ margin: "0.2rem 0 0", fontSize: 13, color: "#94a3b8" }}>{has ? "Pick up where you left off" : "Create a coach and take a job"}</p>
-          <div style={{ marginTop: "0.6rem", background: "#4f9cf9", color: "#070b14", borderRadius: 8, padding: "0.45rem", textAlign: "center", fontWeight: 700, fontSize: 14 }}>Continue ›</div>
+          <div style={{ marginTop: "0.6rem", background: "#4f9cf9", color: "#070b14", borderRadius: 8, padding: "0.45rem", textAlign: "center", fontWeight: 700, fontSize: 14 }}>{has ? "Continue ›" : "Start ›"}</div>
         </button>
         <div style={{ flex: "1 1 160px", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
           <button type="button" onClick={() => applyMenuGo("career")} style={card}>New Career<span style={hint}>Create a coach and take a job ›</span></button>
