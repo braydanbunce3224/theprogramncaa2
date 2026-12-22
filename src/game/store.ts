@@ -978,7 +978,7 @@ export const useGame = create<Store>((set, get) => ({
     }
     const token = ++seasonToken;
     keepBackup(s);
-    set({ seasonRun: { active: true, lines: get().seasonRun?.lines ?? [], label: "Simming postseason…" }, toast: null, view: "hub", feedback: null });
+    set({ seasonRun: { active: true, lines: get().seasonRun?.lines ?? [], label: `Week ${s.week} · simming…` }, toast: null, view: "hub", feedback: null });
     const step = () => {
       if (seasonToken !== token) return;
       const cur = get().state;
@@ -1026,7 +1026,7 @@ export const useGame = create<Store>((set, get) => ({
           starting: false,
           busy: null,
           view: show ? "selection" : "hub",
-          seasonRun: { active: !done && !show && !stuck && !halt, lines, label: `Simming postseason… ${round}` },
+          seasonRun: { active: !done && !show && !stuck && !halt, lines, label: `Week ${next.week} · ${round}` },
           toast: done ? "The year is in the book." : show ? "Selection Sunday. Watch the show, then sim season to play March." : halt ? `Stopped for ${halt}.` : stuck ? "Nothing left to sim." : null,
         });
         if (done || show || stuck || halt || seasonToken !== token) return;

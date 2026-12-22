@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 71;
+export const BUILD = 72;
 
 export const CHANGELOG = [
+  "Build 72: season sim shows week progress.",
   "Build 71: higher minimum shot weight so on-floor players get attempts, name error near the inputs.",
   "Build 70: toast is narrower, browser back goes to hub, camp history shows actual gains.",
   "Build 69: players are subbed when they exceed their mpg target.",

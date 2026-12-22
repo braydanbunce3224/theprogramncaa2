@@ -1,3 +1,7 @@
+# Build 72
+
+- Season sim shows the current week so you know it's working.
+
 # Build 71
 
 - Players on the floor have a higher minimum shot weight so they get some attempts.
