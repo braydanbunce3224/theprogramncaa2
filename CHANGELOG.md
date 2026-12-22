@@ -1,3 +1,7 @@
+# Build 69
+
+- Players are subbed out when they exceed their mpg target by 2 minutes.
+
 # Build 68
 
 - Season review only says AD/fans/donors down if the rating actually dropped.

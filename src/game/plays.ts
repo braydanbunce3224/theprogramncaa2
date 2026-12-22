@@ -968,8 +968,12 @@ function autoSub(state) {
 			const trouble = (live.half === 1 && fouls >= 3) || (live.half >= 2 && fouls >= 4);
 			const tired = stint >= 8;
 			if (lateClose && !trouble) continue;
-			const zeroMin = (roster.find((p) => p.id === id)?.mpg ?? 0) === 0;
-			if (!trouble && !tired && !zeroMin) continue;
+			const player = roster.find((p) => p.id === id);
+			const target = player?.mpg ?? 0;
+			const played = row?.min ?? 0;
+			const overTarget = target > 0 && played >= target + 2;
+			const zeroMin = target === 0;
+			if (!trouble && !tired && !zeroMin && !overTarget) continue;
 			const bench = roster.filter((p) => !on.includes(p.id) && (side.lines?.find((l) => l.id === p.id)?.pf ?? 0) < 5 && (side.stints[p.id] ?? 0) >= 0 && ((p.mpg ?? 0) > 0 || trouble));
 			const inn = bench.sort((a, b) => Number((b.mpg ?? 0) > 0) - Number((a.mpg ?? 0) > 0) || b.ovr - a.ovr)[0];
 			const out = roster.find((p) => p.id === id);
