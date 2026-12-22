@@ -1,3 +1,10 @@
+# Build 64
+
+- Week advances after the last live game of a week.
+- Exhibition games against D2/D3/NAIA teams do not count in the official record.
+- Hyphenated recruit surnames are rare.
+- Live box score totals everyone who has played.
+
 # Build 63
 
 - Sim game button calls simGame. Box score stacks full-width. Recruiting and bracket get navy polish.

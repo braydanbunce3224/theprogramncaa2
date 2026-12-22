@@ -1659,12 +1659,15 @@ function simSlot(
     awayBox: boxes.away,
   }, forced?.log, lines);
   const nextTeams = { ...state.teams };
+  const isExhibition = slot.homeId.startsWith("cup-") || slot.awayId.startsWith("cup-");
   const apply = (id: string, won: boolean, homeGame: boolean) => {
     const prev = nextTeams[id];
     if (!prev) return;
     const t = { ...prev };
-    if (won) t.wins++;
-    else t.losses++;
+    if (!isExhibition) {
+      if (won) t.wins++;
+      else t.losses++;
+    }
     if (slot.kind === "conference") {
       if (won) t.confW++;
       else t.confL++;
@@ -1758,15 +1761,21 @@ export function closeLive(state: GameState): GameState {
     homeLines,
     awayLines,
   });
+  let s = next;
   if (live.shots?.length) {
-    const last = next.results[next.results.length - 1];
+    const last = s.results[s.results.length - 1];
     if (last?.recap) {
-      const results = next.results.slice();
+      const results = s.results.slice();
       results[results.length - 1] = { ...last, recap: { ...last.recap, shots: live.shots.slice(-80) } };
-      return { ...next, results };
+      s = { ...s, results };
     }
   }
-  return next;
+  const nxt = nextYourGame(s);
+  if (s.phase === "regular" && (!nxt || nxt.week > s.week)) {
+    const wrapRng = mulberry32(s.seed ^ (s.week * 104729) ^ s.results.length);
+    s = wrapRegularWeek(s, wrapRng);
+  }
+  return s;
 }
 
 export function beginLiveGame(state: GameState): GameState | null {

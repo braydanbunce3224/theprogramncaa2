@@ -151,7 +151,7 @@ export function activeNameSet(state: {
 export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = false, teamLasts?: Set<string>): { first: string; last: string } {
   // uniqueLast is per team. `used` stays the league-wide full-name set.
   const lasts = teamLasts ?? (uniqueLast ? used : undefined);
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 200; i++) {
     const first = pick(rng, FIRST_NAMES);
     let last = pick(rng, LAST_NAMES);
     const roll = rng();
@@ -165,7 +165,8 @@ export function randomPersonName(rng: Rng, used?: Set<string>, uniqueLast = fals
     return { first, last };
   }
   let first = pick(rng, FIRST_NAMES);
-  let last = `${pick(rng, LAST_NAMES)}-${pick(rng, LAST_NAMES)}`;
+  let last = pick(rng, LAST_NAMES);
+  if (rng() < 0.03) last = `${last}-${pick(rng, LAST_NAMES)}`;
   let guard = 0;
   while (used?.has(`${first} ${last}`.toLowerCase()) && guard++ < 24) {
     first = pick(rng, FIRST_NAMES);

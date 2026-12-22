@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 63;
+export const BUILD = 64;
 
 export const CHANGELOG = [
+  "Build 64: week advances after live games, exhibitions excluded from record, fewer hyphenated names, box score totals everyone.",
   "Build 63: Sim game button wired to simGame, full-width stacked box score, and arena-navy Recruiting & Bracket polish.",
   "Build 62: Sim game button for multi-game weeks, broadcast live scoreboard, and polished box score.",
   "Build 61: arena-navy Gym/Hub overhaul and Eras restored on title.",

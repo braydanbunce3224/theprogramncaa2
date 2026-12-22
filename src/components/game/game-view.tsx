@@ -889,11 +889,6 @@ function LiveBox({
 }) {
   const checked = (rows?: RecapPlayer[], on?: string[]) => {
     const list = rows ?? [];
-    if (!final && on && on.length) {
-      const ids = new Set(on);
-      const floor = list.filter((p) => ids.has(p.id));
-      return floor.length ? floor : list.slice(0, 5);
-    }
     return list.filter((p) => (p.min ?? 0) > 0.05);
   };
   const h = checked(home, homeOn);
