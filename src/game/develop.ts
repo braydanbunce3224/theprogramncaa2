@@ -1497,7 +1497,7 @@ export function recruitsFor(seed, season, skipOfferId, seedUsed?: Set<string>): 
 			committedTo: null,
 			nilAsk: Math.round(stars * 18 + rng() * 20),
 			wants: {
-				home: roll(stars <= 3 ? 14 : -8),
+				home: intl ? roll(-20) : roll(stars <= 3 ? 14 : -8),
 				minutes: roll(stars <= 3 ? 16 : 2),
 				scheme: roll(8),
 				academics: roll(rng() < .18 ? 28 : -10),

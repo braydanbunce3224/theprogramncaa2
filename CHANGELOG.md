@@ -1,3 +1,11 @@
+# Build 65
+
+- Elite teams (prestige 80+) decline road games at low-majors (prestige under 60).
+- Selection Sunday is March 14, a Sunday.
+- Montana and Montana State are rivals.
+- One in-home visit per recruit per week.
+- International recruits do not lean home for US schools.
+
 # Build 64
 
 - Week advances after the last live game of a week.

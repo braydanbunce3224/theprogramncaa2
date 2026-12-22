@@ -498,7 +498,7 @@ export function stampOutletBubbles(state: GameState): GameState {
       ...sel,
       espnBubble: pick(espn),
       cbsBubble: pick(cbs),
-      selectedLabel: `Final, selected Mar 15, ${state.season + 1}`,
+      selectedLabel: `Final, selected Mar 14, ${state.season + 1}`,
     },
   };
 }

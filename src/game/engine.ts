@@ -1148,6 +1148,11 @@ export function canAddGame(state: GameState, oppId: string, week: number, _site:
 export function addNonCon(state: GameState, oppId: string, week: number, site: Site): { state: GameState; feedback: Feedback } {
   const err = canAddGame(state, oppId, week, site);
   if (err) return { state, feedback: { title: "Couldn't add", detail: err, parts: [] } };
+  const you = state.teams[state.playerTeamId];
+  const opp = state.teams[oppId];
+  if (site === "home" && you && opp && opp.prestige >= 80 && you.prestige < 60) {
+    return { state, feedback: { title: "They declined", detail: `${TEAM_BY_ID[oppId]?.name ?? oppId} won't play at a low-major. Try an away buy game.`, parts: [] } };
+  }
   const homeId = site === "away" ? oppId : state.playerTeamId;
   const awayId = homeId === state.playerTeamId ? oppId : state.playerTeamId;
   const slot: GameSlot = {
@@ -2306,6 +2311,9 @@ export function offerRecruit(state: GameState, id: string): { state: GameState; 
 export function visitRecruit(state: GameState, id: string): { state: GameState; feedback: Feedback } {
   const r = state.recruits.find((x) => x.id === id);
   if (!r) return { state, feedback: { title: "Gone", detail: "", parts: [] } };
+  if (r.visits.includes(state.playerTeamId) && state.week === (r as any).lastVisitWeek) {
+    return { state, feedback: { title: "Already visited", detail: "One in-home per recruit per week.", parts: [] } };
+  }
   const noted = noteVisit(state, r);
   if (noted.blocked) return { state: noted.state, feedback: { title: "Dead period", detail: noted.blocked, parts: [] } };
   const paid = spendHours(noted.state, 3);
