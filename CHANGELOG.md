@@ -1,3 +1,7 @@
+# Build 67
+
+- Switching tabs scrolls to the top.
+
 # Build 66
 
 - "an 8-0 run" and "1 scholarship left" are correct.

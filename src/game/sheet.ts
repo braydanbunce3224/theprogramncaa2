@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 66;
+export const BUILD = 67;
 
 export const CHANGELOG = [
+  "Build 67: scroll to top on tab switch.",
   "Build 66: text fixes, continue only when a save exists, carousel reasons match the record.",
   "Build 65: elite teams decline low-major home games, Selection Sunday is a Sunday, one visit per week, international recruits don't want home.",
   "Build 64: week advances after live games, exhibitions excluded from record, fewer hyphenated names, box score totals everyone.",

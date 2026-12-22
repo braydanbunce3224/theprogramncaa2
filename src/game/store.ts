@@ -488,6 +488,7 @@ export const useGame = create<Store>((set, get) => ({
     if (view === "saves") set({ view, saves: listSaves() });
     else if (view === "standings") set({ view, ranksTab: null });
     else set({ view });
+    window.scrollTo(0, 0);
   },
 
   openSearch: (q) => {
