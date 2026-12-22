@@ -489,6 +489,7 @@ export const useGame = create<Store>((set, get) => ({
     else if (view === "standings") set({ view, ranksTab: null });
     else set({ view });
     window.scrollTo(0, 0);
+    document.querySelector("main.app-scroll")?.scrollTo(0, 0);
     history.pushState({ view }, "", location.href);
   },
 

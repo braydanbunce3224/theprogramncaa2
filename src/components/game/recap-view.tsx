@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "@/game/store";
 import { boxTotals, madeLine, playedLines } from "@/game/box";
-import { TEAM_BY_ID } from "@/game/teams";
+import { TEAM_BY_ID, teamOf } from "@/game/teams";
 import { recapFor, resultFor, yourGames, nextYourGame } from "@/game/engine";
 import { paperFor } from "@/game/paper";
 import { shareCard, copyText } from "@/lib/share-card";
@@ -11,8 +11,8 @@ import { confAliveBefore } from "@/game/selection";
 import type { GameResult, GameState, RecapPlayer, ShotMark } from "@/game/types";
 
 function Board({ result, homeSeed, awaySeed }: { result: GameResult; homeSeed?: number; awaySeed?: number }) {
-  const home = TEAM_BY_ID[result.homeId];
-  const away = TEAM_BY_ID[result.awayId];
+  const home = teamOf(result.homeId);
+  const away = teamOf(result.awayId);
   const homeWin = result.homeScore > result.awayScore;
   return (
     <div className="recap-board">
@@ -123,10 +123,10 @@ function RecapStrip({ state, result, recap }: { state: GameState; result: GameRe
   return (
     <div className="rounded-xl border border-border bg-elevated p-4">
       <p className="text-sm font-semibold">
-        {TEAM_BY_ID[result.awayId]?.name} {result.awayScore}, {TEAM_BY_ID[result.homeId]?.name} {result.homeScore}
+        {teamOf(result.awayId)?.name} {result.awayScore}, {teamOf(result.homeId)?.name} {result.homeScore}
       </p>
       <p className="mt-1 text-sm text-muted">
-        {TEAM_BY_ID[result.homeId]?.abbr} {recap.homePpp.toFixed(2)} PPP · {TEAM_BY_ID[result.awayId]?.abbr} {recap.awayPpp.toFixed(2)} PPP
+        {teamOf(result.homeId)?.abbr} {recap.homePpp.toFixed(2)} PPP · {teamOf(result.awayId)?.abbr} {recap.awayPpp.toFixed(2)} PPP
       </p>
       {top && (
         <p className="mt-1 text-sm">

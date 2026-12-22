@@ -2326,6 +2326,7 @@ export function visitRecruit(state: GameState, id: string): { state: GameState; 
     if (x.id !== id) return x;
     const visits = x.visits.includes(state.playerTeamId) ? x.visits : [...x.visits, state.playerTeamId];
     const interest = { ...x.interest, [state.playerTeamId]: clamp(seedHeat(x, state.playerTeamId) + bump + pipelineBonus(x, state.playerTeamId), 0, 99) };
+    (x as any).lastVisitWeek = state.week;
     let committedTo = x.committedTo;
     const prevCommit = x.committedTo;
     if (prevCommit && prevCommit !== state.playerTeamId && settingsOf(state).flipsOn && !(x.stars >= 5 && state.week < 3)) {

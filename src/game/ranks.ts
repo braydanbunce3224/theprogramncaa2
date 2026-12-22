@@ -135,6 +135,13 @@ function stamp(state: GameState) {
   return `${state.seed}:${state.playerTeamId}:${state.season}:${state.week}:${state.results.length}:${state.selection?.ncaa.length ?? 0}`;
 }
 
+function selectionSunday(year: number): string {
+  const march = new Date(year, 2, 1);
+  const firstSunday = 1 + (7 - march.getDay()) % 7;
+  const secondSunday = firstSunday + 7;
+  return `Mar ${secondSunday}, ${year}`;
+}
+
 export function kenpom(state: GameState): KenpomRow[] {
   const k = stamp(state);
   if (memoKp && memoKey === k) return memoKp;
@@ -498,7 +505,7 @@ export function stampOutletBubbles(state: GameState): GameState {
       ...sel,
       espnBubble: pick(espn),
       cbsBubble: pick(cbs),
-      selectedLabel: `Final, selected Mar 14, ${state.season + 1}`,
+      selectedLabel: `Final, selected ${selectionSunday(state.season + 1)},`,
     },
   };
 }
