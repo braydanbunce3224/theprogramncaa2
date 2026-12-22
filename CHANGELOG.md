@@ -1,3 +1,8 @@
+# Build 71
+
+- Players on the floor have a higher minimum shot weight so they get some attempts.
+- The name error appears next to the name inputs.
+
 # Build 70
 
 - Toast is narrower and sits lower so it doesn't cover buttons.

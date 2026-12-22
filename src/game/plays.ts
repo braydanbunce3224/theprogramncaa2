@@ -67,7 +67,7 @@ function pickPlayer(rng, r, prefer) {
 		const usg = Math.max(8, p.usage ?? Math.round((p.mpg ?? 8) * 0.9));
 		const skill = prefer?.includes("C") || prefer?.includes("PF") ? p.skills?.finish ?? p.ovr : prefer?.includes("SG") || prefer?.includes("SF") ? p.skills?.shoot ?? p.ovr : ((p.skills?.shoot ?? p.ovr) + (p.skills?.finish ?? p.ovr) + (p.skills?.iq ?? p.ovr)) / 3;
 		const preferBonus = prefer?.includes(p.pos) ? 1.7 : prefer ? 0.62 : 1;
-		return Math.max(0.12, usg * (0.5 + skill / 180) * preferBonus);
+		return Math.max(1.5, usg * (0.5 + skill / 180) * preferBonus);
 	});
 	let t = rng() * w.reduce((s, n) => s + n, 0);
 	for (let i = 0; i < use.length; i++) {

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 70;
+export const BUILD = 71;
 
 export const CHANGELOG = [
+  "Build 71: higher minimum shot weight so on-floor players get attempts, name error near the inputs.",
   "Build 70: toast is narrower, browser back goes to hub, camp history shows actual gains.",
   "Build 69: players are subbed when they exceed their mpg target.",
   "Build 68: AD review only says down if it dropped, pipeline separates verbal from signed, recap features the winner.",

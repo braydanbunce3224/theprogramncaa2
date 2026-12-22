@@ -263,6 +263,7 @@ function CreateCoach() {
           </p>
           <NamesEntry from="create" />
           {toast && <button type="button" onClick={() => useGame.getState().clearToast()} className="mt-3 w-full text-left text-sm text-loss">{toast}<span className="ml-2 text-[11px] text-subtle">Tap to clear</span></button>}
+          
           {needName && <p className="mt-3 text-sm text-loss">Give me a first and last. That's the name on the job.</p>}
           <label className="mt-6 block text-[11px] tracking-[0.16em] text-subtle uppercase">First name</label>
           <input
