@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 73;
+export const BUILD = 74;
 
 export const CHANGELOG = [
+  "Build 74: exhibition teams show their names in recap headlines and body.",
   "Build 73: scroll resets on tab switch, one visit per week enforces, Selection Sunday is a real Sunday, cup teams show their names.",
   "Build 72: season sim shows week progress.",
   "Build 71: higher minimum shot weight so on-floor players get attempts, name error near the inputs.",

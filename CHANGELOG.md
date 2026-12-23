@@ -1,3 +1,7 @@
+# Build 74
+
+- Exhibition teams show their names in recap headlines, body, and team stats.
+
 # Build 73
 
 - Tab switches reset the scroll container. One visit per recruit per week is enforced. Selection Sunday is the second Sunday of March. Exhibition teams show their names in recaps.

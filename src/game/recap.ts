@@ -1,5 +1,5 @@
 import type { GameRecap, GameResult, GameSlot, GameState, LiveEvent, RecapPlayer, Site } from "./types";
-import { TEAM_BY_ID } from "./teams";
+import { TEAM_BY_ID, teamOf } from "./teams";
 import { clamp, hashString, mulberry32, type Rng } from "./rng";
 import { gameKindLabel } from "./brand";
 import { clampPlayerFta } from "./engine-util";
@@ -16,11 +16,11 @@ const KIND: Record<GameSlot["kind"], string> = {
 };
 
 function nameOf(id: string) {
-  return TEAM_BY_ID[id]?.name ?? id;
+  return teamOf(id)?.name ?? id;
 }
 
 function mascotOf(id: string) {
-  return TEAM_BY_ID[id]?.mascot ?? nameOf(id);
+  return teamOf(id)?.mascot ?? nameOf(id);
 }
 
 function siteLine(slot: Pick<GameSlot, "kind" | "site"> | undefined, homeId: string) {
