@@ -1,3 +1,7 @@
+# Build 78
+
+- Selection Sunday saves stay in selection phase. Phase only promotes to ncaa when ncaa- games already exist.
+
 # Build 77
 
 - Save loader no longer crashes when schedule entries are packed arrays.

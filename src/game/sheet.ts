@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 77;
+export const BUILD = 78;
 
 export const CHANGELOG = [
+  "Build 78: Selection Sunday saves stay in selection phase until NCAA games exist.",
   "Build 77: save loader no longer crashes on packed schedule arrays.",
   "Build 76: year counter uses yearOnJob, NIT label stays after exit, Sim game in tournament, an/a grammar.",
   "Build 74: exhibition teams show their names in recap headlines and body.",
