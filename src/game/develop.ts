@@ -602,9 +602,7 @@ export function hydrateState(state): GameState {
 		age: clamp(Number(state.identity?.age) || 38, 28, 82),
 		almaMaterId: state.identity?.almaMaterId && TEAM_BY_ID[state.identity.almaMaterId] ? state.identity.almaMaterId : null
 	};
-	const unstuck = repairStuckPostseason(state);
-	return refreshVoice(repairStoredMonsters(ensureProgram({
-		...unstuck,
+	const built = refreshVoice(repairStoredMonsters(ensureProgram({
 		version: Number(state.version) || 0,
 		seed,
 		season: Number(state.season) || 2026,
@@ -696,6 +694,7 @@ export function hydrateState(state): GameState {
 		scholarships: Number.isFinite(state.scholarships) ? state.scholarships : 13,
 		pendingPresser: state.pendingPresser ?? null
 	})));
+	return repairStuckPostseason(built);
 }
 
 function refreshVoice(state) {

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 76;
+export const BUILD = 77;
 
 export const CHANGELOG = [
+  "Build 77: save loader no longer crashes on packed schedule arrays.",
   "Build 76: year counter uses yearOnJob, NIT label stays after exit, Sim game in tournament, an/a grammar.",
   "Build 74: exhibition teams show their names in recap headlines and body.",
   "Build 73: scroll resets on tab switch, one visit per week enforces, Selection Sunday is a real Sunday, cup teams show their names.",

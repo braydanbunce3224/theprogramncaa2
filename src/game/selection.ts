@@ -874,7 +874,7 @@ export function repairStuckPostseason(state: GameState): GameState {
   const youInNcaa = inNcaa.has(you);
   const nit = (sel.nit ?? []).filter((id) => !inNcaa.has(id));
   const crown = (sel.crown ?? []).filter((id) => !inNcaa.has(id));
-  const titlePlayed = state.schedule.some((g) => g.id.startsWith("ncaa-title-") && g.resultId);
+  const titlePlayed = (Array.isArray(state.schedule) ? state.schedule : []).some((g) => typeof g?.id === "string" && g.id.startsWith("ncaa-title-") && g.resultId);
   let phase = state.phase;
   if (youInNcaa && !titlePlayed && !sel.champ && (phase === "crown" || phase === "nit" || phase === "selection")) {
     phase = "ncaa";
