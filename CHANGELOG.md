@@ -1,3 +1,7 @@
+# Build 76
+
+- Year counter uses yearOnJob. NIT label stays after an NCAA exit. Sim game works in tournament phases. "a 6-0" and "an 8-0" are correct.
+
 # Build 74
 
 - Exhibition teams show their names in recap headlines, body, and team stats.

@@ -579,7 +579,7 @@ export function resumeOf(state: GameState, teamId = state.playerTeamId): ResumeC
   if (!seasonOver && !inCbi && bid?.path === "auto") path = "auto";
   else if (!seasonOver && !inCbi && bid?.path === "at-large") path = "at-large";
   else if (!seasonOver && !inCbi && !locked && (bubble.firstFourOut.includes(teamId) || bubble.nextFourOut.includes(teamId))) path = "bubble";
-  else if (!seasonOver && !inCbi && (state.selection?.nit ?? []).includes(teamId)) path = "nit";
+  else if (!seasonOver && !inCbi && state.phase !== "ncaa" && (state.selection?.nit ?? []).includes(teamId)) path = "nit";
   const q1w = n?.q1w ?? 0;
   const q1l = n?.q1l ?? 0;
   const gamesLeft = state.schedule.filter((g) => !g.resultId && !g.declined && (g.homeId === teamId || g.awayId === teamId) && (g.kind === "conference" || g.kind === "noncon" || g.kind === "mte"));

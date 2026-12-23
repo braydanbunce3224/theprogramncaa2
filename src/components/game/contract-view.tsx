@@ -6,7 +6,7 @@ import { dreamJobs, goatLine, settingsOf } from "@/game/engine";
 import { bindTap } from "@/lib/tap";
 
 function yearsOnJob(state: { contract?: { yearOnJob?: number } | null; history?: { seasons?: number } }) {
-  return Math.max(state.contract?.yearOnJob ?? 1, (state.history?.seasons ?? 0) + 1);
+  return state.contract?.yearOnJob ?? 1;
 }
 function yearsHere(state: { contract?: { yearOnJob?: number } | null; history?: { seasons?: number } }) {
   const n = yearsOnJob(state);

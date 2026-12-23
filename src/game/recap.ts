@@ -197,7 +197,8 @@ function keyFromLog(log: LiveEvent[], winnerHome: boolean): string | null {
     const winnerRan = run.side === "home" ? winnerHome : !winnerHome;
     const who = winnerRan ? "The winner" : run.side === "home" ? "The home side" : "The visitors";
     const fromRun = run.text || line;
-    return `${who} ripped off an ${run.pts}-0 run. ${fromRun}`;
+    const art = run.pts === 8 ? "an" : "a";
+    return `${who} ripped off ${art} ${run.pts}-0 run. ${fromRun}`;
   }
   return line;
 }

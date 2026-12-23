@@ -91,9 +91,9 @@ export function Hub() {
               ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
             : toEvent && (state.phase === "ncaa" || (state.phase === "nit" && ev === "crown")) ? toEvent
             : state.phase === "ncaa"
-              ? { label: "Sim NCAA round", go: simWeek }
+              ? nextYourGame(state) ? { label: "Sim game", go: simGame } : { label: "Sim NCAA round", go: simWeek }
             : state.phase === "nit"
-              ? { label: "Sim NIT round", go: simWeek }
+              ? nextYourGame(state) ? { label: "Sim game", go: simGame } : { label: "Sim NIT round", go: simWeek }
             : state.phase === "crown"
               ? { label: "Sim CBI round", go: simWeek }
             : nextYourGame(state) ? { label: "Sim game", go: simGame } : { label: "Sim week", go: simWeek };
@@ -134,7 +134,7 @@ export function Hub() {
           {state.history.finalFour ? ` · ${state.history.finalFour} F4` : ""}
           {" · "}
           {(() => {
-            const n = Math.max(state.contract?.yearOnJob ?? 1, (state.history?.seasons ?? 0) + 1);
+            const n = state.contract?.yearOnJob ?? 1;
             return n === 1 ? "Year 1" : `Year ${n}`;
           })()}
         </p>
