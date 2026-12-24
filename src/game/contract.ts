@@ -304,7 +304,6 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     draft: null,
     reportCard: null,
     potw: [],
-    awards: [],
     podcasts: [],
     recordBook: { teamId, allW: 0, allL: 0, titles: 0, longestHome: 0 },
     snake:

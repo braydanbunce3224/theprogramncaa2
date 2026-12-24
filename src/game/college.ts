@@ -225,6 +225,7 @@ function pickFor(band: DraftRow["band"], used: Set<number>, rng: Rng): { round: 
   const slot = (lo: number, hi: number) => {
     let n = lo + Math.floor(rng() * (hi - lo + 1));
     while (used.has(n) && n < 60) n++;
+    if (n >= 60) n = [...Array(60).keys()].map(i => i + 1).find(i => !used.has(i)) ?? 60;
     used.add(n);
     return n;
   };
