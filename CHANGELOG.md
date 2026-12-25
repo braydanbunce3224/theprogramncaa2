@@ -1,3 +1,7 @@
+# Build 82
+
+- User players stay on the roster until you decide. seatDraft runs on go, stay, and finish. Guest abbreviations show in recap and hub.
+
 # Build 81
 
 - Guest teams show names in box-score titles. Draft deduplicates and excludes stay players. Fired-then-hired recap names both schools. Offseason recap has one period. Run articles use an for 8, 11, 18.

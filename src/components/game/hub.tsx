@@ -51,7 +51,7 @@ export function Hub() {
     );
   }
   const next = nextYourGame(state);
-  const opp = next ? TEAM_BY_ID[next.homeId === state.playerTeamId ? next.awayId : next.homeId] : null;
+  const opp = next ? teamOf(next.homeId === state.playerTeamId ? next.awayId : next.homeId) : null;
   const tipThisWeek = Boolean(next && next.week === state.week);
   const off = state.phase === "offseason";
   const carouselOpen = carouselWaiting(state);

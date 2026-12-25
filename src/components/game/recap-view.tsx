@@ -340,7 +340,7 @@ export function RecapView() {
                   className={`recap-chip ${on ? "is-on" : ""}`}
                   {...bindTap(() => openRecap(r.id))}
                 >
-                  {youScore > oppScore ? "W" : "L"} {youScore}–{oppScore} {TEAM_BY_ID[oppId]?.abbr}
+                  {youScore > oppScore ? "W" : "L"} {youScore}–{oppScore} {teamOf(oppId)?.abbr}
                 </button>
               );
             })}

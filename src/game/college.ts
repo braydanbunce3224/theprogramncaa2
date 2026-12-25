@@ -328,12 +328,6 @@ export function openDraft(state: GameState): GameState {
         stayChance: stayChanceOf(state, p),
         talked: false,
       });
-      const stay = stayChanceOf(state, p);
-      const stays = rng() * 100 < stay && band !== "lottery";
-      if (!stays) {
-        gone.add(p.id);
-        league.push({ ...toPick(p, p.teamId, band, used, rng), yours: true });
-      }
       continue;
     }
     const stay = stayChanceOf(state, p);
@@ -391,6 +385,9 @@ export function openDraft(state: GameState): GameState {
 }
 
 function finishIfDone(state: GameState): GameState {
+  if (!state.draft) return state;
+  const stayedIds = new Set(state.draft.rows.filter(r => r.decided === "stay").map(r => r.playerId));
+  state = { ...state, draft: { ...state.draft, league: seatDraft(state.draft.league, stayedIds) } };
   const d = state.draft;
   if (!d) return state;
   if (d.rows.some((r) => !r.decided)) return { ...state, draft: { ...d, resolved: false } };
@@ -432,7 +429,7 @@ function applyGo(state: GameState, row: DraftRow): GameState {
   return finishIfDone({
     ...state,
     players: state.players.filter((x) => x.id !== row.playerId),
-    draft: { ...d, rows, league: [...d.league, pickN].sort((a, b) => a.pick - b.pick) },
+    draft: { ...d, rows, league: seatDraft([...d.league, pickN]) },
     news: [
       brief(
         state.week,
@@ -458,7 +455,7 @@ function applyStay(state: GameState, row: DraftRow): GameState {
     players: state.players.map((p) =>
       p.id === row.playerId ? { ...p, morale: clamp(p.morale + 8, 20, 99) } : p,
     ),
-    draft: { ...d, rows, stayed: [...d.stayed, { name: row.name, teamId: state.playerTeamId }] },
+    draft: { ...d, rows, stayed: [...d.stayed, { name: row.name, teamId: state.playerTeamId }], league: seatDraft(d.league, new Set([...d.stayed.map(s => s.name), row.name])) },
     news: [
       brief(
         state.week,
