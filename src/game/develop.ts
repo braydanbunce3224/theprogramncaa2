@@ -1104,7 +1104,7 @@ export function enterOffseason(state) {
 	};
 	const school = TEAM_BY_ID[rosterState.playerTeamId];
 	const year = rosterState.history.log[rosterState.history.log.length - 1];
-	const extra = year ? `${year.wins}-${year.losses}${year.confTitle ? ", conference title" : ""}${year.run === "title" ? ", national title" : year.run === "f4" ? ", Final Four" : year.run === "e8" ? ", Elite Eight" : year.run === "s16" ? ", Sweet 16" : year.ncaaBid ? ", NCAA bid" : year.run === "nit" ? ", NIT" : year.run === "crown" ? ", CBI" : ""}.` : "";
+	const extra = year ? `${year.wins}-${year.losses}${year.confTitle ? ", conference title" : ""}${year.run === "title" ? ", national title" : year.run === "f4" ? ", Final Four" : year.run === "e8" ? ", Elite Eight" : year.run === "s16" ? ", Sweet 16" : year.ncaaBid ? ", NCAA bid" : year.run === "nit" ? ", NIT" : year.run === "crown" ? ", CBI" : ""}` : "";
 	const honor = yoursPoy ? ` ${yoursPoy.name} is national player of the year.` : awards.some((a) => a.yours && a.kind === "all-american") ? " An All-American on the roster." : "";
 	const opened = openCamp({
 		...rosterState,
@@ -1114,7 +1114,7 @@ export function enterOffseason(state) {
 		pendingStory: null,
 		skillPoints: (closed.skillPoints ?? 0) + pointsEarned,
 		offseasonReport: report,
-		news: [brief(closed.week, `Offseason opens in ${school.name}`, [`${school.name} closed the year ${extra.trim() || "without a banner"}.${honor} You earned ${pointsEarned} coaching point${pointsEarned === 1 ? "" : "s"} for the summer.`, "Film first. Then stay-or-go. Then camp. Then the portal, if it's that kind of year. Then whoever is still in the gym."], year?.title || year?.confTitle ? "good" : "even", "Notebook"), ...rosterState.news].slice(0, 60)
+		news: [brief(closed.week, `Offseason opens in ${school.name}`, [`${school.name} closed the year ${(extra.trim() || "without a banner").replace(/\.$/, "")}.${honor} You earned ${pointsEarned} coaching point${pointsEarned === 1 ? "" : "s"} for the summer.`, "Film first. Then stay-or-go. Then camp. Then the portal, if it's that kind of year. Then whoever is still in the gym."], year?.title || year?.confTitle ? "good" : "even", "Notebook"), ...rosterState.news].slice(0, 60)
 	});
 	const carded = {
 		...opened,

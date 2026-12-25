@@ -298,7 +298,7 @@ export function takeContractJob(state: GameState, teamId: string): { state: Game
     ...state,
     playerTeamId: teamId,
     contract: { ...offer.contract, remaining: offer.contract.years, yearOnJob: 1, clauseMisses: 0 },
-    contractReview: review ? { ...review, resolved: true } : null,
+    contractReview: review ? { ...review, resolved: true, firedFromName: review.decision === "fire" ? (TEAM_BY_ID[prev]?.name ?? "the last job") : undefined, hiredToName: school.name } : null,
     offseasonReport: null,
     selection: null,
     draft: null,

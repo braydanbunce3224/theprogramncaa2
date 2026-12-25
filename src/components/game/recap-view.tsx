@@ -141,7 +141,7 @@ function RecapStrip({ state, result, recap }: { state: GameState; result: GameRe
           if (next) setView("hub");
         })}
       >
-        {next && oppId ? `Next · ${TEAM_BY_ID[oppId]?.name ?? "the gym"}` : "Back to the gym"}
+        {next && oppId ? `Next · ${teamOf(oppId)?.name ?? "the gym"}` : "Back to the gym"}
       </button>
     </div>
   );
@@ -311,8 +311,8 @@ export function RecapView() {
         />
       )}
 
-      <Box title={TEAM_BY_ID[result.homeId]?.name ?? "Home"} color={TEAM_BY_ID[result.homeId]?.color} rows={recap.homeLeaders} />
-      <Box title={TEAM_BY_ID[result.awayId]?.name ?? "Away"} color={TEAM_BY_ID[result.awayId]?.color} rows={recap.awayLeaders} />
+      <Box title={teamOf(result.homeId)?.name ?? "Home"} color={teamOf(result.homeId)?.color} rows={recap.homeLeaders} />
+      <Box title={teamOf(result.awayId)?.name ?? "Away"} color={teamOf(result.awayId)?.color} rows={recap.awayLeaders} />
 
       {recap.notes.length > 0 && (
         <ul className="recap-notes">

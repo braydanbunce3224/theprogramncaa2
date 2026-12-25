@@ -278,8 +278,15 @@ export function takeBalanced<T extends { pos: string }>(ranked: T[], size: numbe
   return out;
 }
 
-function seatDraft(league: DraftPick[]): DraftPick[] {
-  const ranked = [...league].sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0) || a.pick - b.pick);
+function seatDraft(league: DraftPick[], stayedIds?: Set<string>): DraftPick[] {
+  const seen = new Set<string>();
+  const filtered = league.filter((p) => {
+    if (stayedIds?.has(p.playerId)) return false;
+    if (seen.has(p.playerId)) return false;
+    seen.add(p.playerId);
+    return true;
+  });
+  const ranked = [...filtered].sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0) || a.pick - b.pick).slice(0, 60);
   return ranked.map((p, i) => ({
     ...p,
     pick: i + 1,

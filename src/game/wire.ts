@@ -1,5 +1,6 @@
 import type { GameResult, GameSlot, GameState, LiveEvent, NewsArticle, RecapPlayer } from "./types";
 import { TEAM_BY_ID, teamOf } from "./teams";
+import { runArticle } from "./recap";
 import { identityName, coachSaid } from "./engine-util";
 import { hashString, mulberry32, pick } from "./rng";
 import { recapFor } from "./recap";
@@ -121,7 +122,7 @@ function tapeFromLog(log: LiveEvent[], home: string, away: string): string[] {
       .slice(0, 4)
       .map((e) => (e.text.split(". ")[0] ?? e.text).trim())
       .join(". ");
-    out.push(`${who} put together a ${best}–0 run. ${bits}.`);
+    out.push(`${who} put together ${runArticle(best)} ${best}–0 run. ${bits}.`);
   }
   const closing = plays.filter((e) => (e.pts ?? 0) > 0 || e.kind === "to").slice(-5);
   for (const e of closing) {

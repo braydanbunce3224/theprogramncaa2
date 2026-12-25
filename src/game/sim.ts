@@ -1,4 +1,5 @@
 import type { GameBox, GameState, Player, RecapPlayer, Site } from "./types";
+import { runArticle } from "./recap";
 import { TEAM_BY_ID } from "./teams";
 import { applyEraFloor, logBoxFaults, topUp } from "./scoreFloor";
 import { availableRoster, effectiveMpg } from "./college";
@@ -861,7 +862,7 @@ function distillTape(
     const slice = beats.slice(bestFrom, bestTo + 1).filter((b) => b.pts > 0);
     const who = slice[0]?.home ? homeName : awayName;
     const bits = slice.slice(0, 4).map((b) => b.text).join(", then ");
-    out.push(`${who} put together a ${bestPts}–0 run: ${bits}.`);
+    out.push(`${who} put together ${runArticle(bestPts)} ${bestPts}–0 run: ${bits}.`);
   }
   const swing = beats.find((b) => b.text.includes("stole") || b.text.includes("blocked"));
   if (swing) out.push(`${say(swing)}.`);

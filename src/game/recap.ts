@@ -1,5 +1,9 @@
 import type { GameRecap, GameResult, GameSlot, GameState, LiveEvent, RecapPlayer, Site } from "./types";
 import { TEAM_BY_ID, teamOf } from "./teams";
+
+export function runArticle(pts: number): "a" | "an" {
+  return [8, 11, 18].includes(pts) || (pts >= 80 && pts <= 89) ? "an" : "a";
+}
 import { clamp, hashString, mulberry32, type Rng } from "./rng";
 import { gameKindLabel } from "./brand";
 import { clampPlayerFta } from "./engine-util";
@@ -197,7 +201,7 @@ function keyFromLog(log: LiveEvent[], winnerHome: boolean): string | null {
     const winnerRan = run.side === "home" ? winnerHome : !winnerHome;
     const who = winnerRan ? "The winner" : run.side === "home" ? "The home side" : "The visitors";
     const fromRun = run.text || line;
-    const art = [8, 11, 18].includes(run.pts) || (run.pts >= 80 && run.pts <= 89) ? "an" : "a";
+    const art = runArticle(run.pts);
     return `${who} ripped off ${art} ${run.pts}-0 run. ${fromRun}`;
   }
   return line;

@@ -1,3 +1,7 @@
+# Build 81
+
+- Guest teams show names in box-score titles. Draft deduplicates and excludes stay players. Fired-then-hired recap names both schools. Offseason recap has one period. Run articles use an for 8, 11, 18.
+
 # Build 80
 
 - Exhibition teams show their names in paper articles, recap view, and wire instead of Loser or AWAY.

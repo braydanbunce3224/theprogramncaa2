@@ -832,6 +832,10 @@ export interface ContractReview {
   record: string;
   /** Walked out, or left a job that still wanted him. */
   abrupt?: boolean;
+  /** School the coach was fired from. */
+  firedFromName?: string;
+  /** School the coach was hired by after a firing. */
+  hiredToName?: string;
 }
 
 export type ComplianceKind = "apr" | "nil" | "visits" | "dead" | "extra";

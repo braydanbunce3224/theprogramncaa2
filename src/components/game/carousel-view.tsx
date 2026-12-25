@@ -37,7 +37,7 @@ export function CarouselView() {
         {beat.recap ? (
           <>
             <p className="sel-kicker">Recap</p>
-            <h1 className="sel-title">{left ? `You took ${state.snake?.to}` : state.contractReview?.decision === "fire" ? `You're out at ${here?.name ?? "your school"}` : `You stayed at ${here?.name ?? "your school"}`}</h1>
+            <h1 className="sel-title">{left ? `You took ${state.snake?.to}` : state.contractReview?.decision === "fire" && state.contractReview?.firedFromName && state.contractReview?.hiredToName ? `You're out at ${state.contractReview.firedFromName}. Next stop: ${state.contractReview.hiredToName}.` : state.contractReview?.decision === "fire" ? `You're out at ${here?.name ?? "your school"}` : `You stayed at ${here?.name ?? "your school"}`}</h1>
             <p className="sel-copy">{(session.openings ?? []).length ? `${session.openings.length} job${session.openings.length === 1 ? "" : "s"} opened.` : "No job opened."}</p>
             <ul className="mt-4 flex flex-col gap-3">
               {(session.openings ?? []).map((o) => {
