@@ -1,3 +1,7 @@
+# Build 80
+
+- Exhibition teams show their names in paper articles, recap view, and wire instead of Loser or AWAY.
+
 # Build 79
 
 - Draft picks do not pile at 60. Awards persist across job changes. yearOnJob only increments after a coached season. Run grammar uses an for 8, 11, 18.

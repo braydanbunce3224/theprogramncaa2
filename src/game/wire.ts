@@ -1,5 +1,5 @@
 import type { GameResult, GameSlot, GameState, LiveEvent, NewsArticle, RecapPlayer } from "./types";
-import { TEAM_BY_ID } from "./teams";
+import { TEAM_BY_ID, teamOf } from "./teams";
 import { identityName, coachSaid } from "./engine-util";
 import { hashString, mulberry32, pick } from "./rng";
 import { recapFor } from "./recap";
@@ -12,7 +12,7 @@ const OUTLETS = [DESK, "The Daily", "Nightly", "Tip-Off", "Conference Notes"];
 type Tone = NewsArticle["tone"];
 
 function school(id: string) {
-  return TEAM_BY_ID[id];
+  return teamOf(id);
 }
 
 function rngFor(state: GameState, key: string) {

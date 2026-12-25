@@ -1,5 +1,5 @@
 import type { GameRecap, GameResult, GameState } from "./types";
-import { TEAM_BY_ID } from "./teams";
+import { TEAM_BY_ID, teamOf } from "./teams";
 import { seasonSpan } from "./calendar";
 
 export interface PaperArticle {
@@ -12,8 +12,8 @@ export interface PaperArticle {
 }
 
 export function paperFor(state: GameState, result: GameResult, recap: GameRecap): PaperArticle {
-  const home = TEAM_BY_ID[result.homeId];
-  const away = TEAM_BY_ID[result.awayId];
+  const home = teamOf(result.homeId);
+  const away = teamOf(result.awayId);
   const you = state.playerTeamId;
   const youIn = result.homeId === you || result.awayId === you;
   const homeWin = result.homeScore > result.awayScore;
@@ -55,7 +55,7 @@ export function paperFor(state: GameState, result: GameResult, recap: GameRecap)
   );
 
   return {
-    masthead: youIn ? `${TEAM_BY_ID[you]?.name ?? "The"} Daily` : "The National",
+    masthead: youIn ? `${teamOf(you)?.name ?? "The"} Daily` : "The National",
     date: `${seasonSpan(state.season)} · Week ${result.week}`,
     byline: "Staff",
     headline: recap.headline,

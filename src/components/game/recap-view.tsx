@@ -279,8 +279,8 @@ export function RecapView() {
       <Paper article={paperFor(state, result, recap)} />
       <div className="mt-3 flex gap-2">
         <button type="button" className="min-h-11 flex-1 rounded-lg bg-accent text-sm font-semibold text-accent-fg" onClick={() => {
-          const home = TEAM_BY_ID[result.homeId]?.name ?? "Home";
-          const away = TEAM_BY_ID[result.awayId]?.name ?? "Away";
+          const home = teamOf(result.homeId)?.name ?? "Home";
+          const away = teamOf(result.awayId)?.name ?? "Away";
           shareCard({ kicker: "Recap", headline: recap.headline, sub: `${home} ${result.homeScore} – ${away} ${result.awayScore}`, lines: recap.grafs.slice(0, 3) }, `${recap.headline}\n${home} ${result.homeScore}, ${away} ${result.awayScore}\nhttps://playdribble.app`, () => {});
         }}>Share card</button>
         <button type="button" className="min-h-11 rounded-lg bg-elevated px-3 text-sm" onClick={() => copyText(`${recap.headline}\nhttps://playdribble.app`, () => {})}>Copy text</button>
@@ -288,13 +288,13 @@ export function RecapView() {
 
       <div className="recap-factors">
         <div>
-          <p className="recap-kicker">{TEAM_BY_ID[result.homeId]?.abbr ?? "Home"}</p>
+          <p className="recap-kicker">{teamOf(result.homeId)?.abbr ?? "Home"}</p>
           <p>
             {recap.homePpp.toFixed(2)} PPP · {recap.homeTo} TO · {recap.homeOrb} ORB
           </p>
         </div>
         <div>
-          <p className="recap-kicker">{TEAM_BY_ID[result.awayId]?.abbr ?? "Away"}</p>
+          <p className="recap-kicker">{teamOf(result.awayId)?.abbr ?? "Away"}</p>
           <p>
             {recap.awayPpp.toFixed(2)} PPP · {recap.awayTo} TO · {recap.awayOrb} ORB
           </p>
@@ -306,8 +306,8 @@ export function RecapView() {
           shots={recap.shots}
           boxMade={boxTotals(playedLines(recap.homeLeaders)).fgm + boxTotals(playedLines(recap.awayLeaders)).fgm}
           boxAtt={boxTotals(playedLines(recap.homeLeaders)).fga + boxTotals(playedLines(recap.awayLeaders)).fga}
-          home={TEAM_BY_ID[result.homeId]?.color}
-          away={TEAM_BY_ID[result.awayId]?.color}
+          home={teamOf(result.homeId)?.color}
+          away={teamOf(result.awayId)?.color}
         />
       )}
 
