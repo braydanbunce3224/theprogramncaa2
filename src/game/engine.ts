@@ -1365,7 +1365,7 @@ export function joinMte(state: GameState, mteId: string): { state: GameState; fe
 function fillBoard(state: GameState): GameSlot[] {
   const rng = mulberry32(state.seed ^ (state.season * 13) ^ 0xa11);
   const slots = state.schedule.filter((g) => !g.declined);
-  const ids = Object.keys(state.teams);
+  const ids = Object.keys(state.teams).filter((id) => !state.teams[id]?.guest);
   let trimGuard = 0;
   while (trimGuard++ < 800) {
     let trimmed = false;

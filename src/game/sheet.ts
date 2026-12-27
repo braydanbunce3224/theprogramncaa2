@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 82;
+export const BUILD = 83;
 
 export const CHANGELOG = [
+  "Build 83: guests stay out of CPU schedules, proHistory archives on stay/go, box scores always sum to score.",
   "Build 82: draft does not pre-commit user players, seatDraft on go/stay/done, guest abbrs.",
   "Build 81: guest box-score titles, draft dedupe, fired-hired recap, single period, run articles.",
   "Build 80: exhibition teams show their names in paper, recap, and wire.",

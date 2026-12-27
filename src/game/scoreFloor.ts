@@ -421,6 +421,19 @@ export function topUp(lines: RecapPlayer[], target: number) {
   }
   touchBoards(lines);
   shedOver(lines, target);
+  // Fallback: distribute remaining delta to ensure sum equals target
+  let gap = target - sumPts(lines);
+  if (gap > 0 && lines.length) {
+    const order = [...lines].sort((a, b) => (b.min || 0) - (a.min || 0));
+    for (const p of order) {
+      if (gap <= 0) break;
+      const add = Math.min(gap, 3);
+      p.pts = (p.pts || 0) + add;
+      p.fgm = (p.fgm || 0) + 1;
+      p.fga = Math.max(p.fga || 0, p.fgm);
+      gap -= add;
+    }
+  }
 }
 
 /**

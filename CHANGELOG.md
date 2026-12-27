@@ -1,3 +1,7 @@
+# Build 83
+
+- Guest teams are filtered from CPU schedules and purged on rollover. proHistory archives when draft resolves. Box scores always sum to the team score.
+
 # Build 82
 
 - User players stay on the roster until you decide. seatDraft runs on go, stay, and finish. Guest abbreviations show in recap and hub.

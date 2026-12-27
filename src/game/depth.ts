@@ -70,6 +70,7 @@ export function mockBoard(state: GameState): DraftPick[] {
 }
 
 export function closeProClass(state: GameState): GameState {
+  if ((state.proHistory ?? []).some((row) => row.season === state.season)) return state;
   const d = state.draft;
   if (!d) return state;
   const picks = d.league.slice().sort((a, b) => a.pick - b.pick).map(stampPro);

@@ -1,6 +1,7 @@
 import type {
   DraftPick, DraftRow, GameSlot, GameState, Injury, Mail, Player, Recruit,
 } from "./types";
+import { closeProClass } from "./depth";
 import { TEAM_BY_ID } from "./teams";
 import { clamp, hashString, mulberry32, pick, type Rng } from "./rng";
 import { brief } from "./wire";
@@ -386,12 +387,16 @@ export function openDraft(state: GameState): GameState {
 
 function finishIfDone(state: GameState): GameState {
   if (!state.draft) return state;
-  const stayedIds = new Set(state.draft.rows.filter(r => r.decided === "stay").map(r => r.playerId));
-  state = { ...state, draft: { ...state.draft, league: seatDraft(state.draft.league, stayedIds) } };
+  const allDecided = state.draft.rows.every((r) => r.decided);
+  if (allDecided) state = closeProClass(state);
   const d = state.draft;
   if (!d) return state;
-  if (d.rows.some((r) => !r.decided)) return { ...state, draft: { ...d, resolved: false } };
-  return { ...state, draft: { ...d, resolved: true } };
+  const stayedIds = new Set(d.rows.filter(r => r.decided === "stay").map(r => r.playerId));
+  state = { ...state, draft: { ...d, league: seatDraft(d.league, stayedIds) } };
+  const next = state.draft;
+  if (!next) return state;
+  if (next.rows.some((r) => !r.decided)) return { ...state, draft: { ...next, resolved: false } };
+  return { ...state, draft: { ...next, resolved: true } };
 }
 
 function applyGo(state: GameState, row: DraftRow): GameState {
