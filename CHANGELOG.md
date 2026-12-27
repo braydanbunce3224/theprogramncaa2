@@ -1,3 +1,7 @@
+# Build 86
+
+- Guest players are filtered after teams is declared in nextSeason.
+
 # Build 85
 
 - Season rollover no longer crashes on a temporal dead zone. topUp fallback distributes 2-point makes and free throws until the sum matches.

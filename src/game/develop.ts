@@ -1294,6 +1294,8 @@ export function nextSeason(state) {
 		allWins: t.allWins ?? 0,
 		allLosses: t.allLosses ?? 0
 	}]));
+	players = normalizeUsage(players).filter((p) => Boolean(teams[p.teamId]));
+	bustChemCache();
 	const season = state.season + 1;
 	const report = {
 		...state.offseasonReport ?? {

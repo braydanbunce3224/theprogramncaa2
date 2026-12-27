@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 85;
+export const BUILD = 86;
 
 export const CHANGELOG = [
+  "Build 86: guest players filtered after teams is declared.",
   "Build 85: TDZ crash fixed, topUp fallback distributes 2s and 1s.",
   "Build 84: guests purged on rollover, proHistory archives even with 0 eligible players.",
   "Build 83: guests stay out of CPU schedules, proHistory archives on stay/go, box scores always sum to score.",
