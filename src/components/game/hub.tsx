@@ -81,7 +81,7 @@ export function Hub() {
           : tipThisWeek && opp
             ? { label: `Play ${opp.name}`, go: playGame }
             : state.phase === "regular"
-              ? { label: "Sim to Selection Sunday", go: () => setConfirmSim(true) }
+              ? { label: "Sim to Selection Sunday", go: simSeason }
         : state.phase === "selection" && state.selection?.revealed && teamIsOut(state)
           ? { label: "Sim to the offseason", go: () => setConfirmSim(true) }
           : state.phase === "selection" && state.selection?.revealed && toEvent ? toEvent

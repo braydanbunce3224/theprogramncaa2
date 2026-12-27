@@ -12,11 +12,12 @@ type LeadCat = "pts" | "reb" | "ast" | "fg" | "three";
 type GameTab = "boxes" | "schedule" | "roster";
 
 export function CollegePhoneApp({
-  career, world, onWorld, onExit, onReset,
+  career, world, onWorld, onCareer, onExit, onReset,
 }: {
   career: PlayerCareerState;
   world: GameState;
   onWorld: (w: GameState) => void;
+  onCareer?: (c: PlayerCareerState) => void;
   onExit: () => void;
   onReset: () => void;
 }) {
@@ -39,7 +40,8 @@ export function CollegePhoneApp({
   const games = yourGames(world);
   const mine = world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId);
   const next = games.find((g) => !g.resultId);
-  const yearLabel = ["FR", "SO", "JR", "SR"][(career.collegeYear ?? 1) - 1] ?? "SR";
+  const yearNum = you?.year ?? career.collegeYear ?? 1;
+  const yearLabel = ["FR", "SO", "JR", "SR"][yearNum - 1] ?? "SR";
   const myKp = data.kp.find((r) => r.id === world.playerTeamId);
   const myNet = data.net.find((r) => r.id === world.playerTeamId);
   const myAp = data.ap.find((r) => r.id === world.playerTeamId);
@@ -60,6 +62,7 @@ export function CollegePhoneApp({
       if (kept) nextWorld = { ...nextWorld, players: [...nextWorld.players, kept] };
     }
     onWorld(nextWorld);
+    onCareer?.({ ...career, collegeYear: Math.min(4, (career.collegeYear ?? 1) + 1) });
   }
 
   return (
@@ -68,7 +71,7 @@ export function CollegePhoneApp({
         <header style={{ padding: "10px 14px", borderBottom: "1px solid #1e3354", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, background: "#0e1728" }}>
           <span>9:41</span>
           <span>{teamName(world.playerTeamId)} · {rec?.wins ?? 0}-{rec?.losses ?? 0}</span>
-          <span>{yearLabel} · {you?.ovr ?? career.ovr} · ⚡ {you ? 80 : 60}%</span>
+          <span>{yearLabel} · {you?.ovr ?? career.ovr} · ⚡ {energy}%</span>
         </header>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "6px 12px" }}>
           <button type="button" onClick={onReset} style={link}>Reset</button>
@@ -119,7 +122,7 @@ export function CollegePhoneApp({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
-                {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" onClick={() => train(k)} style={btn}>Train {k}</button>)}
+                <button type="button" onClick={() => setApp("gym")} style={btn}>Open Gym (Train)</button>
                 <button type="button" onClick={() => { onWorld(simGame(world)); setEnergy((e) => Math.min(100, e + 35)); }} style={btn}>Sim Next Game</button>
                 <button type="button" onClick={() => { onWorld(simWeek(world)); setEnergy((e) => Math.min(100, e + 35)); }} style={btn}>Sim Week</button>
               </div>

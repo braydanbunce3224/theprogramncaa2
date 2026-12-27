@@ -174,8 +174,27 @@ const USERS: BurnerUser[] = [
   { id: "boxone", name: "box_and_one", role: "regular", color: "#d4a5a5", flair: "" },
   { id: "deadball", name: "dead_ball_danny", role: "regular", color: "#a8b5c4", flair: "" },
   { id: "ninja", name: "NinjaFightAll", role: "regular", color: "#0033a0", flair: "UK" },
+  { id: "tbluntz", name: "Tbluntz24", role: "regular", color: "#5fa8ff", flair: "USU" },
 ];
 
+const TBLUNTZ_LINES = [
+  "The Spectrum is loud tonight. HURD is standing. Logan elevation is a real home-court tax.",
+  "Mountain West gets no respect and then an Aggie team punches up. Write it down.",
+  "KenPom has Utah State right where the eye test has them. The numbers are not a fluke.",
+  "NET underrates a road win in this league. Everyone wants the brand name.",
+  "NinjaFightAll can have Kentucky. I'll take The Spectrum in February.",
+  "Aggie hoops history is longer than the hot takes. Ask anyone who has been to Logan.",
+  "HURD does not sit. That is the whole point of the student section.",
+  "Mountain West disrespect is a weekly feature. The Aggies keep answering it.",
+  "KenPom AdjEM does not care about your brand. It cares about the scoreboard.",
+  "Logan in January is a different sport. Visitors learn that the hard way.",
+  "Utah State is not a cute story. They are a program.",
+  "Ninja, your Wildcats are fine. My Aggies are the ones you forgot to scout.",
+  "The Spectrum roof is not decorative. It is a weapon.",
+  "Mountain West teams keep beating the teams you ranked and nobody updates the list.",
+  "Aggies in blue. HURD in the front row. That is the picture.",
+  "NET will catch up after the next road win. It always does, a week late.",
+];
 const NINJA_LINES = [
   "Kentucky is different. Always has been. If you don't get that, you're not watching.",
   "Blue bloods get the calls and Kentucky gets the ones that matter. That's not bias, that's the sport.",
@@ -1582,6 +1601,7 @@ function voiceReply(
   if (userId === "film" && rng() < 0.78) return th.tpl(liveLines(kind === "jump" ? JUMP_BALL : REPLY_BALL, g), vars);
   if (userId === "buyout" && rng() < 0.72) return th.tpl(REPLY_MONEY, vars);
   if (userId === "ninja" && rng() < 0.85) return th.tpl(liveLines(NINJA_LINES, g), vars);
+  if (userId === "tbluntz" && rng() < 0.92) return th.tpl(liveLines(TBLUNTZ_LINES, g), vars);
   if (kind === "portal") return th.tpl(rng() < 0.42 ? REPLY_VISIT : REPLY_PORTAL, vars);
   if (kind === "jump") return th.tpl(pick(rng, [JUMP_REPLY, JUMP_DOUBT, JUMP_BALL, REPLY_CHAT]), vars);
   if (kind === "watch") return th.tpl(liveLines(pick(rng, [REPLY_DOUBT, REPLY_ARGUE, REPLY_CHAT, SIDE_CHAT]), 0), vars);

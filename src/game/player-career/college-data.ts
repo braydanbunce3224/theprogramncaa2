@@ -42,8 +42,8 @@ export function userDraftStatus(world: GameState, userPlayerId: string) {
 export function phoneData(world: GameState, userPlayerId: string) {
   return {
     ap: apPoll(world).slice(0, 25),
-    net: netRanks(world).slice(0, 40),
-    kp: kenpom(world).slice(0, 40),
+    net: netRanks(world),
+    kp: kenpom(world),
     leaders: leadersOf(world),
     confLeaders: conferenceLeaders(world),
     kpoy: kenpomPlayerRankings(world, userPlayerId),

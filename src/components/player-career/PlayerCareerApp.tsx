@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HsGame, PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-career/types";
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
-import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, rest, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
+import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, playLive, rest, schoolName, trainSkill, visitSchool, type LiveChoice } from "@/game/player-career/engine";
 import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
 import { clearPlayerCareer, clearCollegeWorld, loadCollegeWorld, saveCollegeWorld, loadPlayerCareer, savePlayerCareer } from "@/game/player-career/persist";
 import { enrollInCollege, schoolLabel } from "@/game/player-career/college";
@@ -51,11 +51,13 @@ function pct(made: number, att: number) {
 export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [state, setState] = useState<PlayerCareerState | null>(null);
   const [world, setWorld] = useState<GameState | null>(null);
-  const [tab, setTab] = useState<"week" | "board" | "offers" | "card">("week");
+  const [tab, setTab] = useState<"week" | "board" | "offers" | "card" | "messages">("week");
   const [posFilter, setPosFilter] = useState<"All" | Pos>("All");
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState("");
   const [guide, setGuide] = useState(() => !localStorage.getItem("dribble-player-career-seen-tutorial-v1"));
+  const [live, setLive] = useState<LiveChoice[]>([]);
+  const [delta, setDelta] = useState("");
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills, highSchool: "Central High" });
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   }, [state, world]);
 
   if (state?.phase === "college" && world) {
-    return <><CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} onReset={() => { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); }} />{guide && <PlayerTutorialModal onClose={() => closeGuide(setGuide)} />}</>;
+    return <><CollegePhoneApp career={state} world={world} onWorld={setWorld} onCareer={setState} onExit={onExit} onReset={() => { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); }} />{guide && <PlayerTutorialModal onClose={() => closeGuide(setGuide)} />}</>;
   }
 
   if (!state) {
@@ -147,7 +149,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         </div>
       </header>
       <nav style={{ display: "flex", gap: 8, padding: "0.5rem 1rem" }}>
-        {(["week", "board", "offers", "card"] as const).map((t) => <button key={t} type="button" onClick={() => setTab(t)} style={{ ...tabBtn, background: tab === t ? "#1e3a5f" : "transparent" }}>{t}</button>)}
+        {(["week", "board", "offers", "card", "messages"] as const).map((t) => <button key={t} type="button" onClick={() => setTab(t)} style={{ ...tabBtn, background: tab === t ? "#1e3a5f" : "transparent" }}>{t}{t === "messages" ? ` ${(state.messages ?? []).filter((m) => !m.read).length}` : ""}</button>)}
       </nav>
       <main style={{ padding: "1rem" }}>
         {tab === "week" && (
@@ -159,6 +161,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
               })}
               <button type="button" onClick={() => { setState(rest(state)); flash(setToast, "+25 Energy · +1 IQ"); }} style={btn}>Rest</button>
               <button type="button" onClick={() => setState(advanceHsWeek(state))} style={btn}>Sim Week</button>
+              <button type="button" onClick={() => setLive([])} style={btn}>Play Live</button>
               <button type="button" onClick={() => setGuide(true)} style={btn}>? Guide</button>
             </div>
             <p>Energy {state.energy} · Sessions left {state.pointsLeft}</p>
@@ -219,7 +222,25 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         )}
-        {tab === "card" && (
+        {live.length < 3 && (
+              <div style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 12, margin: "12px 0" }}>
+                <p>Play Live · possession {live.length + 1} of 3</p>
+                {(["shoot", "finish", "iq", "defense"] as LiveChoice[]).map((c) => (
+                  <button key={c} type="button" onClick={() => {
+                    const next = [...live, c];
+                    setLive(next);
+                    if (next.length === 3) { setState(playLive(state, next)); setLive([]); }
+                  }} style={btn}>{c === "shoot" ? "Step-back 3" : c === "finish" ? "Attack the Rim" : c === "iq" ? "Kick to Open Shooter" : "Lock Up Their Star"}</button>
+                ))}
+              </div>
+            )}
+            {tab === "messages" && (
+              <div>
+                {(state.messages ?? []).length === 0 && <p>No texts yet.</p>}
+                {(state.messages ?? []).map((m) => <div key={m.id} style={{ borderBottom: "1px solid #1e293b", padding: "8px 0" }}><strong>{m.from}</strong> · Wk {m.week}<div>{m.text}</div></div>)}
+              </div>
+            )}
+            {tab === "card" && (
           <div>
             <p>{state.highSchool || "Central High"} · {state.archetype} · {state.homeState} · {fmtHeight(state.height)}</p>
             <p>Shoot {state.skills.shoot} · Finish {state.skills.finish} · Defense {state.skills.defense} · IQ {state.skills.iq}</p>

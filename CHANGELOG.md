@@ -1,3 +1,7 @@
+# Build 95
+
+- Sim to Selection Sunday starts the season sim on the first click. Tbluntz24 is a talkative Utah State fan in the Burner. Player Career has Play Live, coach texts, and a class year that advances.
+
 # Build 94
 
 - Train and Rest show live skill bars and instant feedback. A 4-step tutorial opens once and from Guide. College opens to a circular app grid.

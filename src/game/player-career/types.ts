@@ -74,6 +74,8 @@ export interface PlayerCareerState {
   visitsLeft: number;
   committedTo: string | null;
   nilAgreed: number | null;
+  messages?: { id: string; week: number; from: string; text: string; read?: boolean }[];
+  stateChamp?: boolean;
   pointsLeft: number;
 }
 

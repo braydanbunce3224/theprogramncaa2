@@ -185,3 +185,36 @@ export function commitToSchool(state: PlayerCareerState, teamId: string): Player
 export function schoolName(id: string): string {
   return TEAM_BY_ID[id]?.name ?? id;
 }
+
+export type LiveChoice = "shoot" | "finish" | "iq" | "defense";
+
+export function playLive(state: PlayerCareerState, choices: LiveChoice[]): PlayerCareerState {
+  const rng = mulberry32(state.seed ^ (state.week * 997));
+  let bonus = 0;
+  let ast = 0;
+  let stl = 0;
+  for (const c of choices) {
+    if (c === "shoot") bonus += 3;
+    else if (c === "finish") bonus += 2;
+    else if (c === "iq") { bonus += 2; ast += 1; }
+    else stl += 1;
+  }
+  const schools = state.leagueSchools?.length ? state.leagueSchools : ["Oakridge High"];
+  const showcase = [4, 8].includes(state.week);
+  const playoff = state.week >= 12;
+  const rival = state.rivals[state.week % state.rivals.length];
+  const opp = showcase ? `${state.week === 4 ? "Nike EYBL" : "Under Armour Association"} vs #${rival?.rank ?? 11} ${rival?.first ?? "Marcus"} ${rival?.last ?? "Cole"}`
+    : playoff ? (state.week === 12 ? "State Quarterfinals" : state.week === 13 ? "State Semifinals" : "State Championship")
+    : schools[(state.week - 1) % schools.length]!;
+  const base = simGame(state, rng, opp);
+  const tpm = base.tpm + (choices.includes("shoot") ? 1 : 0);
+  const fgm = base.fgm + (choices.includes("finish") ? 1 : 0) + (choices.includes("shoot") ? 1 : 0);
+  const ftm = base.ftm;
+  const pts = 2 * (fgm - tpm) + 3 * tpm + ftm;
+  const game = { ...base, opp, fgm, tpm, pts, ast: base.ast + ast, stl: base.stl + stl };
+  const next = { ...state, games: [...state.games, game], week: state.week + 1, energy: Math.max(40, state.energy - 10) };
+  const champ = state.week === 14 && game.won;
+  const msgs = [...(state.messages ?? [])];
+  if (pts >= 25) msgs.unshift({ id: `m${state.week}`, week: state.week, from: "Coach", text: `${pts} points. That is a text I send.`, read: false });
+  return rankBoard({ ...next, stateChamp: champ || state.stateChamp, messages: msgs });
+}
