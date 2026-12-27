@@ -1,3 +1,7 @@
+# Build 90
+
+- College Player Career uses a smartphone UI with schedule, AP/NET/KenPom, kPOY, leaders, and mock draft from the live college world.
+
 # Build 89
 
 - Player Career labeled Beta. Skill points cannot go past remaining. HS games have scores. College enroll starts a real dynasty with the created player.

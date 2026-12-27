@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 89;
+export const BUILD = 90;
 
 export const CHANGELOG = [
+  "Build 90: Player Career college smartphone — rankings, kPOY, leaders, mock draft.",
   "Build 89: Player Career (Beta) — creation clamps, HS scores, highlighted board, college enroll.",
   "Build 88: Player Career button opens in-app, consistent box scores, seeded offers, visit-once, NIL tiers.",
   "Build 87: Player Career mode (create, HS season, offers, NIL, commit).",

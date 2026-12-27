@@ -3,7 +3,8 @@ import type { PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-ca
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
 import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
 import { clearPlayerCareer } from "@/game/player-career/persist";
-import { enrollInCollege, simNextCollegeGame, schoolLabel } from "@/game/player-career/college";
+import { enrollInCollege, schoolLabel } from "@/game/player-career/college";
+import { CollegePhoneApp } from "@/components/player-career/CollegePhoneApp";
 import type { GameState } from "@/game/types";
 import { loadPlayerCareer, savePlayerCareer } from "@/game/player-career/persist";
 
@@ -18,6 +19,8 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
 
   useEffect(() => { const s = loadPlayerCareer(); if (s) setState(s); }, []);
   useEffect(() => { if (state) savePlayerCareer(state); }, [state]);
+
+  if (state?.phase === "college" && world) return <CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} />;
 
   if (!state) {
     const spent = Object.values(form.skills).reduce((n, v) => n + (v - BASE_SKILL), 0);
@@ -93,7 +96,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             {world && (
               <div style={{ marginTop: 16 }}>
                 <p>{schoolLabel(state.committedTo!)} · College year {state.collegeYear ?? 1}</p>
-                <button type="button" onClick={() => setWorld(simNextCollegeGame(world))} style={btn}>Sim Next Game</button>
+                <button type="button" onClick={() => setWorld(world)} style={btn}>Sim Next Game</button>
               </div>
             )}
           </div>
