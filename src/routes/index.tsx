@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GameApp } from "@/game/App";
 
-const GO = new Set(["career", "dynasty", "eras", "hof", "saves", "continue"]);
+const GO = new Set(["career", "dynasty", "eras", "hof", "saves", "continue", "player"]);
 
 export const Route = createFileRoute("/")({
   validateSearch: (raw: Record<string, unknown>) => {

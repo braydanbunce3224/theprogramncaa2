@@ -154,6 +154,7 @@ function TitleScreen() {
         </button>
         <div style={{ flex: "1 1 160px", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
           <button type="button" onClick={() => applyMenuGo("career")} style={card}>New Career<span style={hint}>Create a coach and take a job ›</span></button>
+          <button type="button" onClick={() => applyMenuGo("player")} style={card}>Player Career<span style={hint}>High school to March Madness ›</span></button>
           <button type="button" onClick={() => applyMenuGo("dynasty")} style={card}>Pick a School<span style={hint}>365 programs ›</span></button>
           <button type="button" onClick={() => applyMenuGo("daily")} style={card}>Daily Challenge<span style={hint}>Same team for everyone ›</span></button>
           <button type="button" onClick={() => applyMenuGo("tutorial")} style={card}>How to Play<span style={hint}>Rules and the postseason ›</span></button>

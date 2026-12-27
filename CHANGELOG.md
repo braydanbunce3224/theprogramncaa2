@@ -1,3 +1,7 @@
+# Build 87
+
+- Player Career mode: create a high school prospect, train, play a 14-week senior season, climb the Top 150, receive D1 offers, negotiate NIL, and commit. Isolated from Coach Dynasty.
+
 # Build 86
 
 - Guest players are filtered after teams is declared in nextSeason.

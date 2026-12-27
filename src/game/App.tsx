@@ -37,10 +37,15 @@ import { BurnerView } from "@/components/game/burner-view";
 import { MerchView } from "@/components/game/merch-view";
 import { ProgramView } from "@/components/game/program-view";
 import { TeamView } from "@/components/game/team-view";
+import { PlayerCareerApp } from "@/components/player-career/PlayerCareerApp";
 import { PlayerView } from "@/components/game/player-view";
 import { ViewError } from "@/components/game/error-bound";
 import { AppFrame } from "@/components/game/app-frame";
 import { SplashLogo } from "@/components/game/splash-logo";
+
+function PlayerGate({ onExit }: { onExit: () => void }) {
+  return <PlayerCareerApp onExit={onExit} />;
+}
 
 export function GameApp({ start }: { start?: string } = {}) {
   const [showSplash, setShowSplash] = useState(true);
@@ -66,6 +71,7 @@ export function GameApp({ start }: { start?: string } = {}) {
   }, [start]);
 
   if (showSplash) return <SplashLogo onDone={() => setShowSplash(false)} />;
+  if (start === "player") return <PlayerCareerApp onExit={() => { window.location.href = "/"; }} />;
   const spin = starting ? "Loading" : busy;
   const spinDetail = starting
     ? "365 teams. One job. This takes a few seconds."
