@@ -94,8 +94,11 @@ function simGame(state: PlayerCareerState, rng: () => number, opp = `HS Opp ${st
   const fta = Math.round(2 + rng() * 6);
   const ftm = Math.min(fta, Math.round(fta * (0.7 + state.skills.iq / 400)));
   const pts = 2 * (fgm - tpm) + 3 * tpm + ftm;
+  const teamPts = pts + 40 + Math.floor(rng() * 18);
+  const oppPts = teamPts - 8 + Math.floor(rng() * 16);
   return {
-    week: state.week, opp, min: 28 + Math.floor(rng() * 8),
+    week: state.week, opp, teamPts, oppPts, won: teamPts > oppPts,
+    min: 28 + Math.floor(rng() * 8),
     pts, reb: Math.round(2 + rng() * 6), ast: Math.round(1 + rng() * 5), stl: Math.floor(rng() * 3), blk: Math.floor(rng() * 2),
     fgm, fga, tpm, tpa, ftm, fta,
     grade: pts >= 24 ? "A+" : pts >= 20 ? "A" : pts >= 16 ? "B" : pts >= 10 ? "C" : "D",

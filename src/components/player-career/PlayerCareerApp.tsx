@@ -3,6 +3,8 @@ import type { PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-ca
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
 import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
 import { clearPlayerCareer } from "@/game/player-career/persist";
+import { enrollInCollege, simNextCollegeGame, schoolLabel } from "@/game/player-career/college";
+import type { GameState } from "@/game/types";
 import { loadPlayerCareer, savePlayerCareer } from "@/game/player-career/persist";
 
 const POS: Pos[] = ["PG", "SG", "SF", "PF", "C"];
@@ -10,6 +12,7 @@ const ARCH: Archetype[] = ["Sharpshooter", "Slasher", "Lock Defender", "Floor Ge
 
 export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [state, setState] = useState<PlayerCareerState | null>(null);
+  const [world, setWorld] = useState<GameState | null>(null);
   const [tab, setTab] = useState<"week" | "board" | "offers" | "card">("week");
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills });
 
@@ -30,9 +33,16 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
           <select value={form.pos} onChange={(e) => setForm({ ...form, pos: e.target.value as Pos })} style={inp}>{POS.map((p) => <option key={p}>{p}</option>)}</select>
           <select value={form.archetype} onChange={(e) => setForm({ ...form, archetype: e.target.value as Archetype })} style={inp}>{ARCH.map((a) => <option key={a}>{a}</option>)}</select>
           {(["shoot", "finish", "defense", "iq"] as const).map((k) => (
-            <label key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              {k} {form.skills[k]}
-              <input type="range" min={45} max={82} value={form.skills[k]} onChange={(e) => setForm({ ...form, skills: { ...form.skills, [k]: Number(e.target.value) } })} />
+            <label key={k} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ width: 70 }}>{k} {form.skills[k]}</span>
+              <button type="button" disabled={form.skills[k] <= 45} onClick={() => setForm({ ...form, skills: { ...form.skills, [k]: form.skills[k] - 1 } })}>−</button>
+              <input type="range" min={45} max={82} value={form.skills[k]} onChange={(e) => {
+              const raw = Number(e.target.value);
+              const maxAllowed = Math.min(82, form.skills[k] + left);
+              const nextVal = Math.max(45, Math.min(maxAllowed, raw));
+              setForm({ ...form, skills: { ...form.skills, [k]: nextVal } });
+            }} />
+              <button type="button" disabled={left <= 0 || form.skills[k] >= 82} onClick={() => setForm({ ...form, skills: { ...form.skills, [k]: form.skills[k] + 1 } })}>+</button>
             </label>
           ))}
           <p>{left} points left</p>
@@ -72,7 +82,20 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             </div>
             <button type="button" onClick={() => setState(advanceHsWeek(state))} style={btn}>Sim Week</button>
             {state.games.at(-1) && <p style={{ marginTop: 12 }}>Last: {state.games.at(-1)!.pts} pts · {state.games.at(-1)!.grade}</p>}
-            {state.committedTo && <p>Committed to {schoolName(state.committedTo)}. Ready for Phase 2.</p>}
+            {state.committedTo && (
+              <div style={{ marginTop: 16, padding: 12, border: "1px solid #3b6ea5", borderRadius: 8 }}>
+                <p>Committed to {schoolName(state.committedTo)}.</p>
+                {state.week > 14 && (
+                  <button type="button" onClick={() => { const r = enrollInCollege(state); setState(r.career); setWorld(r.world); }} style={btn}>Start Freshman Season at {schoolName(state.committedTo)} ›</button>
+                )}
+              </div>
+            )}
+            {world && (
+              <div style={{ marginTop: 16 }}>
+                <p>{schoolLabel(state.committedTo!)} · College year {state.collegeYear ?? 1}</p>
+                <button type="button" onClick={() => setWorld(simNextCollegeGame(world))} style={btn}>Sim Next Game</button>
+              </div>
+            )}
           </div>
         )}
         {tab === "board" && (

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 88;
+export const BUILD = 89;
 
 export const CHANGELOG = [
+  "Build 89: Player Career (Beta) — creation clamps, HS scores, highlighted board, college enroll.",
   "Build 88: Player Career button opens in-app, consistent box scores, seeded offers, visit-once, NIL tiers.",
   "Build 87: Player Career mode (create, HS season, offers, NIL, commit).",
   "Build 86: guest players filtered after teams is declared.",

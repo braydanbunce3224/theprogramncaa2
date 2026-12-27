@@ -1,3 +1,7 @@
+# Build 89
+
+- Player Career labeled Beta. Skill points cannot go past remaining. HS games have scores. College enroll starts a real dynasty with the created player.
+
 # Build 88
 
 - Player Career opens from the title button without a reload. Box scores always sum. Offers are seeded. One visit per school. NIL has +15/+30 tiers with feedback.

@@ -5,6 +5,9 @@ export type Archetype = "Sharpshooter" | "Slasher" | "Lock Defender" | "Floor Ge
 export interface HsGame {
   week: number;
   opp: string;
+  teamPts: number;
+  oppPts: number;
+  won: boolean;
   min: number;
   pts: number;
   reb: number;
@@ -46,6 +49,9 @@ export interface Offer {
 
 export interface PlayerCareerState {
   version: 1;
+  phase?: "hs" | "college";
+  collegeYear?: number;
+  collegePlayerId?: string | null;
   seed: number;
   first: string;
   last: string;
