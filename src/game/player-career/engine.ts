@@ -131,20 +131,41 @@ function generateOffers(state: PlayerCareerState, rng: () => number): Offer[] {
   })).filter((o) => o.interest > 50);
 }
 
+function oppForWeek(state: PlayerCareerState): string {
+  const schools = state.leagueSchools?.length ? state.leagueSchools : ["Oakridge High", "Westview Prep", "Heritage Academy"];
+  if (state.week === 4 || state.week === 8) {
+    const rival = state.rivals.filter((r) => r.rank <= 25)[state.week === 4 ? 0 : 1] ?? state.rivals[0];
+    const label = state.week === 4 ? "Nike EYBL" : "Under Armour Association";
+    return rival ? `${label} vs. #${rival.rank} ${rival.first} ${rival.last}` : label;
+  }
+  if (state.week === 12) return "State Quarterfinals";
+  if (state.week === 13) return "State Semifinals";
+  if (state.week === 14) return "State Championship";
+  return schools[(state.week - 1) % schools.length]!;
+}
+
+function afterGame(state: PlayerCareerState, game: HsGame, rng: () => number): PlayerCareerState {
+  const prevStars = state.stars;
+  let next: PlayerCareerState = { ...state, games: [...state.games, game], energy: Math.max(40, state.energy - 10), week: state.week + 1 };
+  next = rankBoard(next);
+  const msgs = [...(state.messages ?? [])];
+  if (game.pts >= 25) msgs.unshift({ id: `pts${state.week}`, week: state.week, from: "Coach", text: `${game.pts} points. That is a text I send.`, read: false });
+  if ((state.week === 4 || state.week === 8 || state.week >= 12) && game.won) msgs.unshift({ id: `win${state.week}`, week: state.week, from: "Scout", text: `Big win in ${game.opp}.`, read: false });
+  if (next.stars > prevStars) msgs.unshift({ id: `star${state.week}`, week: state.week, from: "Scout", text: `${prevStars}★ → ${next.stars}★. Offers are coming.`, read: false });
+  if (next.week % 2 === 0 || next.stars >= 4) {
+    const fresh = generateOffers(next, rng).filter((o) => !next.offers.some((x) => x.teamId === o.teamId));
+    for (const o of fresh) msgs.unshift({ id: `off${state.week}${o.teamId}`, week: state.week, from: schoolName(o.teamId), text: `We have an offer. ${o.role}.`, read: false });
+    next = { ...next, offers: [...next.offers, ...fresh].slice(0, 12) };
+  }
+  const champ = state.week === 14 && game.won;
+  return { ...next, messages: msgs, stateChamp: champ || state.stateChamp };
+}
+
 export function advanceHsWeek(state: PlayerCareerState, live = false): PlayerCareerState {
   if (state.week > HS_WEEKS) return state;
   const rng = mulberry32(state.seed ^ (state.week * 997));
-  const schools = state.leagueSchools?.length ? state.leagueSchools : ["Oakridge High", "Westview Prep", "Heritage Academy"];
-  const showcase = [4, 8, 12].includes(state.week);
-  const opp = showcase ? SHOWCASES[(state.week / 4 - 1) % SHOWCASES.length]! : schools[(state.week - 1) % schools.length]!;
-  const game = simGame(state, rng, opp);
-  let next: PlayerCareerState = { ...state, games: [...state.games, game], energy: Math.max(40, state.energy - 10), week: state.week + 1 };
-  next = rankBoard(next);
-  if (next.week % 2 === 0 || next.stars >= 4) {
-    const fresh = generateOffers(next, rng).filter((o) => !next.offers.some((x) => x.teamId === o.teamId));
-    next = { ...next, offers: [...next.offers, ...fresh].slice(0, 12) };
-  }
-  return next;
+  const game = simGame(state, rng, oppForWeek(state));
+  return afterGame(state, game, rng);
 }
 
 export function visitSchool(state: PlayerCareerState, teamId: string): PlayerCareerState {
@@ -189,32 +210,25 @@ export function schoolName(id: string): string {
 export type LiveChoice = "shoot" | "finish" | "iq" | "defense";
 
 export function playLive(state: PlayerCareerState, choices: LiveChoice[]): PlayerCareerState {
+  if (state.week > HS_WEEKS) return state;
   const rng = mulberry32(state.seed ^ (state.week * 997));
-  let bonus = 0;
-  let ast = 0;
-  let stl = 0;
+  const base = simGame(state, rng, oppForWeek(state));
+  let fgm = base.fgm, fga = base.fga, tpm = base.tpm, tpa = base.tpa, ast = base.ast, stl = base.stl;
   for (const c of choices) {
-    if (c === "shoot") bonus += 3;
-    else if (c === "finish") bonus += 2;
-    else if (c === "iq") { bonus += 2; ast += 1; }
-    else stl += 1;
+    const skill = state.skills[c] / 100;
+    if (c === "shoot") {
+      tpa += 1; fga += 1;
+      if (rng() < 0.25 + skill * 0.5) { tpm += 1; fgm += 1; }
+    } else if (c === "finish") {
+      fga += 1;
+      if (rng() < 0.35 + skill * 0.45) fgm += 1;
+    } else if (c === "iq") {
+      if (rng() < 0.4 + skill * 0.4) ast += 1;
+    } else if (rng() < 0.3 + skill * 0.5) stl += 1;
   }
-  const schools = state.leagueSchools?.length ? state.leagueSchools : ["Oakridge High"];
-  const showcase = [4, 8].includes(state.week);
-  const playoff = state.week >= 12;
-  const rival = state.rivals[state.week % state.rivals.length];
-  const opp = showcase ? `${state.week === 4 ? "Nike EYBL" : "Under Armour Association"} vs #${rival?.rank ?? 11} ${rival?.first ?? "Marcus"} ${rival?.last ?? "Cole"}`
-    : playoff ? (state.week === 12 ? "State Quarterfinals" : state.week === 13 ? "State Semifinals" : "State Championship")
-    : schools[(state.week - 1) % schools.length]!;
-  const base = simGame(state, rng, opp);
-  const tpm = base.tpm + (choices.includes("shoot") ? 1 : 0);
-  const fgm = base.fgm + (choices.includes("finish") ? 1 : 0) + (choices.includes("shoot") ? 1 : 0);
-  const ftm = base.ftm;
-  const pts = 2 * (fgm - tpm) + 3 * tpm + ftm;
-  const game = { ...base, opp, fgm, tpm, pts, ast: base.ast + ast, stl: base.stl + stl };
-  const next = { ...state, games: [...state.games, game], week: state.week + 1, energy: Math.max(40, state.energy - 10) };
-  const champ = state.week === 14 && game.won;
-  const msgs = [...(state.messages ?? [])];
-  if (pts >= 25) msgs.unshift({ id: `m${state.week}`, week: state.week, from: "Coach", text: `${pts} points. That is a text I send.`, read: false });
-  return rankBoard({ ...next, stateChamp: champ || state.stateChamp, messages: msgs });
+  fgm = Math.min(fgm, fga);
+  tpm = Math.min(tpm, tpa, fgm);
+  const pts = 2 * (fgm - tpm) + 3 * tpm + base.ftm;
+  const game = { ...base, fgm, fga, tpm, tpa, pts, ast, stl };
+  return afterGame(state, game, rng);
 }

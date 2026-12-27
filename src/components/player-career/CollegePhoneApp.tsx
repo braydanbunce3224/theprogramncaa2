@@ -33,6 +33,7 @@ export function CollegePhoneApp({
   const [showHs, setShowHs] = useState(false);
   const [energy, setEnergy] = useState(85);
   const [toast, setToast] = useState("");
+  const [deltaSkill, setDeltaSkill] = useState("");
   const [guide, setGuide] = useState(false);
   const data = useMemo(() => phoneData(world, career.collegePlayerId ?? "pc-user"), [world, career.collegePlayerId]);
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
@@ -55,14 +56,15 @@ export function CollegePhoneApp({
 
   function advanceYear() {
     if ((career.collegeYear ?? 1) >= 4) return;
+    const nextYear = Math.min(4, (career.collegeYear ?? 1) + 1);
     let nextWorld = startNextSeason(goOffseason(world));
     const id = career.collegePlayerId ?? "pc-user";
-    if (!nextWorld.players.some((p) => p.id === id)) {
-      const kept = you ? { ...you, year: Math.min(4, (you.year ?? 1) + 1) } : null;
-      if (kept) nextWorld = { ...nextWorld, players: [...nextWorld.players, kept] };
+    nextWorld = { ...nextWorld, players: nextWorld.players.map((p) => p.id === id ? { ...p, year: nextYear } : p) };
+    if (!nextWorld.players.some((p) => p.id === id) && you) {
+      nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...you, year: nextYear }] };
     }
     onWorld(nextWorld);
-    onCareer?.({ ...career, collegeYear: Math.min(4, (career.collegeYear ?? 1) + 1) });
+    onCareer?.({ ...career, collegeYear: nextYear });
   }
 
   return (
@@ -88,12 +90,12 @@ export function CollegePhoneApp({
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
                 {([["gameday", "Game Day", "#1d4ed8"], ["gym", "Gym", "#047857"], ["games", "Games", "#4338ca"], ["rankings", "Rankings", "#b45309"], ["kpoy", "kPOY", "#7c3aed"], ["leaders", "Leaders", "#0e7490"], ["draft", "Draft", "#be123c"], ["settings", "Settings", "#334155"]] as [AppId, string, string][]).map(([id, label, color]) => (
                   <button key={id} type="button" onClick={() => setApp(id)} style={{ background: "none", border: 0, color: "#f3f6fb", cursor: "pointer" }}>
-                    <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: color }}>{label[0]}</span>
+                    <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: color, boxShadow: "0 4px 12px rgba(0,0,0,0.35)" }}><AppIcon id={id} /></span>
                     <span style={{ fontSize: 11 }}>{label}</span>
                   </button>
                 ))}
                 <button type="button" onClick={() => setGuide(true)} style={{ background: "none", border: 0, color: "#f3f6fb", cursor: "pointer" }}>
-                  <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: "#475569" }}>?</span>
+                  <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: "#475569", boxShadow: "0 4px 12px rgba(0,0,0,0.35)" }}><AppIcon id="guide" /></span>
                   <span style={{ fontSize: 11 }}>Guide</span>
                 </button>
               </div>
@@ -103,9 +105,17 @@ export function CollegePhoneApp({
           {app === "gym" && (
             <section>
               {toast && <p style={card}>{toast}</p>}
+              <p style={{ color: deltaSkill ? "#34d399" : "#f3f6fb", transition: "color 250ms" }}>OVR {you?.ovr ?? career.ovr}</p>
               <p>Energy {energy}</p>
-              {(["shoot", "finish", "defense", "iq"] as const).map((k) => <div key={k} style={{ marginBottom: 8 }}><span>{k} {you?.skills[k] ?? 0}/99</span><div style={{ height: 6, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${you?.skills[k] ?? 0}%`, height: "100%", background: "#34d399", borderRadius: 99 }} /></div></div>)}
-              {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" disabled={energy < 20 || (you?.skills[k] ?? 0) >= 99} onClick={() => { if (!you) return; const before = you.skills[k]; train(k); setEnergy((e) => e - 20); setToast(`+1 ${k} (${before} → ${before + 1})`); setTimeout(() => setToast(""), 2500); }} style={btn}>Train {k}</button>)}
+              {(["shoot", "finish", "defense", "iq"] as const).map((k) => (
+                <div key={k} style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>{k} {you?.skills[k] ?? 0}/99 {deltaSkill === k && <span style={{ background: "#34d399", color: "#052e1a", borderRadius: 999, padding: "1px 6px", marginLeft: 6 }}>+1</span>}</span>
+                    <button type="button" disabled={energy < 20 || (you?.skills[k] ?? 0) >= 99} onClick={() => { if (!you) return; const before = you.skills[k]; train(k); setEnergy((e) => e - 20); setDeltaSkill(k); setToast(`+1 ${k} (${before} → ${before + 1}) · OVR ${Math.round(((you.skills.shoot + you.skills.finish + you.skills.defense + you.skills.iq) + 1) / 4)}`); setTimeout(() => { setToast(""); setDeltaSkill(""); }, 2500); }} style={btn}>Train (-20 ⚡)</button>
+                  </div>
+                  <div style={{ height: 10, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${you?.skills[k] ?? 0}%`, height: "100%", background: "#34d399", borderRadius: 99, transition: "width 250ms ease" }} /></div>
+                </div>
+              ))}
             </section>
           )}
           {app === "settings" && <section><p>{career.first} {career.last} · {career.highSchool || "High school"}</p><button type="button" onClick={onReset} style={btn}>Reset Career</button><button type="button" onClick={onExit} style={btn}>Back to Title</button></section>}
@@ -191,7 +201,7 @@ export function CollegePhoneApp({
                 {(rankTab === "ap" ? data.ap : rankTab === "net" ? data.net : data.kp).filter((r) => teamName(r.id).toLowerCase().includes(q.toLowerCase())).map((r) => (
                   <tr key={r.id} style={r.id === world.playerTeamId ? hi : undefined}>
                     <td>#{r.rank}</td><td>{teamName(r.id)}</td><td>{"wins" in r ? `${r.wins}-${r.losses}` : ""}</td>
-                    {rankTab === "kp" && "adjEM" in r && <td>{r.adjEM.toFixed(1)} EM</td>}
+                    {rankTab === "kp" && "adjEM" in r && <><td>{r.adjEM.toFixed(1)}</td><td>{r.adjO.toFixed(1)}</td><td>{r.adjD.toFixed(1)}</td><td>{r.adjT.toFixed(1)}</td></>}
                   </tr>
                 ))}
               </tbody></table>
@@ -255,6 +265,18 @@ function BoxTable({ title, lines, youId }: { title: string; lines: RecapPlayer[]
       ))}</tbody></table>
     </div>
   );
+}
+function AppIcon({ id }: { id: string }) {
+  const common = { width: 24, height: 24, fill: "none", stroke: "#fff", strokeWidth: 1.8 };
+  if (id === "gameday") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18" /></svg>;
+  if (id === "gym") return <svg {...common}><path d="M6 9v6M18 9v6M4 12h16M8 7v10M16 7v10" /></svg>;
+  if (id === "games") return <svg {...common}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M8 10h2v4H8zM14 10h2v4h-2z" /></svg>;
+  if (id === "rankings") return <svg {...common}><path d="M8 20V10M12 20V6M16 20v-7" /></svg>;
+  if (id === "kpoy") return <svg {...common}><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 16l-4.9 2.2.9-5.5-4-3.9 5.5-.8z" /></svg>;
+  if (id === "leaders") return <svg {...common}><path d="M4 16l5-5 3 3 8-8" /></svg>;
+  if (id === "draft") return <svg {...common}><path d="M12 3l3 6h-6zM6 21h12M8 9v12M16 9v12" /></svg>;
+  if (id === "settings") return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2" /></svg>;
+  return <svg {...common}><path d="M6 4h12v16H6z" /><path d="M9 8h6M9 12h6" /></svg>;
 }
 function Chip({ children }: { children: React.ReactNode }) {
   return <span style={{ background: "#163252", border: "1px solid #f5c16c", borderRadius: 999, padding: "2px 8px", fontSize: 12 }}>{children}</span>;

@@ -1,3 +1,7 @@
+# Build 98
+
+- Training shows inline buttons, animated bars, and green +1/+2 badges. Sim Week and Play Live share showcases, playoffs, offers, and coach texts. College phone has SVG icons, full KenPom columns, and a class year that advances.
+
 # Build 97
 
 - KentuckyRitchie joins the Burner. Tbluntz24 and KentuckyRitchie always post at least 3 messages in carousel and lounge. The feed reacts to every simulated game, including Utah State and Kentucky scores.

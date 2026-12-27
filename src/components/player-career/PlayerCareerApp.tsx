@@ -57,7 +57,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [toast, setToast] = useState("");
   const [guide, setGuide] = useState(() => !localStorage.getItem("dribble-player-career-seen-tutorial-v1"));
   const [live, setLive] = useState<{ step: number; log: string[]; choices: LiveChoice[] } | null>(null);
-  const [delta, setDelta] = useState("");
+  const [delta, setDelta] = useState<{ skill: string; amount: number } | null>(null);
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills, highSchool: "Central High" });
 
   useEffect(() => {
@@ -155,18 +155,25 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         {tab === "week" && (
           <div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-              {(["shoot", "finish", "defense", "iq"] as const).map((k) => {
-                const blocked = state.energy < 15 ? "Need 15 Energy" : state.skills[k] >= 90 ? "Maxed" : state.pointsLeft <= 0 ? "No sessions" : "";
-                return <button key={k} type="button" disabled={!!blocked} title={blocked} onClick={() => { const before = state.skills[k]; const next = trainSkill(state, k); if (next.skills[k] !== before) flash(setToast, `+${next.skills[k] - before} ${k} (${before} → ${next.skills[k]}) · OVR ${next.ovr}`); setState(next); }} style={btn}>Train {k}{blocked ? ` · ${blocked}` : ""}</button>;
-              })}
-              <button type="button" onClick={() => { setState(rest(state)); flash(setToast, "+25 Energy · +1 IQ"); }} style={btn}>Rest</button>
+              <button type="button" onClick={() => { setState(rest(state)); setDelta({ skill: "iq", amount: 1 }); setTimeout(() => setDelta(null), 2500); flash(setToast, "+25 Energy · +1 IQ"); }} style={btn}>Rest</button>
               <button type="button" onClick={() => setState(advanceHsWeek(state))} style={btn}>Sim Week</button>
               <button type="button" onClick={() => setLive({ step: 0, log: [], choices: [] })} style={btn}>Play Live</button>
               <button type="button" onClick={() => setGuide(true)} style={btn}>? Guide</button>
             </div>
-            <p>Energy {state.energy} · Sessions left {state.pointsLeft}</p>
-            {(["shoot", "finish", "defense", "iq"] as const).map((k) => <div key={k} style={{ marginBottom: 6 }}><span>{k} {state.skills[k]}/99</span><div style={{ height: 6, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${state.skills[k]}%`, height: "100%", background: "#3b6ea5", borderRadius: 99 }} /></div></div>)}
             {toast && <p style={{ background: "#163252", border: "1px solid #f5c16c", borderRadius: 8, padding: 8 }}>{toast}</p>}
+            <p>Energy {state.energy} · Sessions left {state.pointsLeft}</p>
+            {(["shoot", "finish", "defense", "iq"] as const).map((k) => {
+              const blocked = state.energy < 15 ? "Need 15 Energy" : state.skills[k] >= 90 ? "Maxed" : state.pointsLeft <= 0 ? "No sessions" : "";
+              return (
+                <div key={k} style={{ marginBottom: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>{k} {state.skills[k]}/90 {delta?.skill === k && <span style={{ background: "#34d399", color: "#052e1a", borderRadius: 999, padding: "1px 6px", marginLeft: 6 }}>+{delta.amount}</span>}</span>
+                    <button type="button" disabled={!!blocked} title={blocked} onClick={() => { const before = state.skills[k]; const next = trainSkill(state, k); const amt = next.skills[k] - before; if (amt > 0) { setDelta({ skill: k, amount: amt }); setTimeout(() => setDelta(null), 2500); flash(setToast, `+${amt} ${k} (${before} → ${next.skills[k]}) · OVR ${next.ovr}`); } setState(next); }} style={btn}>Train (-15 ⚡){blocked ? ` · ${blocked}` : ""}</button>
+                  </div>
+                  <div style={{ height: 10, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${state.skills[k]}%`, height: "100%", background: "#3b6ea5", borderRadius: 99, transition: "width 250ms ease" }} /></div>
+                </div>
+              );
+            })}
             {last && <LastGame g={last} />}
             <Averages wins={wins} losses={losses} ppg={ppg} rpg={rpg} apg={apg} spg={spg} bpg={bpg} fg={fg} tp={tp} ft={ft} />
             <GameLog games={games} />
@@ -225,11 +232,11 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         {tab === "week" && live && (
               <div style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 12, margin: "12px 0" }}>
                 <p>Play Live · {["Q3 1:15 left", "Q4 2:05 left", "Q4 0:24 left"][live.step]}</p><button type="button" onClick={() => setLive(null)} style={btn}>Cancel</button>
-                {live.log.map((line, i) => <p key={i}>{line}</p>)}{(["shoot", "finish", "iq", "defense"] as LiveChoice[]).map((c) => (
+                {live.log.map((line, i) => <p key={i}>{line}</p>)}{live.step === 3 ? <button type="button" onClick={() => { setState(playLive(state, live.choices)); setLive(null); }} style={btn}>Finish Game</button> : (["shoot", "finish", "iq", "defense"] as LiveChoice[]).map((c) => (
                   <button key={c} type="button" onClick={() => {
                     const choices = [...live.choices, c];
                     const log = [...live.log, c === "shoot" ? "Step-back 3." : c === "finish" ? "Attacked the rim." : c === "iq" ? "Kicked it out." : "Locked up their star."];
-                    if (choices.length === 3) { setState(playLive(state, choices)); setLive(null); }
+                    if (choices.length === 3) setLive({ step: 3, log, choices });
                     else setLive({ step: choices.length, log, choices });
                   }} style={btn}>{c === "shoot" ? "Step-back 3" : c === "finish" ? "Attack the Rim" : c === "iq" ? "Kick to Open Shooter" : "Lock Up Their Star"}</button>
                 ))}
