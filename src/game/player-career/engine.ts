@@ -21,12 +21,27 @@ function starsFrom(ovr: number): number {
   return 2;
 }
 
+const PREFIXES = ["Oakridge", "Westview", "St. Jude", "Canyon Creek", "Northside", "Valley View", "Heritage", "Pinecrest", "Cedar Grove", "Riverdale", "Lakeside", "Eastmont", "Summit", "St. Xavier", "Brookfield", "Hillcrest"];
+const SUFFIXES = ["High", "Prep", "Academy", "Catholic"];
+const SHOWCASES = ["Nike EYBL", "Under Armour Association", "Peach Jam", "National Prep Showcase"];
+
+function leagueNames(rng: () => number, mine: string): string[] {
+  const out: string[] = [];
+  while (out.length < 12) {
+    const name = `${PREFIXES[Math.floor(rng() * PREFIXES.length)]} ${SUFFIXES[Math.floor(rng() * SUFFIXES.length)]}`;
+    if (name !== mine && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
 export function createPlayerCareer(input: {
   first: string; last: string; pos: Pos; height: number; homeState: string;
-  archetype: Archetype; skills: Skills; seed?: number;
+  archetype: Archetype; skills: Skills; seed?: number; highSchool?: string;
 }): PlayerCareerState {
   const seed = input.seed ?? Math.floor(Math.random() * 1e9);
   const rng = mulberry32(seed);
+  const highSchool = input.highSchool?.trim() || "Central High";
+  const leagueSchools = leagueNames(rng, highSchool);
   const skills = { ...input.skills };
   const ovr = ovrFrom(skills, input.pos);
   const rivals: RivalRecruit[] = [];
@@ -48,7 +63,7 @@ export function createPlayerCareer(input: {
     });
   }
   return {
-    version: 1, seed, first: input.first, last: input.last, pos: input.pos, height: input.height,
+    version: 1, seed, first: input.first, last: input.last, highSchool, leagueSchools, pos: input.pos, height: input.height,
     homeState: input.homeState, archetype: input.archetype, skills, ovr, stars: starsFrom(ovr),
     energy: 100, week: 1, rank: 75, prevRank: 75, games: [], rivals, offers: [], visitsLeft: 5,
     committedTo: null, nilAgreed: null, pointsLeft: START_BUDGET,
@@ -119,7 +134,10 @@ function generateOffers(state: PlayerCareerState, rng: () => number): Offer[] {
 export function advanceHsWeek(state: PlayerCareerState, live = false): PlayerCareerState {
   if (state.week > HS_WEEKS) return state;
   const rng = mulberry32(state.seed ^ (state.week * 997));
-  const game = simGame(state, rng);
+  const schools = state.leagueSchools?.length ? state.leagueSchools : ["Oakridge High", "Westview Prep", "Heritage Academy"];
+  const showcase = [4, 8, 12].includes(state.week);
+  const opp = showcase ? SHOWCASES[(state.week / 4 - 1) % SHOWCASES.length]! : schools[(state.week - 1) % schools.length]!;
+  const game = simGame(state, rng, opp);
   let next: PlayerCareerState = { ...state, games: [...state.games, game], energy: Math.max(40, state.energy - 10), week: state.week + 1 };
   next = rankBoard(next);
   if (next.week % 2 === 0 || next.stars >= 4) {

@@ -55,6 +55,8 @@ export interface PlayerCareerState {
   seed: number;
   first: string;
   last: string;
+  highSchool?: string;
+  leagueSchools?: string[];
   pos: Pos;
   height: number;
   homeState: string;

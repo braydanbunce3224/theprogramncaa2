@@ -1,3 +1,7 @@
+# Build 93
+
+- Name your high school. League opponents replace generic names. College phone has clickable box scores, schedule, roster, rankings, training, and next-season advance.
+
 # Build 92
 
 - High school games show full box scores and a game-by-game log. Top 150 highlights you with Jump to Me, filters, and search. Creation has height and home state.

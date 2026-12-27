@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
-import type { GameState, LeaderRow } from "@/game/types";
+import type { GameState, LeaderRow, RecapPlayer } from "@/game/types";
 import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
-import { simGame, simWeek, yourGames } from "@/game/engine";
+import { goOffseason, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
 import { TEAM_BY_ID } from "@/game/teams";
 
 type AppId = "home" | "games" | "rankings" | "kpoy" | "leaders" | "draft";
 type RankTab = "ap" | "net" | "kp";
 type LeadCat = "pts" | "reb" | "ast" | "fg" | "three";
+type GameTab = "boxes" | "schedule" | "roster";
 
 export function CollegePhoneApp({
   career, world, onWorld, onExit, onReset,
@@ -21,154 +22,184 @@ export function CollegePhoneApp({
   const [app, setApp] = useState<AppId>("home");
   const [rankTab, setRankTab] = useState<RankTab>("ap");
   const [leadCat, setLeadCat] = useState<LeadCat>("pts");
+  const [leadScope, setLeadScope] = useState<"nat" | "conf">("nat");
+  const [gameTab, setGameTab] = useState<GameTab>("boxes");
+  const [posFilter, setPosFilter] = useState("All");
+  const [roundFilter, setRoundFilter] = useState<"all" | 1 | 2>("all");
   const [q, setQ] = useState("");
+  const [openBox, setOpenBox] = useState<string | null>(null);
+  const [showHs, setShowHs] = useState(false);
   const data = useMemo(() => phoneData(world, career.collegePlayerId ?? "pc-user"), [world, career.collegePlayerId]);
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
   const rec = world.teams[world.playerTeamId];
   const games = yourGames(world);
+  const mine = world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId);
   const next = games.find((g) => !g.resultId);
-  const last = world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId).at(-1);
+  const yearLabel = ["FR", "SO", "JR", "SR"][(career.collegeYear ?? 1) - 1] ?? "SR";
+  const myKp = data.kp.find((r) => r.id === world.playerTeamId);
+  const myNet = data.net.find((r) => r.id === world.playerTeamId);
+  const myAp = data.ap.find((r) => r.id === world.playerTeamId);
+
+  function train(skill: "shoot" | "finish" | "defense" | "iq") {
+    if (!you) return;
+    const skills = { ...you.skills, [skill]: Math.min(99, (you.skills[skill] ?? 50) + 1) };
+    const ovr = Math.round((skills.shoot + skills.finish + skills.defense + skills.iq) / 4);
+    onWorld({ ...world, players: world.players.map((p) => p.id === you.id ? { ...p, skills, ovr } : p) });
+  }
+
+  function advanceYear() {
+    if ((career.collegeYear ?? 1) >= 4) return;
+    let nextWorld = startNextSeason(goOffseason(world));
+    const id = career.collegePlayerId ?? "pc-user";
+    if (!nextWorld.players.some((p) => p.id === id)) {
+      const kept = you ? { ...you, year: Math.min(4, (you.year ?? 1) + 1) } : null;
+      if (kept) nextWorld = { ...nextWorld, players: [...nextWorld.players, kept] };
+    }
+    onWorld(nextWorld);
+  }
 
   return (
-    <div style={{ minHeight: "100dvh", background: "#070b14", display: "flex", justifyContent: "center", padding: "1rem", color: "#f3f6fb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 460, background: "#0b1220", border: "1px solid #1e3a5f", borderRadius: 28, overflow: "hidden", minHeight: 760, display: "flex", flexDirection: "column" }}>
-        <header style={{ padding: "10px 14px", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
+    <div style={{ minHeight: "100dvh", background: "#05080f", display: "flex", justifyContent: "center", padding: "1rem", color: "#f3f6fb", fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 460, background: "#0b1220", border: "1px solid #1e3354", borderRadius: 32, overflow: "hidden", minHeight: 780, display: "flex", flexDirection: "column", boxShadow: "0 0 40px rgba(30,58,95,0.45)" }}>
+        <header style={{ padding: "10px 14px", borderBottom: "1px solid #1e3354", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, background: "#0e1728" }}>
+          <span>9:41</span>
           <span>{teamName(world.playerTeamId)} · {rec?.wins ?? 0}-{rec?.losses ?? 0}</span>
-          <span>YR{career.collegeYear ?? 1} · {you?.ovr ?? career.ovr}</span>
-          <span>
-            <button type="button" onClick={onReset} style={link}>Reset</button>
-            <button type="button" onClick={onExit} style={link}>Exit</button>
-          </span>
+          <span>{yearLabel} · {you?.ovr ?? career.ovr} · ⚡ {you ? 80 : 60}%</span>
         </header>
-        <main style={{ flex: 1, overflow: "auto", padding: 14 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "6px 12px" }}>
+          <button type="button" onClick={onReset} style={link}>Reset</button>
+          <button type="button" onClick={onExit} style={link}>Exit</button>
+        </div>
+        <main style={{ flex: 1, overflow: "auto", padding: 14, background: "#0b1220" }}>
           {app === "home" && (
             <section>
-              <h2 style={{ margin: "0 0 4px" }}>{career.first} {career.last}</h2>
-              <p style={{ margin: 0, color: "#9aa7bd" }}>{career.pos} · NIL ${career.nilAgreed ?? 0}K · kPOY #{data.kpoy.userRow?.rank ?? "—"} · Draft {data.draft.pick ? `#${data.draft.pick}` : data.draft.band}</p>
+              <div style={card}>
+                <h2 style={{ margin: "0 0 4px" }}>{career.first} {career.last}</h2>
+                <p style={{ margin: 0, color: "#9aa7bd" }}>{career.pos} · {teamName(world.playerTeamId)} · NIL ${career.nilAgreed ?? 0}K</p>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  <Chip>AP {myAp ? `#${myAp.rank}` : "NR"}</Chip>
+                  <Chip>KP {myKp ? `#${myKp.rank}` : "—"}</Chip>
+                  <Chip>kPOY #{data.kpoy.userRow?.rank ?? "—"}</Chip>
+                  <Chip>Draft {data.draft.pick ? `#${data.draft.pick}` : data.draft.band}</Chip>
+                </div>
+              </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+                {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" onClick={() => train(k)} style={btn}>Train {k}</button>)}
                 <button type="button" onClick={() => onWorld(simGame(world))} style={btn}>Sim Next Game</button>
                 <button type="button" onClick={() => onWorld(simWeek(world))} style={btn}>Sim Week</button>
               </div>
-              {next && <p>Next: {next.homeId === world.playerTeamId ? "vs" : "@"} {teamName(next.homeId === world.playerTeamId ? next.awayId : next.homeId)}</p>}
-              {last && <p>Last: {last.homeScore}-{last.awayScore} vs {teamName(last.homeId === world.playerTeamId ? last.awayId : last.homeId)}</p>}
+              {next && <div style={card}>Next: {next.homeId === world.playerTeamId ? "vs" : "@"} {teamName(next.homeId === world.playerTeamId ? next.awayId : next.homeId)}</div>}
+              {mine.at(-1) && <div style={card}>Last: {mine.at(-1)!.homeScore}-{mine.at(-1)!.awayScore} vs {teamName(mine.at(-1)!.homeId === world.playerTeamId ? mine.at(-1)!.awayId : mine.at(-1)!.homeId)}</div>}
+              {world.phase === "offseason" && (
+                <div style={card}>
+                  <strong>Season recap</strong>
+                  <p>{teamName(world.playerTeamId)} {rec?.wins ?? 0}-{rec?.losses ?? 0}</p>
+                  {(career.collegeYear ?? 1) < 4
+                    ? <button type="button" onClick={advanceYear} style={btn}>Advance to Next Season</button>
+                    : <p>Career complete.</p>}
+                </div>
+              )}
               <p style={{ color: "#9aa7bd", fontSize: 13 }}>Week {world.week} · {world.phase}</p>
             </section>
           )}
           {app === "games" && (
             <section>
-              <h3>Your games</h3>
-              <table style={table}>
-                <tbody>
-                  {world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId).map((r) => {
+              <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+                {(["boxes", "schedule", "roster"] as GameTab[]).map((t) => <button key={t} type="button" onClick={() => setGameTab(t)} style={btn}>{t}</button>)}
+                <button type="button" onClick={() => setShowHs((v) => !v)} style={btn}>{showHs ? "College" : "HS Log"}</button>
+              </div>
+              {showHs ? (
+                <table style={table}><tbody>{career.games.map((g, i) => <tr key={i}><td>Wk {g.week}</td><td>{g.opp}</td><td>{g.won ? "W" : "L"} {g.teamPts}-{g.oppPts}</td><td>{g.pts} pts</td></tr>)}</tbody></table>
+              ) : gameTab === "boxes" ? (
+                <div>
+                  {mine.map((r) => {
                     const home = r.homeId === world.playerTeamId;
                     const opp = teamName(home ? r.awayId : r.homeId);
                     const won = home ? r.homeScore > r.awayScore : r.awayScore > r.homeScore;
+                    const line = (home ? r.recap?.homeLeaders : r.recap?.awayLeaders)?.find((l) => l.id === you?.id);
                     return (
-                      <tr key={r.id}>
-                        <td>{won ? "W" : "L"}</td>
-                        <td>{home ? "vs" : "@"} {opp}</td>
-                        <td>{r.homeScore}-{r.awayScore}</td>
-                      </tr>
+                      <button key={r.id} type="button" onClick={() => setOpenBox(openBox === r.id ? null : r.id)} style={{ ...card, width: "100%", textAlign: "left", color: "#f3f6fb" }}>
+                        <div>{won ? "W" : "L"} {home ? "vs" : "@"} {opp} · {r.homeScore}-{r.awayScore}</div>
+                        {line && <div style={{ fontSize: 12, color: "#9aa7bd" }}>{line.min} MIN · {line.pts} PTS · {line.reb} REB · {line.ast} AST · {line.fgm}-{line.fga} FG</div>}
+                        {openBox === r.id && (
+                          <div style={{ marginTop: 8 }}>
+                            <BoxTable title={teamName(r.homeId)} lines={r.recap?.homeLeaders ?? []} youId={you?.id} />
+                            <BoxTable title={teamName(r.awayId)} lines={r.recap?.awayLeaders ?? []} youId={you?.id} />
+                          </div>
+                        )}
+                      </button>
                     );
                   })}
-                </tbody>
-              </table>
-              <h3>Roster</h3>
-              <table style={table}>
-                <tbody>
-                  {world.players.filter((p) => p.teamId === world.playerTeamId).sort((a, b) => b.mpg - a.mpg).map((p) => (
-                    <tr key={p.id} style={p.id === you?.id ? hi : undefined}>
-                      <td>{p.first} {p.last}{p.id === you?.id ? " YOU" : ""}</td>
-                      <td>{p.pos}</td>
-                      <td>{p.ovr}</td>
-                      <td>{p.mpg} mpg</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                </div>
+              ) : gameTab === "schedule" ? (
+                <table style={table}><tbody>{games.map((g) => {
+                  const home = g.homeId === world.playerTeamId;
+                  const result = world.results.find((r) => r.slotId === g.id);
+                  return <tr key={g.id}><td>Wk {g.week}</td><td>{home ? "vs" : "@"} {teamName(home ? g.awayId : g.homeId)}</td><td>{result ? `${result.homeScore}-${result.awayScore}` : "Upcoming"}</td></tr>;
+                })}</tbody></table>
+              ) : (
+                <table style={table}><tbody>{world.players.filter((p) => p.teamId === world.playerTeamId).sort((a, b) => b.mpg - a.mpg).map((p) => (
+                  <tr key={p.id} style={p.id === you?.id ? hi : undefined}><td>{p.first} {p.last}{p.id === you?.id ? " YOU" : ""}</td><td>{p.pos}</td><td>Yr {p.year}</td><td>{p.ovr}</td><td>{p.mpg} mpg</td></tr>
+                ))}</tbody></table>
+              )}
             </section>
           )}
           {app === "rankings" && (
             <section>
-              <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-                {(["ap", "net", "kp"] as RankTab[]).map((t) => <button key={t} type="button" onClick={() => setRankTab(t)} style={btn}>{t.toUpperCase()}</button>)}
-              </div>
+              <div style={card}>Your school · AP {myAp ? `#${myAp.rank}` : "NR"} · NET {myNet ? `#${myNet.rank}` : "—"} · KP {myKp ? `#${myKp.rank}` : "—"}</div>
+              <div style={{ display: "flex", gap: 6, margin: "8px 0" }}>{(["ap", "net", "kp"] as RankTab[]).map((t) => <button key={t} type="button" onClick={() => setRankTab(t)} style={btn}>{t.toUpperCase()}</button>)}</div>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search school" style={inp} />
-              <table style={table}>
-                <tbody>
-                  {(rankTab === "ap" ? data.ap : rankTab === "net" ? data.net : data.kp)
-                    .filter((r) => teamName(r.id).toLowerCase().includes(q.toLowerCase()))
-                    .map((r) => (
-                      <tr key={r.id} style={r.id === world.playerTeamId ? hi : undefined}>
-                        <td>#{r.rank}</td>
-                        <td>{teamName(r.id)}</td>
-                        <td>{"wins" in r ? `${r.wins}-${r.losses}` : ""}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
+              <table style={table}><tbody>
+                {(rankTab === "ap" ? data.ap : rankTab === "net" ? data.net : data.kp).filter((r) => teamName(r.id).toLowerCase().includes(q.toLowerCase())).map((r) => (
+                  <tr key={r.id} style={r.id === world.playerTeamId ? hi : undefined}>
+                    <td>#{r.rank}</td><td>{teamName(r.id)}</td><td>{"wins" in r ? `${r.wins}-${r.losses}` : ""}</td>
+                    {rankTab === "kp" && "adjEM" in r && <td>{r.adjEM.toFixed(1)} EM</td>}
+                  </tr>
+                ))}
+              </tbody></table>
             </section>
           )}
           {app === "kpoy" && (
             <section>
-              <p>Your kPOY: #{data.kpoy.userRow?.rank ?? "—"} · {data.kpoy.userRow?.rating}</p>
+              <div style={card}>Your kPOY: #{data.kpoy.userRow?.rank ?? "—"} · {data.kpoy.userRow?.rating}
+                <button type="button" onClick={() => document.getElementById("kpoy-you")?.scrollIntoView({ behavior: "smooth", block: "center" })} style={btn}>Jump to Me</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "8px 0" }}>{["All", "PG", "SG", "SF", "PF", "C"].map((p) => <button key={p} type="button" onClick={() => setPosFilter(p)} style={btn}>{p}</button>)}</div>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search player" style={inp} />
-              <table style={table}>
-                <tbody>
-                  {data.kpoy.top.filter((r) => r.name.toLowerCase().includes(q.toLowerCase())).map((r) => (
-                    <tr key={r.id} style={r.isUser ? hi : undefined}>
-                      <td>#{r.rank}</td>
-                      <td>{r.name}{r.isUser ? " YOU" : ""}</td>
-                      <td>{r.school}</td>
-                      <td>{r.pos}</td>
-                      <td>{r.rating}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <table style={table}><tbody>{data.kpoy.top.filter((r) => (posFilter === "All" || r.pos === posFilter) && r.name.toLowerCase().includes(q.toLowerCase())).map((r) => (
+                <tr key={r.id} id={r.isUser ? "kpoy-you" : undefined} style={r.isUser ? hi : undefined}><td>#{r.rank}</td><td>{r.name}{r.isUser ? " YOU" : ""}</td><td>{r.school}</td><td>{r.pos}</td><td>{r.rating}</td><td>{r.ppg}</td></tr>
+              ))}</tbody></table>
             </section>
           )}
           {app === "leaders" && (
             <section>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                {(["pts", "reb", "ast", "fg", "three"] as LeadCat[]).map((c) => <button key={c} type="button" onClick={() => setLeadCat(c)} style={btn}>{c}</button>)}
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                <button type="button" onClick={() => setLeadScope("nat")} style={btn}>National</button>
+                <button type="button" onClick={() => setLeadScope("conf")} style={btn}>Conference</button>
               </div>
-              <table style={table}>
-                <tbody>
-                  {(data.leaders[leadCat] ?? []).slice(0, 25).map((r: LeaderRow, i: number) => (
-                    <tr key={r.id} style={r.id === you?.id ? hi : undefined}>
-                      <td>#{i + 1}</td>
-                      <td>{r.name}{r.id === you?.id ? " YOU" : ""}</td>
-                      <td>{TEAM_BY_ID[r.teamId]?.name ?? r.abbr}</td>
-                      <td>{r.val}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{(["pts", "reb", "ast", "fg", "three"] as LeadCat[]).map((c) => <button key={c} type="button" onClick={() => setLeadCat(c)} style={btn}>{c}</button>)}</div>
+              <table style={table}><tbody>{(leadScope === "nat" ? data.leaders : data.confLeaders)[leadCat].slice(0, 25).map((r: LeaderRow, i: number) => (
+                <tr key={r.id} style={r.id === you?.id ? hi : undefined}><td>#{i + 1}</td><td>{r.name}{r.id === you?.id ? " YOU" : ""}</td><td>{TEAM_BY_ID[r.teamId]?.name ?? r.abbr}</td><td>{r.val}</td></tr>
+              ))}</tbody></table>
             </section>
           )}
           {app === "draft" && (
             <section>
-              <p>Your stock: {data.draft.pick ? `Pick #${data.draft.pick} · Round ${data.draft.round}` : data.draft.band}</p>
-              <table style={table}>
-                <tbody>
-                  {data.draft.board.map((p: { playerId: string; pick: number; name: string; teamId: string; pos: string; ovr: number }) => (
-                    <tr key={p.playerId} style={p.playerId === you?.id ? hi : undefined}>
-                      <td>#{p.pick}</td>
-                      <td>{p.name}{p.playerId === you?.id ? " YOU" : ""}</td>
-                      <td>{teamName(p.teamId)}</td>
-                      <td>{p.pos}</td>
-                      <td>{p.ovr}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div style={card}>Your stock: {data.draft.pick ? `Pick #${data.draft.pick} · Round ${data.draft.round}` : data.draft.band}</div>
+              <div style={{ display: "flex", gap: 6, margin: "8px 0" }}>
+                <button type="button" onClick={() => setRoundFilter("all")} style={btn}>All</button>
+                <button type="button" onClick={() => setRoundFilter(1)} style={btn}>Round 1</button>
+                <button type="button" onClick={() => setRoundFilter(2)} style={btn}>Round 2</button>
+              </div>
+              <table style={table}><tbody>{data.draft.board.filter((p: { round: number }) => roundFilter === "all" || p.round === roundFilter).map((p: { playerId: string; pick: number; name: string; teamId: string; pos: string; ovr: number; round: number }) => (
+                <tr key={p.playerId} style={p.playerId === you?.id ? hi : undefined}><td>#{p.pick}</td><td>{p.name}{p.playerId === you?.id ? " YOU" : ""}</td><td>{teamName(p.teamId)}</td><td>{p.pos}</td><td>{p.ovr}</td></tr>
+              ))}</tbody></table>
             </section>
           )}
         </main>
-        <nav style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", borderTop: "1px solid #1e293b" }}>
-          {(["home", "games", "rankings", "kpoy", "leaders", "draft"] as AppId[]).map((id) => (
-            <button key={id} type="button" onClick={() => setApp(id)} style={{ ...dock, background: app === id ? "#1e3a5f" : "transparent" }}>{id}</button>
+        <nav style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", borderTop: "1px solid #1e3354", background: "#0e1728" }}>
+          {([["home", "Home"], ["games", "Games"], ["rankings", "Ranks"], ["kpoy", "kPOY"], ["leaders", "Leaders"], ["draft", "Draft"]] as [AppId, string][]).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setApp(id)} style={{ ...dock, background: app === id ? "#163252" : "transparent", color: app === id ? "#f5c16c" : "#f3f6fb" }}>{label}</button>
           ))}
         </nav>
       </div>
@@ -176,9 +207,24 @@ export function CollegePhoneApp({
   );
 }
 
-const btn: React.CSSProperties = { background: "#1e3a5f", border: "1px solid #3b6ea5", color: "#f3f6fb", padding: "6px 10px", borderRadius: 8, cursor: "pointer" };
-const dock: React.CSSProperties = { border: 0, color: "#f3f6fb", padding: "10px 2px", fontSize: 11, cursor: "pointer" };
-const link: React.CSSProperties = { background: "none", border: 0, color: "#8ab4f8", marginLeft: 8 };
-const inp: React.CSSProperties = { width: "100%", marginBottom: 8, background: "#111827", border: "1px solid #1e293b", color: "#f3f6fb", padding: 8, borderRadius: 6 };
+function BoxTable({ title, lines, youId }: { title: string; lines: RecapPlayer[]; youId?: string }) {
+  return (
+    <div style={{ marginTop: 8 }}>
+      <strong>{title}</strong>
+      <table style={table}><tbody>{lines.map((l) => (
+        <tr key={l.id} style={l.id === youId ? hi : undefined}><td>{l.name}{l.id === youId ? " YOU" : ""}</td><td>{l.min}</td><td>{l.pts}</td><td>{l.reb}</td><td>{l.ast}</td><td>{l.fgm}-{l.fga}</td></tr>
+      ))}</tbody></table>
+    </div>
+  );
+}
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span style={{ background: "#163252", border: "1px solid #f5c16c", borderRadius: 999, padding: "2px 8px", fontSize: 12 }}>{children}</span>;
+}
+
+const btn: React.CSSProperties = { background: "#163252", border: "1px solid #1e3354", color: "#f3f6fb", padding: "6px 10px", borderRadius: 8, cursor: "pointer" };
+const dock: React.CSSProperties = { border: 0, padding: "12px 2px", fontSize: 11, cursor: "pointer" };
+const link: React.CSSProperties = { background: "none", border: 0, color: "#8ab4f8" };
+const inp: React.CSSProperties = { width: "100%", marginBottom: 8, background: "#111b2e", border: "1px solid #1e3354", color: "#f3f6fb", padding: 8, borderRadius: 6 };
 const table: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 13 };
-const hi: React.CSSProperties = { background: "#1e3a5f", outline: "1px solid #f5c16c" };
+const card: React.CSSProperties = { background: "#111b2e", border: "1px solid #1e3354", borderRadius: 12, padding: 12, marginBottom: 10 };
+const hi: React.CSSProperties = { background: "#163252", outline: "1px solid #f5c16c" };

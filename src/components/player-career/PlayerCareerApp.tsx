@@ -45,7 +45,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<"week" | "board" | "offers" | "card">("week");
   const [posFilter, setPosFilter] = useState<"All" | Pos>("All");
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills });
+  const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills, highSchool: "Central High" });
 
   useEffect(() => {
     const s = loadPlayerCareer();
@@ -79,6 +79,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         <div style={{ display: "grid", gap: 8, maxWidth: 480, marginTop: 16 }}>
           <input value={form.first} onChange={(e) => setForm({ ...form, first: e.target.value })} placeholder="First" style={inp} />
           <input value={form.last} onChange={(e) => setForm({ ...form, last: e.target.value })} placeholder="Last" style={inp} />
+          <input value={form.highSchool} onChange={(e) => setForm({ ...form, highSchool: e.target.value })} placeholder="High School Name" style={inp} />
           <select value={form.pos} onChange={(e) => setForm({ ...form, pos: e.target.value as Pos })} style={inp}>{POS.map((p) => <option key={p}>{p}</option>)}</select>
           <select value={form.archetype} onChange={(e) => setForm({ ...form, archetype: e.target.value as Archetype })} style={inp}>{ARCH.map((a) => <option key={a}>{a}</option>)}</select>
           <select value={form.homeState} onChange={(e) => setForm({ ...form, homeState: e.target.value })} style={inp}>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
@@ -124,7 +125,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
     <div style={{ minHeight: "100dvh", background: "#0b1220", color: "#f3f6fb", fontFamily: "system-ui, sans-serif" }}>
       <header style={{ padding: "0.75rem 1rem", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between" }}>
         <div>
-          <strong>{state.first} {state.last}</strong> · {state.pos} · {state.ovr} OVR · {state.stars}★
+          <strong>{state.first} {state.last}</strong> · {state.highSchool || "Central High"} · {state.pos} · {state.ovr} OVR · {state.stars}★
           <div style={{ fontSize: 13, color: "#9aa7bd" }}>#{state.rank} · Week {Math.min(state.week, 14)}/14 · {ppg.toFixed(1)} PPG · {wins}-{losses}</div>
         </div>
         <div>
@@ -200,7 +201,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         )}
         {tab === "card" && (
           <div>
-            <p>{state.archetype} · {state.homeState} · {fmtHeight(state.height)}</p>
+            <p>{state.highSchool || "Central High"} · {state.archetype} · {state.homeState} · {fmtHeight(state.height)}</p>
             <p>Shoot {state.skills.shoot} · Finish {state.skills.finish} · Defense {state.skills.defense} · IQ {state.skills.iq}</p>
             <Averages wins={wins} losses={losses} ppg={ppg} rpg={rpg} apg={apg} spg={spg} bpg={bpg} fg={fg} tp={tp} ft={ft} />
             <GameLog games={games} />
