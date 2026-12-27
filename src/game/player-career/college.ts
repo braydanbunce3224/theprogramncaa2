@@ -76,15 +76,21 @@ export function portalOffers(career: PlayerCareerState, world: GameState, you: P
   })).sort((a, b) => b.nil - a.nil);
 }
 
+export function minUserMpg(ovr: number): number { return ovr >= 78 ? 30 : ovr >= 70 ? 22 : 14; }
+
 export function transferToSchool(career: PlayerCareerState, world: GameState, newTeamId: string, newNil: number) {
   const nextYear = Math.min(4, (career.collegeYear ?? 1) + 1);
-  let nextWorld = lockSchedule(startNextSeason(goOffseason(world)));
   const id = career.collegePlayerId ?? "pc-user";
+  const prev = world.players.find((p) => p.id === id);
+  let nextWorld = lockSchedule(startNextSeason(goOffseason(world)));
   nextWorld = {
     ...nextWorld,
     playerTeamId: newTeamId,
-    players: nextWorld.players.map((p) => p.id === id ? { ...p, teamId: newTeamId, year: nextYear } : p),
+    players: nextWorld.players.map((p) => p.id === id ? { ...p, teamId: newTeamId, year: nextYear, mpg: Math.max(p.mpg, minUserMpg(p.ovr)) } : p),
   };
+  if (!nextWorld.players.some((p) => p.id === id) && prev) {
+    nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...prev, teamId: newTeamId, year: nextYear, mpg: Math.max(prev.mpg, minUserMpg(prev.ovr)) }] };
+  }
   return { career: { ...career, collegeYear: nextYear, nilAgreed: newNil, totalNilEarned: (career.totalNilEarned ?? 0) + newNil }, world: nextWorld };
 }
 

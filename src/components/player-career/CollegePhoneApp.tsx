@@ -4,7 +4,7 @@ import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
 import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
 import { goOffseason, lockSchedule, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
-import { declareForDraft, negotiateRenewal, portalOffers, renewalOffer, transferToSchool } from "@/game/player-career/college";
+import { declareForDraft, minUserMpg, negotiateRenewal, portalOffers, renewalOffer, transferToSchool } from "@/game/player-career/college";
 import { TEAM_BY_ID } from "@/game/teams";
 
 type AppId = "home" | "gameday" | "gym" | "games" | "rankings" | "kpoy" | "leaders" | "draft" | "settings";
@@ -63,9 +63,9 @@ export function CollegePhoneApp({
     const nextYear = Math.min(4, (career.collegeYear ?? 1) + 1);
     let nextWorld = lockSchedule(startNextSeason(goOffseason(world)));
     const id = career.collegePlayerId ?? "pc-user";
-    nextWorld = { ...nextWorld, players: nextWorld.players.map((p) => p.id === id ? { ...p, year: nextYear } : p) };
+    nextWorld = { ...nextWorld, players: nextWorld.players.map((p) => p.id === id ? { ...p, year: nextYear, mpg: Math.max(p.mpg, minUserMpg(p.ovr)) } : p) };
     if (!nextWorld.players.some((p) => p.id === id) && you) {
-      nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...you, year: nextYear }] };
+      nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...you, year: nextYear, mpg: Math.max(you.mpg, minUserMpg(you.ovr)) }] };
     }
     onWorld(nextWorld);
     onCareer?.({ ...career, ...overrides, collegeYear: nextYear });

@@ -1,3 +1,7 @@
+# Build 101
+
+- The Player Career user is never auto-entered into the AI transfer portal. Returning or transferring keeps the user on the roster with rotation minutes.
+
 # Build 100
 
 - Returning or transferring locks the next season schedule so games can be simmed immediately. NIL renewal persists into the next year. Senior offseason shows the draft button first.

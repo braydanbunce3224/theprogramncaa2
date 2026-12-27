@@ -323,7 +323,7 @@ function collectEntries(state: GameState, window: "winter" | "spring", cap: numb
     let kept = roster.length;
     let left = 0;
     const cands = roster
-      .filter((p) => eligible(p, draftIds) && !already.has(p.id))
+      .filter((p) => p.id !== "pc-user" && eligible(p, draftIds) && !already.has(p.id))
       .sort((a, b) => chanceToEnter(b, teamId, state, window === "winter") - chanceToEnter(a, teamId, state, window === "winter"));
     for (const p of cands) {
       if (out.length >= cap || left >= perTeam || kept <= MIN_KEEP) break;
