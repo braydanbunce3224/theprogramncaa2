@@ -928,7 +928,7 @@ export function closeSeason(state) {
 	const log = hist.log.slice();
 	if (idx >= 0) log[idx] = row;
 	else log.push(row);
-	const teams = Object.fromEntries(Object.values(state.teams).filter((t) => !t.guest).map((t) => [t.id, {
+	const teams = Object.fromEntries(Object.values(state.teams).map((t) => [t.id, {
 		...t,
 		allWins: (t.allWins ?? 0) + t.wins,
 		allLosses: (t.allLosses ?? 0) + t.losses
@@ -1278,8 +1278,6 @@ export function nextSeason(state) {
 		if (team.id === state.playerTeamId) youStarters = seated;
 		rosterOf.set(team.id, roster);
 	}
-	players = normalizeUsage(players).filter((p) => Boolean(teams[p.teamId]));
-	bustChemCache();
 	const teams = Object.fromEntries(Object.values(state.teams).filter((t) => !t.guest).map((t) => [t.id, {
 		...t,
 		wins: 0,

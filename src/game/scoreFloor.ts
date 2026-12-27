@@ -425,13 +425,23 @@ export function topUp(lines: RecapPlayer[], target: number) {
   let gap = target - sumPts(lines);
   if (gap > 0 && lines.length) {
     const order = [...lines].sort((a, b) => (b.min || 0) - (a.min || 0));
-    for (const p of order) {
-      if (gap <= 0) break;
-      const add = Math.min(gap, 3);
-      p.pts = (p.pts || 0) + add;
-      p.fgm = (p.fgm || 0) + 1;
-      p.fga = Math.max(p.fga || 0, p.fgm);
-      gap -= add;
+    let idx = 0;
+    let guard = 0;
+    while (gap > 0 && guard++ < 500) {
+      const p = order[idx % order.length]!;
+      idx++;
+      if (gap >= 2) {
+        p.fgm = (p.fgm || 0) + 1;
+        p.fga = (p.fga || 0) + 1;
+        p.pts = (p.pts || 0) + 2;
+        gap -= 2;
+      } else {
+        p.ftm = (p.ftm || 0) + 1;
+        p.fta = (p.fta || 0) + 1;
+        p.pts = (p.pts || 0) + 1;
+        gap -= 1;
+      }
+      sync(p);
     }
   }
 }

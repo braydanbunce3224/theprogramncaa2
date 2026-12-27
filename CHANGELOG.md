@@ -1,3 +1,7 @@
+# Build 85
+
+- Season rollover no longer crashes on a temporal dead zone. topUp fallback distributes 2-point makes and free throws until the sum matches.
+
 # Build 84
 
 - Guest teams and their players are purged on season rollover. proHistory archives even when the user has no draft-eligible players.
