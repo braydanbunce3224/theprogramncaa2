@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 101;
+export const BUILD = 102;
 
 export const CHANGELOG = [
+  "Build 102: graduated seniors stay eligible for the pro draft.",
   "Build 101: Player Career user stays out of the AI portal and keeps rotation minutes.",
   "Build 100: next season locks the schedule, NIL renewal persists, seniors see the draft first.",
   "Build 99: Selection Sunday rollout copy, offseason NIL, transfer portal, and pro draft.",

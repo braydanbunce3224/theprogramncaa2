@@ -1,3 +1,7 @@
+# Build 102
+
+- Graduated seniors stay eligible for Declare for Pro Draft. The button uses the last live player, or a career fallback, if the roster no longer has them.
+
 # Build 101
 
 - The Player Career user is never auto-entered into the AI transfer portal. Returning or transferring keeps the user on the roster with rotation minutes.

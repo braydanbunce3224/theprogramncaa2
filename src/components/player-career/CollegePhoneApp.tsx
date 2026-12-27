@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import type { GameState, LeaderRow, RecapPlayer } from "@/game/types";
+import { useMemo, useRef, useState } from "react";
+import type { GameState, LeaderRow, Player, RecapPlayer } from "@/game/types";
 import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
 import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
@@ -41,6 +41,9 @@ export function CollegePhoneApp({
   const [nilNote, setNilNote] = useState("");
   const data = useMemo(() => phoneData(world, career.collegePlayerId ?? "pc-user"), [world, career.collegePlayerId]);
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
+  const lastYou = useRef<Player | undefined>(you);
+  if (you) lastYou.current = you;
+  const draftPlayer: Player = you ?? lastYou.current ?? ({ id: career.collegePlayerId ?? "pc-user", first: career.first, last: career.last, pos: career.pos, year: career.collegeYear ?? 4, teamId: world.playerTeamId, ovr: career.ovr, potential: Math.max(career.ovr + 12, 84), skills: { ...career.skills }, mpg: 22, morale: 72, seasonMinutes: 0, seasonGames: 0, careerMinutes: 0, careerGames: 0 } as Player);
   const rec = world.teams[world.playerTeamId];
   const games = yourGames(world);
   const mine = world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId);
@@ -180,8 +183,8 @@ export function CollegePhoneApp({
                           ))}
                         </div>
                       )}
-                      {((career.collegeYear ?? 1) >= 4 || offTab === "draft") && you && (
-                        <button type="button" onClick={() => { const outcome = declareForDraft(career, world, you); setDraftCard(outcome); onCareer?.({ ...career, draftOutcome: outcome }); }} style={btn}>Declare for Pro Draft</button>
+                      {((career.collegeYear ?? 1) >= 4 || offTab === "draft") && (
+                        <button type="button" onClick={() => { const outcome = declareForDraft(career, world, draftPlayer); setDraftCard(outcome); onCareer?.({ ...career, draftOutcome: outcome }); }} style={btn}>Declare for Pro Draft</button>
                       )}
                     </>
                   )}
