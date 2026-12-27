@@ -1907,7 +1907,7 @@ function ensureEggs(th: Thread, vars: Record<string, string | number>, early: bo
 }
 
 function talkersOf(rng: Rng) {
-  const pinned = ["chief", "spivey", "travis", "notbb", "sass", "warcat", "bontemps", "lando", "reborne", "angelyne", "blur", "hopper", "film"];
+  const pinned = ["chief", "spivey", "travis", "notbb", "sass", "warcat", "bontemps", "lando", "reborne", "angelyne", "blur", "hopper", "film", "tbluntz", "ninja"];
   const rest = shuffled(
     rng,
     USERS.filter((u) => u.id !== "trilly" && !u.bot && !pinned.includes(u.id)).map((u) => u.id),

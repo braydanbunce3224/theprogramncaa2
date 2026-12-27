@@ -1,3 +1,7 @@
+# Build 96
+
+- Tbluntz24 is pinned in the Burner speaker pool. Live-game set offense/defense and timeouts toggles look like buttons. Play Live only opens when you click it.
+
 # Build 95
 
 - Sim to Selection Sunday starts the season sim on the first click. Tbluntz24 is a talkative Utah State fan in the Burner. Player Career has Play Live, coach texts, and a class year that advances.

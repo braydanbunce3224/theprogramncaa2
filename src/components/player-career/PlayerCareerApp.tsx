@@ -56,7 +56,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState("");
   const [guide, setGuide] = useState(() => !localStorage.getItem("dribble-player-career-seen-tutorial-v1"));
-  const [live, setLive] = useState<LiveChoice[]>([]);
+  const [live, setLive] = useState<{ step: number; log: string[]; choices: LiveChoice[] } | null>(null);
   const [delta, setDelta] = useState("");
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills, highSchool: "Central High" });
 
@@ -149,7 +149,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         </div>
       </header>
       <nav style={{ display: "flex", gap: 8, padding: "0.5rem 1rem" }}>
-        {(["week", "board", "offers", "card", "messages"] as const).map((t) => <button key={t} type="button" onClick={() => setTab(t)} style={{ ...tabBtn, background: tab === t ? "#1e3a5f" : "transparent" }}>{t}{t === "messages" ? ` ${(state.messages ?? []).filter((m) => !m.read).length}` : ""}</button>)}
+        {(["week", "board", "offers", "card", "messages"] as const).map((t) => <button key={t} type="button" onClick={() => { setTab(t); if (t === "messages") setState({ ...state, messages: (state.messages ?? []).map((m) => ({ ...m, read: true })) }); }} style={{ ...tabBtn, background: tab === t ? "#1e3a5f" : "transparent" }}>{t}{t === "messages" ? ` ${(state.messages ?? []).filter((m) => !m.read).length}` : ""}</button>)}
       </nav>
       <main style={{ padding: "1rem" }}>
         {tab === "week" && (
@@ -161,7 +161,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
               })}
               <button type="button" onClick={() => { setState(rest(state)); flash(setToast, "+25 Energy · +1 IQ"); }} style={btn}>Rest</button>
               <button type="button" onClick={() => setState(advanceHsWeek(state))} style={btn}>Sim Week</button>
-              <button type="button" onClick={() => setLive([])} style={btn}>Play Live</button>
+              <button type="button" onClick={() => setLive({ step: 0, log: [], choices: [] })} style={btn}>Play Live</button>
               <button type="button" onClick={() => setGuide(true)} style={btn}>? Guide</button>
             </div>
             <p>Energy {state.energy} · Sessions left {state.pointsLeft}</p>
@@ -222,14 +222,15 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         )}
-        {live.length < 3 && (
+        {tab === "week" && live && (
               <div style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 12, margin: "12px 0" }}>
-                <p>Play Live · possession {live.length + 1} of 3</p>
-                {(["shoot", "finish", "iq", "defense"] as LiveChoice[]).map((c) => (
+                <p>Play Live · {["Q3 1:15 left", "Q4 2:05 left", "Q4 0:24 left"][live.step]}</p><button type="button" onClick={() => setLive(null)} style={btn}>Cancel</button>
+                {live.log.map((line, i) => <p key={i}>{line}</p>)}{(["shoot", "finish", "iq", "defense"] as LiveChoice[]).map((c) => (
                   <button key={c} type="button" onClick={() => {
-                    const next = [...live, c];
-                    setLive(next);
-                    if (next.length === 3) { setState(playLive(state, next)); setLive([]); }
+                    const choices = [...live.choices, c];
+                    const log = [...live.log, c === "shoot" ? "Step-back 3." : c === "finish" ? "Attacked the rim." : c === "iq" ? "Kicked it out." : "Locked up their star."];
+                    if (choices.length === 3) { setState(playLive(state, choices)); setLive(null); }
+                    else setLive({ step: choices.length, log, choices });
                   }} style={btn}>{c === "shoot" ? "Step-back 3" : c === "finish" ? "Attack the Rim" : c === "iq" ? "Kick to Open Shooter" : "Lock Up Their Star"}</button>
                 ))}
               </div>
@@ -242,7 +243,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             )}
             {tab === "card" && (
           <div>
-            <p>{state.highSchool || "Central High"} · {state.archetype} · {state.homeState} · {fmtHeight(state.height)}</p>
+            <p>{state.highSchool || "Central High"} · {state.archetype} · {state.homeState} · {fmtHeight(state.height)} {state.stateChamp && <span style={{ color: "#f5c16c" }}>🏆 State Champion</span>}</p>
             <p>Shoot {state.skills.shoot} · Finish {state.skills.finish} · Defense {state.skills.defense} · IQ {state.skills.iq}</p>
             <Averages wins={wins} losses={losses} ppg={ppg} rpg={rpg} apg={apg} spg={spg} bpg={bpg} fg={fg} tp={tp} ft={ft} />
             <GameLog games={games} />

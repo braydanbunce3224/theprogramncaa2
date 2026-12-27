@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 95;
+export const BUILD = 96;
 
 export const CHANGELOG = [
+  "Build 96: Tbluntz24 pinned in the Burner, live toggles look clickable, Play Live only when opened.",
   "Build 95: Sim to Selection Sunday starts immediately, Tbluntz24 in the Burner, Play Live and messages.",
   "Build 94: training feedback, Player Career tutorial, phone home grid.",
   "Build 93: named high school, league opponents, full college phone with clickable box scores and training.",

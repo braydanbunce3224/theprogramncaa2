@@ -115,7 +115,7 @@ export function GameView() {
             <EndgameBar state={state} />
             <CallPad calls={calls} youOff={youOff} />
             <details className="live-more mt-2">
-              <summary>{youOff ? "Set defense for their next trip" : "Set offense for your next trip"}</summary>
+              <summary className="live-toggle">{youOff ? "Set defense for their next trip" : "Set offense for your next trip"} <span className="live-chev">▾</span></summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {playMenu(state, youOff ? "def" : "off").map((c) => (
                   <button
@@ -130,7 +130,7 @@ export function GameView() {
               </div>
             </details>
             <details className="live-more mt-2">
-              <summary>Timeouts, sim, pace</summary>
+              <summary className="live-toggle">Timeouts, sim, pace <span className="live-chev">▾</span></summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" className="min-h-11 rounded-lg bg-elevated text-sm font-semibold" {...bindTap(takeTimeout)}>
                   Timeout · {youHome ? live.timeoutsHome ?? 4 : live.timeoutsAway ?? 4}
