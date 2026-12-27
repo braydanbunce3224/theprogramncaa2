@@ -1,3 +1,7 @@
+# Build 88
+
+- Player Career opens from the title button without a reload. Box scores always sum. Offers are seeded. One visit per school. NIL has +15/+30 tiers with feedback.
+
 # Build 87
 
 - Player Career mode: create a high school prospect, train, play a 14-week senior season, climb the Top 150, receive D1 offers, negotiate NIL, and commit. Isolated from Coach Dynasty.

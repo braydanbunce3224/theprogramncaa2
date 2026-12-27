@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 87;
+export const BUILD = 88;
 
 export const CHANGELOG = [
+  "Build 88: Player Career button opens in-app, consistent box scores, seeded offers, visit-once, NIL tiers.",
   "Build 87: Player Career mode (create, HS season, offers, NIL, commit).",
   "Build 86: guest players filtered after teams is declared.",
   "Build 85: TDZ crash fixed, topUp fallback distributes 2s and 1s.",

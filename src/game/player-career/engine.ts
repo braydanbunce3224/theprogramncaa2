@@ -84,20 +84,25 @@ export function rest(state: PlayerCareerState): PlayerCareerState {
   return { ...state, energy: Math.min(100, state.energy + 25), skills: { ...state.skills, iq: Math.min(82, state.skills.iq + 1) } };
 }
 
-function simGame(state: PlayerCareerState, rng: () => number): HsGame {
-  const base = state.ovr / 10;
-  const pts = Math.round(base * 1.6 + rng() * 12);
-  const fga = Math.round(8 + rng() * 8);
-  const fgm = Math.min(fga, Math.round(pts / 2.4));
+function simGame(state: PlayerCareerState, rng: () => number, opp = `HS Opp ${state.week}`): HsGame {
+  const shoot = state.skills.shoot / 100;
+  const finish = state.skills.finish / 100;
+  const fga = 8 + Math.floor(rng() * 8);
+  const tpa = Math.round(fga * (0.25 + shoot * 0.2));
+  const tpm = Math.min(tpa, Math.round(tpa * (0.28 + shoot * 0.25)));
+  const fgm = Math.min(fga, tpm + Math.round((fga - tpa) * (0.4 + finish * 0.3)));
+  const fta = Math.round(2 + rng() * 6);
+  const ftm = Math.min(fta, Math.round(fta * (0.7 + state.skills.iq / 400)));
+  const pts = 2 * (fgm - tpm) + 3 * tpm + ftm;
   return {
-    week: state.week, opp: `HS Opp ${state.week}`, min: 28 + Math.floor(rng() * 8),
+    week: state.week, opp, min: 28 + Math.floor(rng() * 8),
     pts, reb: Math.round(2 + rng() * 6), ast: Math.round(1 + rng() * 5), stl: Math.floor(rng() * 3), blk: Math.floor(rng() * 2),
-    fgm, fga, tpm: Math.floor(fgm * 0.3), tpa: Math.round(fga * 0.35), ftm: Math.round(pts * 0.15), fta: Math.round(pts * 0.2),
-    grade: pts >= 22 ? "A" : pts >= 16 ? "B" : pts >= 10 ? "C" : "D",
+    fgm, fga, tpm, tpa, ftm, fta,
+    grade: pts >= 24 ? "A+" : pts >= 20 ? "A" : pts >= 16 ? "B" : pts >= 10 ? "C" : "D",
   };
 }
 
-function generateOffers(state: PlayerCareerState): Offer[] {
+function generateOffers(state: PlayerCareerState, rng: () => number): Offer[] {
   const pool = TEAMS.filter((t) => t.prestige >= (state.stars >= 5 ? 70 : state.stars >= 4 ? 58 : 45));
   const picks = pool.sort(() => Math.random() - 0.5).slice(0, 4 + state.stars);
   return picks.map((t) => ({
@@ -108,25 +113,30 @@ function generateOffers(state: PlayerCareerState): Offer[] {
 }
 
 export function advanceHsWeek(state: PlayerCareerState, live = false): PlayerCareerState {
-  if (state.week > HS_WEEKS || state.committedTo) return state;
+  if (state.week > HS_WEEKS) return state;
   const rng = mulberry32(state.seed ^ (state.week * 997));
   const game = simGame(state, rng);
   let next: PlayerCareerState = { ...state, games: [...state.games, game], energy: Math.max(40, state.energy - 10), week: state.week + 1 };
   next = rankBoard(next);
   if (next.week % 2 === 0 || next.stars >= 4) {
-    const fresh = generateOffers(next).filter((o) => !next.offers.some((x) => x.teamId === o.teamId));
+    const fresh = generateOffers(next, rng).filter((o) => !next.offers.some((x) => x.teamId === o.teamId));
     next = { ...next, offers: [...next.offers, ...fresh].slice(0, 12) };
   }
   return next;
 }
 
 export function visitSchool(state: PlayerCareerState, teamId: string): PlayerCareerState {
-  if (state.visitsLeft <= 0) return state;
+  const offer = state.offers.find((o) => o.teamId === teamId);
+  if (state.visitsLeft <= 0 || !offer || offer.visited) return state;
   return {
     ...state,
     visitsLeft: state.visitsLeft - 1,
     offers: state.offers.map((o) => o.teamId === teamId ? { ...o, visited: true, interest: Math.min(99, o.interest + 8) } : o),
   };
+}
+
+export function callCoach(state: PlayerCareerState, teamId: string): PlayerCareerState {
+  return { ...state, offers: state.offers.map((o) => o.teamId === teamId ? { ...o, interest: Math.min(99, o.interest + 4) } : o) };
 }
 
 export function negotiateNil(state: PlayerCareerState, teamId: string, ask: number): { state: PlayerCareerState; result: string } {

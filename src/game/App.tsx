@@ -43,12 +43,9 @@ import { ViewError } from "@/components/game/error-bound";
 import { AppFrame } from "@/components/game/app-frame";
 import { SplashLogo } from "@/components/game/splash-logo";
 
-function PlayerGate({ onExit }: { onExit: () => void }) {
-  return <PlayerCareerApp onExit={onExit} />;
-}
-
 export function GameApp({ start }: { start?: string } = {}) {
   const [showSplash, setShowSplash] = useState(true);
+  const [playerMode, setPlayerMode] = useState(start === "player");
   const { hydrate, starting, busy, namesStamp, cancelStart } = useGame();
   void namesStamp;
   useEffect(() => {
@@ -61,6 +58,11 @@ export function GameApp({ start }: { start?: string } = {}) {
     navigator.serviceWorker.register("/dribble-sw.js").catch(() => {});
   }, []);
   useEffect(() => {
+    const onPlayer = () => setPlayerMode(true);
+    window.addEventListener("dribble:player-mode", onPlayer);
+    return () => window.removeEventListener("dribble:player-mode", onPlayer);
+  }, []);
+  useEffect(() => {
     window.__dribbleApply = applyMenuGo;
     const queued = armMenu();
     if (start) applyMenuGo(start);
@@ -71,7 +73,8 @@ export function GameApp({ start }: { start?: string } = {}) {
   }, [start]);
 
   if (showSplash) return <SplashLogo onDone={() => setShowSplash(false)} />;
-  if (start === "player") return <PlayerCareerApp onExit={() => { window.location.href = "/"; }} />;
+  if (playerMode) return <PlayerCareerApp onExit={() => { setPlayerMode(false); window.history.replaceState({}, "", "/"); }} />;
+  
   const spin = starting ? "Loading" : busy;
   const spinDetail = starting
     ? "365 teams. One job. This takes a few seconds."

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-career/types";
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
-import { advanceHsWeek, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
+import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
+import { clearPlayerCareer } from "@/game/player-career/persist";
 import { loadPlayerCareer, savePlayerCareer } from "@/game/player-career/persist";
 
 const POS: Pos[] = ["PG", "SG", "SF", "PF", "C"];
@@ -47,9 +48,12 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
       <header style={{ padding: "0.75rem 1rem", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <strong>{state.first} {state.last}</strong> · {state.pos} · {state.ovr} OVR · {state.stars}★
-          <div style={{ fontSize: 13, color: "#9aa7bd" }}>#{state.rank} · Week {state.week}/14 · {ppg} PPG · Energy {state.energy}</div>
+          <div style={{ fontSize: 13, color: "#9aa7bd" }}>#{state.rank} · Week {Math.min(state.week, 14)}/14 · {ppg} PPG · Energy {state.energy}</div>
         </div>
-        <button type="button" onClick={onExit} style={{ background: "none", border: 0, color: "#8ab4f8" }}>Exit</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => { if (confirm("Start over?")) { clearPlayerCareer(); setState(null); } }} style={{ background: "none", border: 0, color: "#9aa7bd" }}>Start Over</button>
+          <button type="button" onClick={onExit} style={{ background: "none", border: 0, color: "#8ab4f8" }}>Exit</button>
+        </div>
       </header>
       <nav style={{ display: "flex", gap: 8, padding: "0.5rem 1rem" }}>
         {(["week", "board", "offers", "card"] as const).map((t) => (
@@ -75,7 +79,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
           <div>
             <p>Your rank: #{state.rank} {state.rank < state.prevRank ? `▲ ${state.prevRank - state.rank}` : state.rank > state.prevRank ? `▼ ${state.rank - state.prevRank}` : ""}</p>
             <ul style={{ listStyle: "none", padding: 0, fontSize: 14 }}>
-              {state.rivals.slice(0, 20).map((r) => (
+              {[...state.rivals].sort((a, b) => a.rank - b.rank).slice(0, 25).map((r) => (
                 <li key={r.id} style={{ padding: "4px 0", borderBottom: "1px solid #1e293b", background: r.rank === state.rank ? "#1e3a5f" : "transparent" }}>
                   #{r.rank} {r.first} {r.last} · {r.pos} · {r.ovr} · {r.stars}★
                 </li>
@@ -91,7 +95,9 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
                 <strong>{schoolName(o.teamId)}</strong> · {o.role} · Interest {o.interest}% · NIL ${o.nil}K
                 <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
                   <button type="button" onClick={() => setState(visitSchool(state, o.teamId))} style={btn}>Visit ({state.visitsLeft})</button>
-                  <button type="button" onClick={() => setState(negotiateNil(state, o.teamId, Math.round(o.nil * 1.2)).state)} style={btn}>Ask +20%</button>
+                  <button type="button" onClick={() => { const r = negotiateNil(state, o.teamId, Math.round(o.nil * 1.15)); setState(r.state); alert(r.result); }} style={btn}>+15%</button>
+                  <button type="button" onClick={() => { const r = negotiateNil(state, o.teamId, Math.round(o.nil * 1.3)); setState(r.state); alert(r.result); }} style={btn}>+30%</button>
+                  <button type="button" onClick={() => setState(callCoach(state, o.teamId))} style={btn}>Call</button>
                   {!state.committedTo && <button type="button" onClick={() => setState(commitToSchool(state, o.teamId))} style={btn}>Commit</button>}
                 </div>
               </div>

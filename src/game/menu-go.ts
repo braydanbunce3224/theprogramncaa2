@@ -13,6 +13,7 @@ export function applyMenuGo(go: string | null | undefined) {
   else if (go === "continue") st.continueSave();
   else if (go === "tutorial") st.showTutorial();
   else if (go === "daily") st.setView("daily");
+  else if (go === "player") window.dispatchEvent(new CustomEvent("dribble:player-mode", { detail: true }));
 }
 
 if (typeof window !== "undefined") {
