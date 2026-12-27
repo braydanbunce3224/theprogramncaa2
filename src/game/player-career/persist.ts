@@ -23,3 +23,18 @@ export function hasPlayerCareer(): boolean {
 export function clearPlayerCareer() {
   localStorage.removeItem(KEY);
 }
+
+const WORLD_KEY = "dribble-player-career-world-v1";
+
+export function saveCollegeWorld(w: unknown) {
+  try { localStorage.setItem(WORLD_KEY, JSON.stringify(w)); } catch { /* ignore */ }
+}
+export function loadCollegeWorld(): unknown | null {
+  try {
+    const raw = localStorage.getItem(WORLD_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+export function clearCollegeWorld() {
+  try { localStorage.removeItem(WORLD_KEY); } catch { /* ignore */ }
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-career/types";
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
 import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
-import { clearPlayerCareer } from "@/game/player-career/persist";
+import { clearPlayerCareer, clearCollegeWorld, loadCollegeWorld, saveCollegeWorld } from "@/game/player-career/persist";
 import { enrollInCollege, schoolLabel } from "@/game/player-career/college";
 import { CollegePhoneApp } from "@/components/player-career/CollegePhoneApp";
 import type { GameState } from "@/game/types";
@@ -17,10 +17,23 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<"week" | "board" | "offers" | "card">("week");
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills });
 
-  useEffect(() => { const s = loadPlayerCareer(); if (s) setState(s); }, []);
+  useEffect(() => {
+    const s = loadPlayerCareer();
+    if (s) setState(s);
+    const w = loadCollegeWorld();
+    if (w) setWorld(w as GameState);
+  }, []);
   useEffect(() => { if (state) savePlayerCareer(state); }, [state]);
+  useEffect(() => { if (world) saveCollegeWorld(world); }, [world]);
+  useEffect(() => {
+    if (state?.phase === "college" && !world && state.committedTo) {
+      const r = enrollInCollege(state);
+      setState(r.career);
+      setWorld(r.world);
+    }
+  }, [state, world]);
 
-  if (state?.phase === "college" && world) return <CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} />;
+  if (state?.phase === "college" && world) return <CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} onReset={() => { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); }} />;
 
   if (!state) {
     const spent = Object.values(form.skills).reduce((n, v) => n + (v - BASE_SKILL), 0);
@@ -64,7 +77,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
           <div style={{ fontSize: 13, color: "#9aa7bd" }}>#{state.rank} · Week {Math.min(state.week, 14)}/14 · {ppg} PPG · Energy {state.energy}</div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={() => { if (confirm("Start over?")) { clearPlayerCareer(); setState(null); } }} style={{ background: "none", border: 0, color: "#9aa7bd" }}>Start Over</button>
+          <button type="button" onClick={() => { if (confirm("Start over?")) { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); } }} style={{ background: "none", border: 0, color: "#9aa7bd" }}>Start Over</button>
           <button type="button" onClick={onExit} style={{ background: "none", border: 0, color: "#8ab4f8" }}>Exit</button>
         </div>
       </header>
@@ -88,6 +101,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
             {state.committedTo && (
               <div style={{ marginTop: 16, padding: 12, border: "1px solid #3b6ea5", borderRadius: 8 }}>
                 <p>Committed to {schoolName(state.committedTo)}.</p>
+                {state.week <= 14 && <button type="button" onClick={() => { let s = state; for (let i = 0; i < 20 && s.week <= 14; i++) s = advanceHsWeek(s); setState(s); }} style={btn}>Sim Rest of HS Season</button>}
                 {state.week > 14 && (
                   <button type="button" onClick={() => { const r = enrollInCollege(state); setState(r.career); setWorld(r.world); }} style={btn}>Start Freshman Season at {schoolName(state.committedTo)} ›</button>
                 )}
@@ -105,9 +119,9 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
           <div>
             <p>Your rank: #{state.rank} {state.rank < state.prevRank ? `▲ ${state.prevRank - state.rank}` : state.rank > state.prevRank ? `▼ ${state.rank - state.prevRank}` : ""}</p>
             <ul style={{ listStyle: "none", padding: 0, fontSize: 14 }}>
-              {[...state.rivals].sort((a, b) => a.rank - b.rank).slice(0, 25).map((r) => (
-                <li key={r.id} style={{ padding: "4px 0", borderBottom: "1px solid #1e293b", background: r.rank === state.rank ? "#1e3a5f" : "transparent" }}>
-                  #{r.rank} {r.first} {r.last} · {r.pos} · {r.ovr} · {r.stars}★
+              {[...state.rivals, { id: "user", first: state.first, last: state.last, pos: state.pos, ovr: state.ovr, stars: state.stars, rank: state.rank, isUser: true }].sort((a, b) => a.rank - b.rank).map((r) => (
+                <li key={r.id} style={{ padding: "4px 0", borderBottom: "1px solid #1e293b", background: (r as any).isUser ? "#1e3a5f" : "transparent", outline: (r as any).isUser ? "1px solid #f5c16c" : "none" }}>
+                  #{r.rank} {r.first} {r.last} · {r.pos} · {r.ovr} · {r.stars}★ {(r as any).isUser ? "YOU" : ""}
                 </li>
               ))}
             </ul>
