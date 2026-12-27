@@ -5,9 +5,9 @@ export type Archetype = "Sharpshooter" | "Slasher" | "Lock Defender" | "Floor Ge
 export interface HsGame {
   week: number;
   opp: string;
-  teamPts: number;
-  oppPts: number;
-  won: boolean;
+  teamPts?: number;
+  oppPts?: number;
+  won?: boolean;
   min: number;
   pts: number;
   reb: number;

@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 91;
+export const BUILD = 92;
 
 export const CHANGELOG = [
+  "Build 92: full HS box scores, game log, polished Top 150, creation height and state.",
   "Build 91: college world persists, full phone tables, HS board highlights you.",
   "Build 90: Player Career college smartphone — rankings, kPOY, leaders, mock draft.",
   "Build 89: Player Career (Beta) — creation clamps, HS scores, highlighted board, college enroll.",

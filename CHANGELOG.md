@@ -1,3 +1,7 @@
+# Build 92
+
+- High school games show full box scores and a game-by-game log. Top 150 highlights you with Jump to Me, filters, and search. Creation has height and home state.
+
 # Build 91
 
 - College world saves separately and reloads into the phone. HS Top 150 highlights you. Phone apps use real tables.
