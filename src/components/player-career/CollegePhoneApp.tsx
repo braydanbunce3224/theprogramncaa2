@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import type { GameState, LeaderRow, RecapPlayer } from "@/game/types";
 import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
+import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
 import { goOffseason, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
 import { TEAM_BY_ID } from "@/game/teams";
 
-type AppId = "home" | "games" | "rankings" | "kpoy" | "leaders" | "draft";
+type AppId = "home" | "gameday" | "gym" | "games" | "rankings" | "kpoy" | "leaders" | "draft" | "settings";
 type RankTab = "ap" | "net" | "kp";
 type LeadCat = "pts" | "reb" | "ast" | "fg" | "three";
 type GameTab = "boxes" | "schedule" | "roster";
@@ -29,6 +30,9 @@ export function CollegePhoneApp({
   const [q, setQ] = useState("");
   const [openBox, setOpenBox] = useState<string | null>(null);
   const [showHs, setShowHs] = useState(false);
+  const [energy, setEnergy] = useState(85);
+  const [toast, setToast] = useState("");
+  const [guide, setGuide] = useState(false);
   const data = useMemo(() => phoneData(world, career.collegePlayerId ?? "pc-user"), [world, career.collegePlayerId]);
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
   const rec = world.teams[world.playerTeamId];
@@ -70,8 +74,39 @@ export function CollegePhoneApp({
           <button type="button" onClick={onReset} style={link}>Reset</button>
           <button type="button" onClick={onExit} style={link}>Exit</button>
         </div>
-        <main style={{ flex: 1, overflow: "auto", padding: 14, background: "#0b1220" }}>
+        <main style={{ flex: 1, overflow: "auto", padding: 14, background: "linear-gradient(160deg, #070d1b, #0e1e3a 55%, #091428)" }}>
+          {app !== "home" && <button type="button" onClick={() => setApp("home")} style={link}>‹ Home</button>}
           {app === "home" && (
+            <section>
+              <div style={{ background: "rgba(17,27,46,0.82)", border: "1px solid #1e3354", borderRadius: 16, padding: 12, marginBottom: 14 }}>
+                <strong>Team & Media</strong>
+                <p style={{ margin: "6px 0 0", fontSize: 13 }}>{next ? `Next: ${teamName(next.homeId === world.playerTeamId ? next.awayId : next.homeId)}` : "No game scheduled"} · KP {myKp ? `#${myKp.rank}` : "—"} · kPOY #{data.kpoy.userRow?.rank ?? "—"} · Draft {data.draft.pick ? `#${data.draft.pick}` : data.draft.band}</p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                {([["gameday", "Game Day", "#1d4ed8"], ["gym", "Gym", "#047857"], ["games", "Games", "#4338ca"], ["rankings", "Rankings", "#b45309"], ["kpoy", "kPOY", "#7c3aed"], ["leaders", "Leaders", "#0e7490"], ["draft", "Draft", "#be123c"], ["settings", "Settings", "#334155"]] as [AppId, string, string][]).map(([id, label, color]) => (
+                  <button key={id} type="button" onClick={() => setApp(id)} style={{ background: "none", border: 0, color: "#f3f6fb", cursor: "pointer" }}>
+                    <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: color }}>{label[0]}</span>
+                    <span style={{ fontSize: 11 }}>{label}</span>
+                  </button>
+                ))}
+                <button type="button" onClick={() => setGuide(true)} style={{ background: "none", border: 0, color: "#f3f6fb", cursor: "pointer" }}>
+                  <span style={{ display: "grid", placeItems: "center", width: 58, height: 58, margin: "0 auto 6px", borderRadius: "50%", background: "#475569" }}>?</span>
+                  <span style={{ fontSize: 11 }}>Guide</span>
+                </button>
+              </div>
+              <p style={{ textAlign: "center", marginTop: 16, color: "#f5c16c" }}>{career.first} {career.last} · {career.pos} · {you?.ovr ?? career.ovr} OVR · NIL ${career.nilAgreed ?? 0}K</p>
+            </section>
+          )}
+          {app === "gym" && (
+            <section>
+              {toast && <p style={card}>{toast}</p>}
+              <p>Energy {energy}</p>
+              {(["shoot", "finish", "defense", "iq"] as const).map((k) => <div key={k} style={{ marginBottom: 8 }}><span>{k} {you?.skills[k] ?? 0}/99</span><div style={{ height: 6, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${you?.skills[k] ?? 0}%`, height: "100%", background: "#34d399", borderRadius: 99 }} /></div></div>)}
+              {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" disabled={energy < 20 || (you?.skills[k] ?? 0) >= 99} onClick={() => { if (!you) return; const before = you.skills[k]; train(k); setEnergy((e) => e - 20); setToast(`+1 ${k} (${before} → ${before + 1})`); setTimeout(() => setToast(""), 2500); }} style={btn}>Train {k}</button>)}
+            </section>
+          )}
+          {app === "settings" && <section><p>{career.first} {career.last} · {career.highSchool || "High school"}</p><button type="button" onClick={onReset} style={btn}>Reset Career</button><button type="button" onClick={onExit} style={btn}>Back to Title</button></section>}
+          {app === "gameday" && (
             <section>
               <div style={card}>
                 <h2 style={{ margin: "0 0 4px" }}>{career.first} {career.last}</h2>
@@ -85,8 +120,8 @@ export function CollegePhoneApp({
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
                 {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" onClick={() => train(k)} style={btn}>Train {k}</button>)}
-                <button type="button" onClick={() => onWorld(simGame(world))} style={btn}>Sim Next Game</button>
-                <button type="button" onClick={() => onWorld(simWeek(world))} style={btn}>Sim Week</button>
+                <button type="button" onClick={() => { onWorld(simGame(world)); setEnergy((e) => Math.min(100, e + 35)); }} style={btn}>Sim Next Game</button>
+                <button type="button" onClick={() => { onWorld(simWeek(world)); setEnergy((e) => Math.min(100, e + 35)); }} style={btn}>Sim Week</button>
               </div>
               {next && <div style={card}>Next: {next.homeId === world.playerTeamId ? "vs" : "@"} {teamName(next.homeId === world.playerTeamId ? next.awayId : next.homeId)}</div>}
               {mine.at(-1) && <div style={card}>Last: {mine.at(-1)!.homeScore}-{mine.at(-1)!.awayScore} vs {teamName(mine.at(-1)!.homeId === world.playerTeamId ? mine.at(-1)!.awayId : mine.at(-1)!.homeId)}</div>}
@@ -198,11 +233,12 @@ export function CollegePhoneApp({
           )}
         </main>
         <nav style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", borderTop: "1px solid #1e3354", background: "#0e1728" }}>
-          {([["home", "Home"], ["games", "Games"], ["rankings", "Ranks"], ["kpoy", "kPOY"], ["leaders", "Leaders"], ["draft", "Draft"]] as [AppId, string][]).map(([id, label]) => (
+          {([["home", "Home"], ["gameday", "Game"], ["gym", "Gym"], ["games", "Boxes"], ["rankings", "Ranks"], ["draft", "Draft"]] as [AppId, string][]).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setApp(id)} style={{ ...dock, background: app === id ? "#163252" : "transparent", color: app === id ? "#f5c16c" : "#f3f6fb" }}>{label}</button>
           ))}
         </nav>
       </div>
+      {guide && <PlayerTutorialModal onClose={() => setGuide(false)} />}
     </div>
   );
 }

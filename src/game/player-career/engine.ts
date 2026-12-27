@@ -88,15 +88,15 @@ function avg(games: HsGame[], k: keyof HsGame): number {
 }
 
 export function trainSkill(state: PlayerCareerState, skill: keyof Skills): PlayerCareerState {
-  if (state.energy < 15 || state.pointsLeft <= 0) return state;
+  if (state.energy < 15 || state.pointsLeft <= 0 || state.skills[skill] >= 90) return state;
   const gain = state.skills[skill] >= 75 ? 1 : 2;
-  const skills = { ...state.skills, [skill]: Math.min(82, state.skills[skill] + gain) };
+  const skills = { ...state.skills, [skill]: Math.min(90, state.skills[skill] + gain) };
   const ovr = ovrFrom(skills, state.pos);
   return { ...state, skills, ovr, stars: starsFrom(ovr), energy: state.energy - 15, pointsLeft: state.pointsLeft - 1 };
 }
 
 export function rest(state: PlayerCareerState): PlayerCareerState {
-  return { ...state, energy: Math.min(100, state.energy + 25), skills: { ...state.skills, iq: Math.min(82, state.skills.iq + 1) } };
+  return { ...state, energy: Math.min(100, state.energy + 25), skills: { ...state.skills, iq: Math.min(90, state.skills.iq + 1) } };
 }
 
 function simGame(state: PlayerCareerState, rng: () => number, opp = `HS Opp ${state.week}`): HsGame {

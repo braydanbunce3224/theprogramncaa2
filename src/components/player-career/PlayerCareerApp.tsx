@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { HsGame, PlayerCareerState, Pos, Skills, Archetype } from "@/game/player-career/types";
 import { BASE_SKILL, START_BUDGET } from "@/game/player-career/types";
-import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
+import { advanceHsWeek, callCoach, commitToSchool, createPlayerCareer, negotiateNil, rest, schoolName, trainSkill, visitSchool } from "@/game/player-career/engine";
+import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
 import { clearPlayerCareer, clearCollegeWorld, loadCollegeWorld, saveCollegeWorld, loadPlayerCareer, savePlayerCareer } from "@/game/player-career/persist";
 import { enrollInCollege, schoolLabel } from "@/game/player-career/college";
 import { CollegePhoneApp } from "@/components/player-career/CollegePhoneApp";
@@ -31,6 +32,14 @@ function scoreOf(g: HsGame) {
   const opp = g.oppPts ?? team - (wonOf(g) ? 6 : -4);
   return { team, opp };
 }
+function closeGuide(set: (v: boolean) => void) {
+  localStorage.setItem("dribble-player-career-seen-tutorial-v1", "1");
+  set(false);
+}
+function flash(set: (v: string) => void, msg: string) {
+  set(msg);
+  setTimeout(() => set(""), 2500);
+}
 function avg(games: HsGame[], key: keyof HsGame) {
   if (!games.length) return 0;
   return games.reduce((n, g) => n + Number(g[key] ?? 0), 0) / games.length;
@@ -45,6 +54,8 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<"week" | "board" | "offers" | "card">("week");
   const [posFilter, setPosFilter] = useState<"All" | Pos>("All");
   const [search, setSearch] = useState("");
+  const [toast, setToast] = useState("");
+  const [guide, setGuide] = useState(() => !localStorage.getItem("dribble-player-career-seen-tutorial-v1"));
   const [form, setForm] = useState({ first: "Alex", last: "Rivera", pos: "SG" as Pos, height: 77, homeState: "CA", archetype: "Sharpshooter" as Archetype, skills: { shoot: 62, finish: 58, defense: 56, iq: 60 } as Skills, highSchool: "Central High" });
 
   useEffect(() => {
@@ -64,7 +75,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
   }, [state, world]);
 
   if (state?.phase === "college" && world) {
-    return <CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} onReset={() => { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); }} />;
+    return <><CollegePhoneApp career={state} world={world} onWorld={setWorld} onExit={onExit} onReset={() => { clearPlayerCareer(); clearCollegeWorld(); setState(null); setWorld(null); }} />{guide && <PlayerTutorialModal onClose={() => closeGuide(setGuide)} />}</>;
   }
 
   if (!state) {
@@ -73,6 +84,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
     const preview = previewOvr(form.skills, form.pos);
     return (
       <div style={{ minHeight: "100dvh", background: "#0b1220", color: "#f3f6fb", padding: "1.25rem", fontFamily: "system-ui, sans-serif" }}>
+        {guide && <PlayerTutorialModal onClose={() => closeGuide(setGuide)} />}
         <button type="button" onClick={onExit} style={link}>← Back to Title</button>
         <h1 style={{ fontSize: 28, margin: "0 0 0.5rem" }}>Create Player</h1>
         <p style={{ color: "#9aa7bd" }}>Use all 40 points. Projected {preview.ovr} OVR · {preview.stars}★</p>
@@ -123,6 +135,7 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
 
   return (
     <div style={{ minHeight: "100dvh", background: "#0b1220", color: "#f3f6fb", fontFamily: "system-ui, sans-serif" }}>
+      {guide && <PlayerTutorialModal onClose={() => closeGuide(setGuide)} />}
       <header style={{ padding: "0.75rem 1rem", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between" }}>
         <div>
           <strong>{state.first} {state.last}</strong> · {state.highSchool || "Central High"} · {state.pos} · {state.ovr} OVR · {state.stars}★
@@ -140,10 +153,17 @@ export function PlayerCareerApp({ onExit }: { onExit: () => void }) {
         {tab === "week" && (
           <div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-              {(["shoot", "finish", "defense", "iq"] as const).map((k) => <button key={k} type="button" onClick={() => setState(trainSkill(state, k))} style={btn}>Train {k}</button>)}
-              <button type="button" onClick={() => setState({ ...state, energy: Math.min(100, state.energy + 25) })} style={btn}>Rest</button>
+              {(["shoot", "finish", "defense", "iq"] as const).map((k) => {
+                const blocked = state.energy < 15 ? "Need 15 Energy" : state.skills[k] >= 90 ? "Maxed" : state.pointsLeft <= 0 ? "No sessions" : "";
+                return <button key={k} type="button" disabled={!!blocked} title={blocked} onClick={() => { const before = state.skills[k]; const next = trainSkill(state, k); if (next.skills[k] !== before) flash(setToast, `+${next.skills[k] - before} ${k} (${before} → ${next.skills[k]}) · OVR ${next.ovr}`); setState(next); }} style={btn}>Train {k}{blocked ? ` · ${blocked}` : ""}</button>;
+              })}
+              <button type="button" onClick={() => { setState(rest(state)); flash(setToast, "+25 Energy · +1 IQ"); }} style={btn}>Rest</button>
               <button type="button" onClick={() => setState(advanceHsWeek(state))} style={btn}>Sim Week</button>
+              <button type="button" onClick={() => setGuide(true)} style={btn}>? Guide</button>
             </div>
+            <p>Energy {state.energy} · Sessions left {state.pointsLeft}</p>
+            {(["shoot", "finish", "defense", "iq"] as const).map((k) => <div key={k} style={{ marginBottom: 6 }}><span>{k} {state.skills[k]}/99</span><div style={{ height: 6, background: "#1e293b", borderRadius: 99 }}><div style={{ width: `${state.skills[k]}%`, height: "100%", background: "#3b6ea5", borderRadius: 99 }} /></div></div>)}
+            {toast && <p style={{ background: "#163252", border: "1px solid #f5c16c", borderRadius: 8, padding: 8 }}>{toast}</p>}
             {last && <LastGame g={last} />}
             <Averages wins={wins} losses={losses} ppg={ppg} rpg={rpg} apg={apg} spg={spg} bpg={bpg} fg={fg} tp={tp} ft={ft} />
             <GameLog games={games} />

@@ -1,3 +1,7 @@
+# Build 94
+
+- Train and Rest show live skill bars and instant feedback. A 4-step tutorial opens once and from Guide. College opens to a circular app grid.
+
 # Build 93
 
 - Name your high school. League opponents replace generic names. College phone has clickable box scores, schedule, roster, rankings, training, and next-season advance.
