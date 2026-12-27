@@ -1,3 +1,7 @@
+# Build 99
+
+- Selection Sunday says they are rolling out the bracket. Player Career offseason has NIL renegotiation, a transfer portal, and a 60-pick pro draft with a career legacy card.
+
 # Build 98
 
 - Training shows inline buttons, animated bars, and green +1/+2 badges. Sim Week and Play Live share showcases, playoffs, offers, and coach texts. College phone has SVG icons, full KenPom columns, and a class year that advances.

@@ -4,6 +4,7 @@ import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
 import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
 import { goOffseason, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
+import { declareForDraft, negotiateRenewal, portalOffers, renewalOffer, transferToSchool } from "@/game/player-career/college";
 import { TEAM_BY_ID } from "@/game/teams";
 
 type AppId = "home" | "gameday" | "gym" | "games" | "rankings" | "kpoy" | "leaders" | "draft" | "settings";
@@ -35,6 +36,9 @@ export function CollegePhoneApp({
   const [toast, setToast] = useState("");
   const [deltaSkill, setDeltaSkill] = useState("");
   const [guide, setGuide] = useState(false);
+  const [offTab, setOffTab] = useState<"nil" | "portal" | "draft">("nil");
+  const [draftCard, setDraftCard] = useState(career.draftOutcome ?? null);
+  const [nilNote, setNilNote] = useState("");
   const data = useMemo(() => phoneData(world, career.collegePlayerId ?? "pc-user"), [world, career.collegePlayerId]);
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
   const rec = world.teams[world.playerTeamId];
@@ -140,11 +144,47 @@ export function CollegePhoneApp({
               {mine.at(-1) && <div style={card}>Last: {mine.at(-1)!.homeScore}-{mine.at(-1)!.awayScore} vs {teamName(mine.at(-1)!.homeId === world.playerTeamId ? mine.at(-1)!.awayId : mine.at(-1)!.homeId)}</div>}
               {world.phase === "offseason" && (
                 <div style={card}>
-                  <strong>Season recap</strong>
-                  <p>{teamName(world.playerTeamId)} {rec?.wins ?? 0}-{rec?.losses ?? 0}</p>
-                  {(career.collegeYear ?? 1) < 4
-                    ? <button type="button" onClick={advanceYear} style={btn}>Advance to Next Season</button>
-                    : <p>Career complete.</p>}
+                  <strong>Offseason Decision</strong>
+                  <p>{teamName(world.playerTeamId)} {rec?.wins ?? 0}-{rec?.losses ?? 0} · {you?.ovr ?? career.ovr} OVR</p>
+                  {draftCard ? (
+                    <div>
+                      <h3>Draft Night & Career Legacy</h3>
+                      <p>{draftCard.drafted ? `Round ${draftCard.round} · Pick #${draftCard.pick}` : "Undrafted Free Agent"}</p>
+                      <p>{draftCard.proTeam} · {draftCard.contract}</p>
+                      <p>{career.first} {career.last} · {teamName(world.playerTeamId)} · {yearLabel} · {you?.ovr ?? career.ovr} OVR · NIL ${career.totalNilEarned ?? career.nilAgreed ?? 0}K {career.stateChamp && "🏆 State Champion"}</p>
+                      <button type="button" onClick={onReset} style={btn}>Start New Career</button>
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "8px 0" }}>
+                        {(career.collegeYear ?? 1) < 4 && <button type="button" onClick={() => setOffTab("nil")} style={btn}>Re-Negotiate NIL</button>}
+                        {(career.collegeYear ?? 1) < 4 && <button type="button" onClick={() => setOffTab("portal")} style={btn}>Enter Portal</button>}
+                        <button type="button" onClick={() => setOffTab("draft")} style={btn}>Declare for Draft</button>
+                      </div>
+                      {nilNote && <p>{nilNote}</p>}
+                      {offTab === "nil" && you && (career.collegeYear ?? 1) < 4 && (
+                        <div>
+                          <p>Renewal offer: ${renewalOffer(career, world, you)}K</p>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); onCareer?.({ ...career, nilAgreed: base, totalNilEarned: (career.totalNilEarned ?? 0) + base }); advanceYear(); }} style={btn}>Accept & Return</button>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.15, career.seed); setNilNote(r.note); if (r.accepted) { onCareer?.({ ...career, nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); advanceYear(); } }} style={btn}>Ask +15%</button>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.3, career.seed); setNilNote(r.note); if (r.accepted) { onCareer?.({ ...career, nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); advanceYear(); } }} style={btn}>Ask +30%</button>
+                        </div>
+                      )}
+                      {offTab === "portal" && you && (career.collegeYear ?? 1) < 4 && (
+                        <div>
+                          {portalOffers(career, world, you).map((o) => (
+                            <div key={o.teamId} style={{ marginBottom: 8 }}>
+                              <span>{o.name} · {o.role} · ${o.nil}K</span>
+                              <button type="button" onClick={() => { const r = transferToSchool(career, world, o.teamId, o.nil); onCareer?.(r.career); onWorld(r.world); }} style={btn}>Commit & Transfer</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {offTab === "draft" && you && (
+                        <button type="button" onClick={() => { const outcome = declareForDraft(career, world, you); setDraftCard(outcome); onCareer?.({ ...career, draftOutcome: outcome }); }} style={btn}>Declare for Pro Draft</button>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
               <p style={{ color: "#9aa7bd", fontSize: 13 }}>Week {world.week} · {world.phase}</p>

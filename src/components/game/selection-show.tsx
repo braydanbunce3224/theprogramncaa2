@@ -64,7 +64,7 @@ export function SelectionShow() {
         </div>
         {card.kind === "intro" && (
           <div className="sel-beat" key="intro">
-            <h1 className="sel-title">The committee is walking the bracket out.</h1>
+            <h1 className="sel-title">They're rolling out the bracket.</h1>
             <p className="sel-copy">
               {state.season >= 2026
                 ? "Opening round first. Twelve games, then the bracket is 64. Your name comes up when it comes up."
@@ -76,7 +76,7 @@ export function SelectionShow() {
         {card.kind === "r64" && <RoundGame key={`${card.region}-${card.top.seed}`} card={card} state={state} youId={youId} />}
         {card.kind === "you" && (
           <div className="sel-beat sel-envelope" key="you">
-            <p className="sel-kicker">Your envelope</p>
+            <p className="sel-kicker">Your spot on the bracket</p>
             <h1 className="sel-title">
               {marchCall(state, youId)}
             </h1>
@@ -89,7 +89,7 @@ export function SelectionShow() {
       </div>
       <div className="sel-actions">
         <button type="button" className="sel-btn" {...bindTap(next)}>
-          {card.kind === "intro" ? "Open the first envelope" : card.kind === "you" ? "See the bracket" : yours ? "That's us. Next game" : "Next game"}
+          {card.kind === "intro" ? "Roll out the bracket" : card.kind === "you" ? "See the bracket" : yours ? "That's us. Next game" : "Next game"}
         </button>
         {card.kind !== "you" && !quiet && (
           <button type="button" className="sel-skip" {...bindTap(() => setPlaying((p) => !p))}>

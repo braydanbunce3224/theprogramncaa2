@@ -74,6 +74,8 @@ export interface PlayerCareerState {
   visitsLeft: number;
   committedTo: string | null;
   nilAgreed: number | null;
+  totalNilEarned?: number;
+  draftOutcome?: { drafted: boolean; round?: 1 | 2; pick?: number; proTeam: string; contract: string };
   messages?: { id: string; week: number; from: string; text: string; read?: boolean }[];
   stateChamp?: boolean;
   pointsLeft: number;
