@@ -1,3 +1,7 @@
+# Build 100
+
+- Returning or transferring locks the next season schedule so games can be simmed immediately. NIL renewal persists into the next year. Senior offseason shows the draft button first.
+
 # Build 99
 
 - Selection Sunday says they are rolling out the bracket. Player Career offseason has NIL renegotiation, a transfer portal, and a 60-pick pro draft with a career legacy card.

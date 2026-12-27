@@ -78,7 +78,7 @@ export function portalOffers(career: PlayerCareerState, world: GameState, you: P
 
 export function transferToSchool(career: PlayerCareerState, world: GameState, newTeamId: string, newNil: number) {
   const nextYear = Math.min(4, (career.collegeYear ?? 1) + 1);
-  let nextWorld = startNextSeason(goOffseason(world));
+  let nextWorld = lockSchedule(startNextSeason(goOffseason(world)));
   const id = career.collegePlayerId ?? "pc-user";
   nextWorld = {
     ...nextWorld,

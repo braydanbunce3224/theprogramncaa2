@@ -3,7 +3,7 @@ import type { GameState, LeaderRow, RecapPlayer } from "@/game/types";
 import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
 import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialModal";
-import { goOffseason, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
+import { goOffseason, lockSchedule, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
 import { declareForDraft, negotiateRenewal, portalOffers, renewalOffer, transferToSchool } from "@/game/player-career/college";
 import { TEAM_BY_ID } from "@/game/teams";
 
@@ -58,17 +58,17 @@ export function CollegePhoneApp({
     onWorld({ ...world, players: world.players.map((p) => p.id === you.id ? { ...p, skills, ovr } : p) });
   }
 
-  function advanceYear() {
+  function advanceYear(overrides?: Partial<PlayerCareerState>) {
     if ((career.collegeYear ?? 1) >= 4) return;
     const nextYear = Math.min(4, (career.collegeYear ?? 1) + 1);
-    let nextWorld = startNextSeason(goOffseason(world));
+    let nextWorld = lockSchedule(startNextSeason(goOffseason(world)));
     const id = career.collegePlayerId ?? "pc-user";
     nextWorld = { ...nextWorld, players: nextWorld.players.map((p) => p.id === id ? { ...p, year: nextYear } : p) };
     if (!nextWorld.players.some((p) => p.id === id) && you) {
       nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...you, year: nextYear }] };
     }
     onWorld(nextWorld);
-    onCareer?.({ ...career, collegeYear: nextYear });
+    onCareer?.({ ...career, ...overrides, collegeYear: nextYear });
   }
 
   return (
@@ -165,9 +165,9 @@ export function CollegePhoneApp({
                       {offTab === "nil" && you && (career.collegeYear ?? 1) < 4 && (
                         <div>
                           <p>Renewal offer: ${renewalOffer(career, world, you)}K</p>
-                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); onCareer?.({ ...career, nilAgreed: base, totalNilEarned: (career.totalNilEarned ?? 0) + base }); advanceYear(); }} style={btn}>Accept & Return</button>
-                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.15, career.seed); setNilNote(r.note); if (r.accepted) { onCareer?.({ ...career, nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); advanceYear(); } }} style={btn}>Ask +15%</button>
-                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.3, career.seed); setNilNote(r.note); if (r.accepted) { onCareer?.({ ...career, nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); advanceYear(); } }} style={btn}>Ask +30%</button>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); advanceYear({ nilAgreed: base, totalNilEarned: (career.totalNilEarned ?? 0) + base }); }} style={btn}>Accept & Return</button>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.15, career.seed); setNilNote(r.note); if (r.accepted) advanceYear({ nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); }} style={btn}>Ask +15%</button>
+                          <button type="button" onClick={() => { const base = renewalOffer(career, world, you); const r = negotiateRenewal(base, 0.3, career.seed); setNilNote(r.note); if (r.accepted) advanceYear({ nilAgreed: r.finalNil, totalNilEarned: (career.totalNilEarned ?? 0) + r.finalNil }); }} style={btn}>Ask +30%</button>
                         </div>
                       )}
                       {offTab === "portal" && you && (career.collegeYear ?? 1) < 4 && (
@@ -180,7 +180,7 @@ export function CollegePhoneApp({
                           ))}
                         </div>
                       )}
-                      {offTab === "draft" && you && (
+                      {((career.collegeYear ?? 1) >= 4 || offTab === "draft") && you && (
                         <button type="button" onClick={() => { const outcome = declareForDraft(career, world, you); setDraftCard(outcome); onCareer?.({ ...career, draftOutcome: outcome }); }} style={btn}>Declare for Pro Draft</button>
                       )}
                     </>
