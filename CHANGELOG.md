@@ -1,3 +1,7 @@
+# Build 84
+
+- Guest teams and their players are purged on season rollover. proHistory archives even when the user has no draft-eligible players.
+
 # Build 83
 
 - Guest teams are filtered from CPU schedules and purged on rollover. proHistory archives when draft resolves. Box scores always sum to the team score.

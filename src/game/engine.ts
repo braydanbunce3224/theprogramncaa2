@@ -1992,6 +1992,7 @@ export function goOffseason(state: GameState): GameState {
 
 export function startNextSeason(state: GameState): GameState {
   if (draftWaiting(state)) state = settleDraft(state);
+  else if (!(state.proHistory ?? []).some((r) => r.season === state.season)) state = closeProClass(state);
   const review = state.contractReview;
   if (review && !review.resolved && (review.decision === "fire" || review.decision === "extend")) {
     console.warn(
