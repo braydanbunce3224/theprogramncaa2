@@ -5,9 +5,10 @@ import { pipelineMemoryLine } from "./recruit-depth";
 import { recentErrors } from "./diag";
 import { seasonSpan } from "./calendar";
 
-export const BUILD = 96;
+export const BUILD = 97;
 
 export const CHANGELOG = [
+  "Build 97: KentuckyRitchie joins the Burner, both superfans always post, game-by-game reactions.",
   "Build 96: Tbluntz24 pinned in the Burner, live toggles look clickable, Play Live only when opened.",
   "Build 95: Sim to Selection Sunday starts immediately, Tbluntz24 in the Burner, Play Live and messages.",
   "Build 94: training feedback, Player Career tutorial, phone home grid.",

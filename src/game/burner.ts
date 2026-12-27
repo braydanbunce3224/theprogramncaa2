@@ -175,6 +175,7 @@ const USERS: BurnerUser[] = [
   { id: "deadball", name: "dead_ball_danny", role: "regular", color: "#a8b5c4", flair: "" },
   { id: "ninja", name: "NinjaFightAll", role: "regular", color: "#0033a0", flair: "UK" },
   { id: "tbluntz", name: "Tbluntz24", role: "regular", color: "#5fa8ff", flair: "USU" },
+  { id: "ritchie", name: "KentuckyRitchie", role: "regular", color: "#3b82f6", flair: "UK" },
 ];
 
 const TBLUNTZ_LINES = [
@@ -194,6 +195,25 @@ const TBLUNTZ_LINES = [
   "Mountain West teams keep beating the teams you ranked and nobody updates the list.",
   "Aggies in blue. HURD in the front row. That is the picture.",
   "NET will catch up after the next road win. It always does, a week late.",
+];
+const RITCHIE_LINES = [
+  "Rupp is loud before tip. Big Blue Nation does not need a reason.",
+  "Banners are not decoration. They are the argument.",
+  "SEC nights in Lexington are a different temperature. Visitors feel it.",
+  "Five-stars do not fall into your lap. Kentucky goes and gets them.",
+  "Tbluntz24 can have The Spectrum. I'll take Rupp in February.",
+  "NinjaFightAll gets it. Kentucky is not a cute story. It is the standard.",
+  "Big Blue Nation does not do quiet. If you wanted quiet you picked the wrong school.",
+  "A Kentucky road win in the SEC is worth three of your brand-name wins.",
+  "Recruiting is not a mystery. The best players want the biggest stage.",
+  "Rupp at night is the picture. Everything else is a warm-up.",
+  "Tbluntz, your Aggies are fun. My Cats are the ones you measure against.",
+  "Banners talk. Everything else is a take.",
+  "Kentucky should be in every ranking conversation. If they are not, the list is wrong.",
+  "Big Blue Nation travels. That is not a rumor, that is the attendance sheet.",
+  "Five-star classes are not an accident. The program is the pitch.",
+  "Ninja, we agree on Kentucky. We can fight about everything else.",
+  "SEC basketball in March is a different sport. Lexington is ready for it.",
 ];
 const NINJA_LINES = [
   "Kentucky is different. Always has been. If you don't get that, you're not watching.",
@@ -1021,7 +1041,7 @@ const JUMP_WHY_SOFT = [
 ];
 
 function rngFor(state: GameState, key: string) {
-  return mulberry32(state.seed ^ hashString(`${key}:${state.season}:${state.week}:${state.phase}`));
+  return mulberry32(state.seed ^ hashString(`${key}:${state.season}:${state.week}:${state.phase}:${state.results.length}`));
 }
 
 function shuffled<T>(rng: Rng, list: T[]): T[] {
@@ -1585,6 +1605,8 @@ function voiceReply(
   g: number,
 ) {
   const rng = th.rng;
+  if (userId === "tbluntz" && rng() < 0.9) return th.tpl(liveLines(TBLUNTZ_LINES, g), vars);
+  if (userId === "ritchie" && rng() < 0.9) return th.tpl(liveLines(RITCHIE_LINES, g), vars);
   if (userId !== "hopper" && rng() < 0.58) return th.tpl(casualLines(kind), userId === "sass" ? catsVars(vars) : vars);
   if (userId === "notbb" && rng() < 0.78) return th.tpl(liveLines(NOTBB_LINES, g), vars);
   if (userId === "sass" && rng() < 0.78) return th.tpl(liveLines(sassPool(vars), g), catsVars(vars));
@@ -1601,7 +1623,6 @@ function voiceReply(
   if (userId === "film" && rng() < 0.78) return th.tpl(liveLines(kind === "jump" ? JUMP_BALL : REPLY_BALL, g), vars);
   if (userId === "buyout" && rng() < 0.72) return th.tpl(REPLY_MONEY, vars);
   if (userId === "ninja" && rng() < 0.85) return th.tpl(liveLines(NINJA_LINES, g), vars);
-  if (userId === "tbluntz" && rng() < 0.92) return th.tpl(liveLines(TBLUNTZ_LINES, g), vars);
   if (kind === "portal") return th.tpl(rng() < 0.42 ? REPLY_VISIT : REPLY_PORTAL, vars);
   if (kind === "jump") return th.tpl(pick(rng, [JUMP_REPLY, JUMP_DOUBT, JUMP_BALL, REPLY_CHAT]), vars);
   if (kind === "watch") return th.tpl(liveLines(pick(rng, [REPLY_DOUBT, REPLY_ARGUE, REPLY_CHAT, SIDE_CHAT]), 0), vars);
@@ -1906,8 +1927,20 @@ function ensureEggs(th: Thread, vars: Record<string, string | number>, early: bo
   }
 }
 
+
+function ensureSuperfans(th: Thread, min = 3) {
+  for (const id of ["tbluntz", "ritchie"] as const) {
+    const pool = id === "tbluntz" ? TBLUNTZ_LINES : RITCHIE_LINES;
+    let have = th.msgs.filter((m) => m.userId === id).length;
+    while (have < min) {
+      th.add(id, th.tpl(liveLines(pool, have), {}));
+      have++;
+    }
+  }
+}
+
 function talkersOf(rng: Rng) {
-  const pinned = ["chief", "spivey", "travis", "notbb", "sass", "warcat", "bontemps", "lando", "reborne", "angelyne", "blur", "hopper", "film", "tbluntz", "ninja"];
+  const pinned = ["chief", "spivey", "travis", "notbb", "sass", "warcat", "bontemps", "lando", "reborne", "angelyne", "blur", "hopper", "film", "tbluntz", "ritchie", "ninja"];
   const rest = shuffled(
     rng,
     USERS.filter((u) => u.id !== "trilly" && !u.bot && !pinned.includes(u.id)).map((u) => u.id),
@@ -1952,6 +1985,23 @@ function buildCarousel(state: GameState, land: CarouselLand, rng: Rng, talkers: 
       : `Hot seats: ${hotNames}. Names I'm on: ${jumpNames}. More as I get it — don't put me on Twitter.`,
     { big: true },
   );
+
+  const lastYou = [...state.results].reverse().find((r) => r.homeId === state.playerTeamId || r.awayId === state.playerTeamId);
+  if (lastYou) {
+    const home = lastYou.homeId === state.playerTeamId;
+    const opp = TEAM_BY_ID[home ? lastYou.awayId : lastYou.homeId]?.name ?? "them";
+    const pf = home ? lastYou.homeScore : lastYou.awayScore;
+    const pa = home ? lastYou.awayScore : lastYou.homeScore;
+    th.add("tbluntz", pf > pa ? `Saw that one. ${pf}-${pa} over ${opp}.` : `Tough night. ${pf}-${pa} to ${opp}.`);
+  }
+  const ukLast = [...state.results].reverse().find((r) => r.homeId === "kentucky" || r.awayId === "kentucky");
+  if (ukLast) {
+    const home = ukLast.homeId === "kentucky";
+    const opp = TEAM_BY_ID[home ? ukLast.awayId : ukLast.homeId]?.name ?? "them";
+    const pf = home ? ukLast.homeScore : ukLast.awayScore;
+    const pa = home ? ukLast.awayScore : ukLast.homeScore;
+    th.add("ritchie", pf > pa ? `Kentucky ${pf}-${pa} over ${opp}. BBN stays loud.` : `Kentucky lost ${pf}-${pa} to ${opp}. Still the standard.`);
+  }
 
   if (state.snake && state.snake.season === state.season) {
     const s = state.snake;
@@ -2064,6 +2114,7 @@ function buildCarousel(state: GameState, land: CarouselLand, rng: Rng, talkers: 
     }),
     early,
   );
+  ensureSuperfans(th);
 
   return th.msgs;
 }
@@ -2383,6 +2434,65 @@ function buildLounge(state: GameState, land: CarouselLand, rng: Rng, talkers: st
     }),
     tooEarly(state),
   );
+
+  // Game-by-game reactions
+  const recent = [...state.results].slice(-25).reverse();
+  const userGames = recent.filter((r) => r.homeId === state.playerTeamId || r.awayId === state.playerTeamId).slice(0, 3);
+  for (const g of userGames) {
+    const home = g.homeId === state.playerTeamId;
+    const opp = TEAM_BY_ID[home ? g.awayId : g.homeId]?.name ?? "them";
+    const pf = home ? g.homeScore : g.awayScore;
+    const pa = home ? g.awayScore : g.homeScore;
+    const won = pf > pa;
+    const margin = Math.abs(pf - pa);
+    const kind = margin >= 15 ? "blowout" : margin <= 4 ? "nail-biter" : "win";
+    th.add(speaker(rng, talkers), won
+      ? `${TEAM_BY_ID[state.playerTeamId]?.name ?? "us"} took ${opp} ${pf}-${pa}. ${kind}.`
+      : `${opp} sent them home ${pa}-${pf}. ${kind}.`);
+  }
+  function teamGame(id: string) {
+    return recent.find((r) => r.homeId === id || r.awayId === id);
+  }
+  const usu = teamGame("utah-state");
+  if (usu) {
+    const home = usu.homeId === "utah-state";
+    const opp = TEAM_BY_ID[home ? usu.awayId : usu.homeId]?.name ?? "them";
+    const pf = home ? usu.homeScore : usu.awayScore;
+    const pa = home ? usu.awayScore : usu.homeScore;
+    const rec = state.teams["utah-state"];
+    const wl = rec ? `${rec.wins}-${rec.losses}` : "";
+    th.add("tbluntz", pf > pa
+      ? `Utah State ${pf}-${pa} over ${opp}. Aggies are ${wl}. HURD stays up.`
+      : `Utah State dropped ${pf}-${pa} to ${opp}. Still ${wl}. Logan will answer.`);
+  }
+  const uk = teamGame("kentucky");
+  if (uk) {
+    const home = uk.homeId === "kentucky";
+    const opp = TEAM_BY_ID[home ? uk.awayId : uk.homeId]?.name ?? "them";
+    const pf = home ? uk.homeScore : uk.awayScore;
+    const pa = home ? uk.awayScore : uk.homeScore;
+    const rec = state.teams["kentucky"];
+    const wl = rec ? `${rec.wins}-${rec.losses}` : "";
+    th.add("ritchie", pf > pa
+      ? `Kentucky ${pf}-${pa} over ${opp}. Cats are ${wl}. Rupp is loud.`
+      : `Kentucky lost ${pf}-${pa} to ${opp}. ${wl}. BBN does not panic.`);
+  }
+  const ranked = new Set(ap.slice(0, 25).map((r) => r.id));
+  let upsets = 0;
+  for (const g of recent) {
+    if (upsets >= 2) break;
+    const homeRanked = ranked.has(g.homeId);
+    const awayRanked = ranked.has(g.awayId);
+    if (homeRanked === awayRanked) continue;
+    const underdogWon = (awayRanked && g.awayScore < g.homeScore) || (homeRanked && g.homeScore < g.awayScore);
+    if (!underdogWon) continue;
+    const winner = g.homeScore > g.awayScore ? g.homeId : g.awayId;
+    const loser = winner === g.homeId ? g.awayId : g.homeId;
+    th.add(speaker(rng, talkers), `Upset: ${TEAM_BY_ID[winner]?.name ?? winner} over ${TEAM_BY_ID[loser]?.name ?? loser} ${Math.max(g.homeScore, g.awayScore)}-${Math.min(g.homeScore, g.awayScore)}.`);
+    upsets++;
+  }
+
+  ensureSuperfans(th);
   return th.msgs;
 }
 

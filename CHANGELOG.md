@@ -1,3 +1,7 @@
+# Build 97
+
+- KentuckyRitchie joins the Burner. Tbluntz24 and KentuckyRitchie always post at least 3 messages in carousel and lounge. The feed reacts to every simulated game, including Utah State and Kentucky scores.
+
 # Build 96
 
 - Tbluntz24 is pinned in the Burner speaker pool. Live-game set offense/defense and timeouts toggles look like buttons. Play Live only opens when you click it.
