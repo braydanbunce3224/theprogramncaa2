@@ -934,7 +934,7 @@ export interface SavedNamePack {
   conferences?: Record<string, { name?: string; short?: string }>;
 }
 
-export type CoachMoveKind = "fired" | "nba" | "jumped" | "promoted";
+export type CoachMoveKind = "fired" | "nba" | "jumped" | "promoted" | "retired";
 
 export interface CoachMove {
   season: number;

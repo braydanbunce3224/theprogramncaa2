@@ -85,7 +85,7 @@ function freshName(rng: Rng, used: Set<string>) {
   return name;
 }
 
-type Reason = "fired" | "nba" | "poached";
+type Reason = "fired" | "nba" | "poached" | "retired";
 
 interface Vacancy {
   id: string;
@@ -127,7 +127,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
 
   let fires = 0;
   for (const s of [...board].sort((a, b) => b.gap - a.gap || b.prestige - a.prestige)) {
-    if (fires >= 7 || s.games < 18) continue;
+    if (fires >= 12 || s.games < 18) continue;
     const bomb = s.gap >= 0.22;
     const high = s.prestige >= 76 && s.winPct < 0.4 && s.year >= 2;
     const bad = s.gap >= 0.16 && s.year >= 2;
@@ -141,7 +141,7 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
 
   let nba = 0;
   for (const s of [...board].filter((s) => !vacant.has(s.id)).sort((a, b) => a.gap - b.gap)) {
-    if (nba >= 2 || s.games < 18 || s.prestige < 74 || s.gap > 0) continue;
+    if (nba >= 3 || s.games < 18 || s.prestige < 74 || s.gap > 0) continue;
     const champ = state.selection?.champ === s.id;
     const ncaa = Boolean(state.selection?.ncaa?.some((b) => b.teamId === s.id));
     if (!(champ || (ncaa && s.winPct >= 0.62) || s.winPct >= s.expected + 0.08)) continue;
@@ -151,13 +151,27 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     nba += 1;
   }
 
+  let retired = 0;
+  for (const s of board) {
+    if (retired >= 10 || vacant.has(s.id) || s.id === state.playerTeamId) continue;
+    let chance = 0;
+    if (s.year >= 40) chance = 1;
+    else if (s.year >= 36) chance = 0.75;
+    else if (s.year >= 30) chance = 0.4;
+    else if (s.year >= 22) chance = 0.12 + (s.gap > 0.05 ? 0.06 : 0);
+    if (chance > 0 && rng() < chance) {
+      addVacancy(s.id, s.coach, "retired");
+      retired += 1;
+    }
+  }
+
   const hires = new Map<string, Hire>();
   let jumps = 0;
   const jumpers = board
     .filter((s) => !vacant.has(s.id) && s.games >= 18 && s.gap <= -0.06)
     .sort((a, b) => a.gap - b.gap);
   for (const s of jumpers) {
-    if (jumps >= 5) break;
+    if (jumps >= 8) break;
     const room = s.gap <= -0.14 ? 22 : 14;
     const spot = vacancies
       .filter((v) => !hires.has(v.id) && v.id !== s.id)
@@ -248,7 +262,10 @@ export function spinCarousel(state: GameState, rng: Rng): GameState {
     const fromSchool = hire.fromId && hire.fromId !== you ? schoolName(hire.fromId) : hire.fromId === you ? schoolName(you) : undefined;
     let kind: CoachMove["kind"] = "fired";
     let note = "";
-    if (v.reason === "nba" && !hire.fromId) {
+    if (v.reason === "retired") {
+      kind = "retired";
+      note = `${v.outName} retired after ${t.coachYear ?? 1} seasons at ${schoolName(v.id)}. ${hire.inName} is the new coach.`;
+    } else if (v.reason === "nba" && !hire.fromId) {
       kind = "nba";
       note = `${v.outName} left for an NBA job. ${hire.inName} is the new coach.`;
     } else if (v.reason === "nba") {

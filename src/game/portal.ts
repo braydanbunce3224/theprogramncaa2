@@ -403,7 +403,8 @@ export function tickPortal(state: GameState, rng: Rng): GameState {
   let s = state;
   if (want === "winter" && prev.window !== "winter") s = openWindow(s, "winter", rng);
   else if (want === "spring" && prev.window !== "spring") s = openWindow(s, "spring", rng);
-  else if (want === "closed" && prev.window === "winter") {
+  else if (want === "closed" && (prev.window === "winter" || prev.window === "spring")) {
+    if (prev.window === "spring") s = cpuPortalWeek(s, rng);
     s = { ...s, portal: { ...portalOf(s), window: "closed", hours: 0 } };
   }
 
@@ -562,8 +563,8 @@ function cpuPortalWeek(state: GameState, rng: Rng): GameState {
     if (!best) continue;
     if (t.stars >= 5 && best.prestige < 80 && rng() > 0.08) continue;
     if (t.stars >= 4 && best.prestige < 68 && rng() > 0.12) continue;
-    const p = best.heat >= 78 ? 0.22 : best.heat >= 68 ? 0.12 : best.heat >= 58 ? 0.05 : 0;
-    const late = portal.window === "spring" ? 0.08 : s.week >= 10 ? 0.06 : 0;
+    const p = best.heat >= 78 ? 0.55 : best.heat >= 68 ? 0.38 : best.heat >= 58 ? 0.22 : best.heat >= 48 ? 0.10 : 0;
+    const late = portal.window === "spring" ? 0.22 : s.week >= 10 ? 0.14 : 0;
     if (rng() < p + late) {
       s = applyCommit(s, t.id, best.id);
       creditCommit(loads, t, best.id, winter);

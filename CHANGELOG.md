@@ -1,3 +1,7 @@
+# Build 104
+
+- AI coaches retire after long tenures, and the carousel opens a few more jobs a year. AI schools sign more portal transfers, with a final sweep when the spring window closes.
+
 # Build 103
 
 - College OVR and skills sync back onto the career so a graduated senior drafts at the trained rating. Freshman minutes use the rating floor.

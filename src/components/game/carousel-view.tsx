@@ -8,6 +8,7 @@ const KIND: Record<string, string> = {
   nba: "NBA",
   jumped: "Better job",
   promoted: "Assistant promoted",
+  retired: "Retired",
 };
 
 export function CarouselView() {
