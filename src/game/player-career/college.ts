@@ -21,7 +21,7 @@ export function enrollInCollege(career: PlayerCareerState, identity = { first: "
     ovr: career.ovr,
     potential: Math.max(career.ovr + 12, 84),
     skills: { ...career.skills },
-    mpg: roleMpg,
+    mpg: Math.max(roleMpg, minUserMpg(career.ovr)),
     morale: 72,
     seasonMinutes: 0,
     seasonGames: 0,
@@ -91,7 +91,8 @@ export function transferToSchool(career: PlayerCareerState, world: GameState, ne
   if (!nextWorld.players.some((p) => p.id === id) && prev) {
     nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...prev, teamId: newTeamId, year: nextYear, mpg: Math.max(prev.mpg, minUserMpg(prev.ovr)) }] };
   }
-  return { career: { ...career, collegeYear: nextYear, nilAgreed: newNil, totalNilEarned: (career.totalNilEarned ?? 0) + newNil }, world: nextWorld };
+  const nextYou = nextWorld.players.find((p) => p.id === id) ?? prev;
+  return { career: { ...career, collegeYear: nextYear, nilAgreed: newNil, totalNilEarned: (career.totalNilEarned ?? 0) + newNil, ovr: nextYou?.ovr ?? career.ovr, skills: nextYou ? { ...nextYou.skills } : career.skills }, world: nextWorld };
 }
 
 export function declareForDraft(career: PlayerCareerState, world: GameState, you: Player) {

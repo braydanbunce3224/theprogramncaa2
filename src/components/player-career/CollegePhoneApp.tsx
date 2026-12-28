@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameState, LeaderRow, Player, RecapPlayer } from "@/game/types";
 import type { PlayerCareerState } from "@/game/player-career/types";
 import { phoneData, teamName } from "@/game/player-career/college-data";
@@ -43,7 +43,12 @@ export function CollegePhoneApp({
   const you = world.players.find((p) => p.id === (career.collegePlayerId ?? "pc-user"));
   const lastYou = useRef<Player | undefined>(you);
   if (you) lastYou.current = you;
-  const draftPlayer: Player = you ?? lastYou.current ?? ({ id: career.collegePlayerId ?? "pc-user", first: career.first, last: career.last, pos: career.pos, year: career.collegeYear ?? 4, teamId: world.playerTeamId, ovr: career.ovr, potential: Math.max(career.ovr + 12, 84), skills: { ...career.skills }, mpg: 22, morale: 72, seasonMinutes: 0, seasonGames: 0, careerMinutes: 0, careerGames: 0 } as Player);
+  useEffect(() => {
+    if (!you) return;
+    const skillsDiffer = !career.skills || you.skills.shoot !== career.skills.shoot || you.skills.finish !== career.skills.finish || you.skills.defense !== career.skills.defense || you.skills.iq !== career.skills.iq;
+    if (you.ovr !== career.ovr || skillsDiffer) onCareer?.({ ...career, ovr: you.ovr, skills: { ...you.skills } });
+  }, [you?.ovr, you?.skills?.shoot, you?.skills?.finish, you?.skills?.defense, you?.skills?.iq]);
+  const draftPlayer: Player = you ?? lastYou.current ?? ({ id: career.collegePlayerId ?? "pc-user", first: career.first, last: career.last, pos: career.pos, year: career.collegeYear ?? 4, teamId: world.playerTeamId, ovr: career.ovr, potential: Math.max(career.ovr + 12, 84), skills: { ...career.skills }, mpg: minUserMpg(career.ovr), morale: 72, seasonMinutes: 0, seasonGames: 0, careerMinutes: 0, careerGames: 0 } as Player);
   const rec = world.teams[world.playerTeamId];
   const games = yourGames(world);
   const mine = world.results.filter((r) => r.homeId === world.playerTeamId || r.awayId === world.playerTeamId);
@@ -59,6 +64,7 @@ export function CollegePhoneApp({
     const skills = { ...you.skills, [skill]: Math.min(99, (you.skills[skill] ?? 50) + 1) };
     const ovr = Math.round((skills.shoot + skills.finish + skills.defense + skills.iq) / 4);
     onWorld({ ...world, players: world.players.map((p) => p.id === you.id ? { ...p, skills, ovr } : p) });
+    onCareer?.({ ...career, ovr, skills });
   }
 
   function advanceYear(overrides?: Partial<PlayerCareerState>) {
@@ -71,7 +77,8 @@ export function CollegePhoneApp({
       nextWorld = { ...nextWorld, players: [...nextWorld.players, { ...you, year: nextYear, mpg: Math.max(you.mpg, minUserMpg(you.ovr)) }] };
     }
     onWorld(nextWorld);
-    onCareer?.({ ...career, ...overrides, collegeYear: nextYear });
+    const nextYou = nextWorld.players.find((p) => p.id === id) ?? you;
+    onCareer?.({ ...career, ...overrides, collegeYear: nextYear, ovr: nextYou?.ovr ?? career.ovr, skills: nextYou ? { ...nextYou.skills } : career.skills });
   }
 
   return (

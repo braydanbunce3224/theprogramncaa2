@@ -1,3 +1,7 @@
+# Build 103
+
+- College OVR and skills sync back onto the career so a graduated senior drafts at the trained rating. Freshman minutes use the rating floor.
+
 # Build 102
 
 - Graduated seniors stay eligible for Declare for Pro Draft. The button uses the last live player, or a career fallback, if the roster no longer has them.
