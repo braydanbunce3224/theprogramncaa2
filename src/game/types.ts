@@ -356,6 +356,7 @@ export interface LeagueSettings {
   reducedMotion?: boolean;
   largerType?: boolean;
   haptics?: boolean;
+  logosOn?: boolean;
   /** How hard it is to land a transfer, and how many kids enter. */
   portalStrict?: "open" | "normal" | "tight";
   customLeague?: { name: string; teams: string[] };

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import { TEAM_BY_ID, TEAMS, GUESTS, teamOf } from "@/game/teams";
 import { MTES, canAddGame, gamesInWeek, mteGameCount, resultFor, yourGames, gameQuad } from "@/game/engine";
 import { MAX_GAMES, MAX_PER_WEEK, REGULAR_WEEKS } from "@/game/types";
@@ -58,7 +59,7 @@ function GameTile({
     <div className={`cal-game ${g.declined ? "is-declined" : ""} ${won === true ? "is-win" : won === false ? "is-loss" : ""} ${res ? "is-final" : ""}`}>
       <div className="cal-game-top">
         <span className="cal-site">{where}</span>
-        <span className="cal-opp">{opp?.abbr ?? opp?.name ?? "TBD"}</span>
+        <span className="cal-opp"><TeamLogo teamId={opp?.id ?? ""} size={16} /> {opp?.abbr ?? opp?.name ?? "TBD"}</span>
         <span className="cal-kind">{g.buy ? "Buy game" : g.cup ? `${g.cup} cup` : quad ? `Q${quad}` : rival ? rival.trophy : KIND[g.kind]}</span>
       </div>
       <p className="cal-name">{opp?.name ?? "Opponent"}</p>

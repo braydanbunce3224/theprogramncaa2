@@ -1,4 +1,5 @@
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import { TEAM_BY_ID } from "@/game/teams";
 import { seasonSpan } from "@/game/calendar";
 import { bindTap } from "@/lib/tap";
@@ -59,7 +60,7 @@ export function CarouselView() {
               {beat.recap ? "Recap" : choosing ? "Your seat" : beat.quiet ? "Quiet week" : `${jobAt} of ${jobN}`}
               {!beat.quiet && !beat.recap && !choosing ? ` · ${KIND[beat.kind] ?? "Move"}` : ""}
             </p>
-            <h1 className="sel-title">{choosing ? "Your call" : beat.school}</h1>
+            <h1 className="sel-title">{choosing ? "Your call" : <><TeamLogo teamId={beat.teamId} size={20} /> {beat.school}</>}</h1>
             <p className="sel-copy">{beat.note}</p>
             {choosing && (
               <div className="mt-4 flex flex-col gap-2">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TeamLogo } from "@/components/game/team-logo";
 import { useGame } from "@/game/store";
 import { boxTotals, madeLine, playedLines } from "@/game/box";
 import { TEAM_BY_ID, teamOf } from "@/game/teams";
@@ -19,7 +20,7 @@ function Board({ result, homeSeed, awaySeed }: { result: GameResult; homeSeed?: 
       <div className={`recap-side ${homeWin ? "is-win" : "is-loss"}`}>
         <span className="recap-dot" style={{ background: home?.color }} />
         <div className="min-w-0">
-          <p className="recap-school">{homeSeed != null ? `(${homeSeed}) ` : ""}{home?.name ?? result.homeId}</p>
+          <p className="recap-school"><TeamLogo teamId={result.homeId} size={36} /> {homeSeed != null ? `(${homeSeed}) ` : ""}{home?.name ?? result.homeId}</p>
           <p className="recap-mascot">{home?.mascot}</p>
         </div>
         <p className="recap-pts">{result.homeScore}</p>
@@ -27,7 +28,7 @@ function Board({ result, homeSeed, awaySeed }: { result: GameResult; homeSeed?: 
       <div className={`recap-side ${homeWin ? "is-loss" : "is-win"}`}>
         <span className="recap-dot" style={{ background: away?.color }} />
         <div className="min-w-0">
-          <p className="recap-school">{awaySeed != null ? `(${awaySeed}) ` : ""}{away?.name ?? result.awayId}</p>
+          <p className="recap-school"><TeamLogo teamId={result.awayId} size={36} /> {awaySeed != null ? `(${awaySeed}) ` : ""}{away?.name ?? result.awayId}</p>
           <p className="recap-mascot">{away?.mascot}</p>
         </div>
         <p className="recap-pts">{result.awayScore}</p>

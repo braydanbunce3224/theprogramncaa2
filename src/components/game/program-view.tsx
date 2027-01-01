@@ -1,4 +1,5 @@
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import {
   FACILITY_OPTS, PRACTICE_OPTS, captainOf, depthOf, facilitiesOf, facilityStars, injuredOf,
   practiceOf, roleLabel, staffOf, upgradeCost, upcomingEvents, teamLoad,

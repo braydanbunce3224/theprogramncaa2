@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import { tutorialDone } from "@/game/persist";
 import { useEffect } from "react";
 import { carouselWaiting } from "@/game/carousel";
@@ -159,7 +160,10 @@ export function Hub() {
       {next && opp && (
         <div className="tip-card">
           <p className="tip-kicker">Next tip</p>
-          <p className="font-display mt-1 text-3xl leading-none">{opp.name}</p>
+          <div className="mt-2 flex items-center gap-3">
+            <TeamLogo teamId={opp.id} size={56} />
+            <p className="font-display text-3xl leading-none">{opp.name}</p>
+          </div>
           <p className="mt-1 text-sm text-muted">
             {next.homeId === state.playerTeamId ? `vs ${opp.abbr}` : `at ${opp.abbr}`} · Week {next.week} · {gameKindShort(next.kind)}
           </p>

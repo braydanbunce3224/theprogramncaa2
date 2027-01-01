@@ -1,3 +1,7 @@
+# Build 105
+
+- Original team logos appear on matchups, box scores, team headers, rankings, schedules, and the carousel. Turn them off in Settings.
+
 # Build 104
 
 - AI coaches retire after long tenures, and the carousel opens a few more jobs a year. AI schools sign more portal transfers, with a final sweep when the spring window closes.

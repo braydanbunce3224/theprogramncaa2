@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import { TEAM_BY_ID } from "@/game/teams";
 import { leagueName } from "@/game/align";
 import { apPoll, kenpom, netRanks, recOf, gameQuad } from "@/game/ranks";
@@ -51,7 +52,7 @@ export function TeamView() {
       </button>
       <div>
         <p className="text-xs tracking-[0.18em] text-muted uppercase">{leagueName(t.conference, state.season)}</p>
-        <h1 className="font-display mt-1 text-3xl">{school.name}</h1>
+        <div className="mt-1 flex items-center gap-3"><TeamLogo teamId={id} size={48} /><h1 className="font-display text-3xl">{school.name}</h1></div>
         <p className="mt-1 text-sm text-muted">
           {school.mascot} · {school.city}, {school.state} · {recOf(state, id)}
           {t.confW + t.confL > 0 ? ` · ${t.confW}-${t.confL} league` : ""}

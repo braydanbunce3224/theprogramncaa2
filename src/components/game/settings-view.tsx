@@ -84,6 +84,12 @@ export function SettingsView() {
 
       <p className="text-xs tracking-[0.18em] text-muted uppercase">Display</p>
       <Toggle
+        on={s.logosOn !== false}
+        title="Team logos"
+        hint="Show original team logos beside names and on matchups."
+        onToggle={(v) => patchLeague({ logosOn: v })}
+      />
+      <Toggle
         on={s.teamColor}
         title="Team color"
         hint="The menus pick up your school's color."

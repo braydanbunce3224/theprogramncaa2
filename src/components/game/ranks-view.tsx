@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useGame } from "@/game/store";
+import { TeamLogo } from "@/components/game/team-logo";
 import { TEAM_BY_ID } from "@/game/teams";
 import { leagueName } from "@/game/align";
 import { apPoll, kenpom, netCutoff, netRanks, netBoardLine, recOf, teamLabel, resumeOf, remainingSos, bubbleLists, espnField, teamSheet, autoBidLabel, type RankKind, type SheetGame } from "@/game/ranks";
@@ -72,7 +73,8 @@ export function RanksView({ start }: { start?: RankKind } = {}) {
 function TeamCell({ id, mascot }: { id: string; mascot?: boolean }) {
   const { openTeam } = useGame();
   return (
-    <button type="button" className="text-left font-semibold" {...bindTap(() => openTeam(id))}>
+    <button type="button" className="flex items-center gap-1.5 text-left font-semibold" {...bindTap(() => openTeam(id))}>
+      <TeamLogo teamId={id} size={18} />
       {teamLabel(id, mascot)}
     </button>
   );

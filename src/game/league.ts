@@ -25,6 +25,7 @@ export function defaultSettings(era: number | null): LeagueSettings {
     reducedMotion: false,
     largerType: false,
     haptics: true,
+    logosOn: true,
     portalStrict: "normal",
   };
 }
@@ -44,6 +45,7 @@ export function settingsOf(state: GameState): LeagueSettings {
     reducedMotion: Boolean(s.reducedMotion),
     largerType: Boolean(s.largerType),
     haptics: s.haptics !== false,
+    logosOn: s.logosOn !== false,
     portalStrict: s.portalStrict === "open" || s.portalStrict === "tight" ? s.portalStrict : "normal",
     customLeague: s.customLeague && Array.isArray(s.customLeague.teams)
       ? {

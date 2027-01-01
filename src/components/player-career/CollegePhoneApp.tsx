@@ -6,6 +6,7 @@ import { PlayerTutorialModal } from "@/components/player-career/PlayerTutorialMo
 import { goOffseason, lockSchedule, simGame, simWeek, startNextSeason, yourGames } from "@/game/engine";
 import { declareForDraft, minUserMpg, negotiateRenewal, portalOffers, renewalOffer, transferToSchool } from "@/game/player-career/college";
 import { TEAM_BY_ID } from "@/game/teams";
+import { TeamLogo } from "@/components/game/team-logo";
 
 type AppId = "home" | "gameday" | "gym" | "games" | "rankings" | "kpoy" | "leaders" | "draft" | "settings";
 type RankTab = "ap" | "net" | "kp";
