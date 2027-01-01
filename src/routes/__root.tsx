@@ -35,6 +35,7 @@ export const Route = createRootRoute({
   component: () => (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <meta name="vibegamer-verification" content="vg-4i9i-22e1be513057525051a0" />
         <HeadContent />
       </head>
       <body>
