@@ -36,6 +36,7 @@ export const Route = createRootRoute({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="vibegamer-verification" content="vg-4i9i-22e1be513057525051a0" />
+        <meta name="postmygame-verification" content="postmygame-dc64e2959379a081e5f897d9eaf5211defc1" />
         <HeadContent />
       </head>
       <body>

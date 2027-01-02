@@ -1,3 +1,7 @@
+# Build 106
+
+- Post My Game site verification meta tag and .well-known file.
+
 # Build 105
 
 - Original team logos appear on matchups, box scores, team headers, rankings, schedules, and the carousel. Turn them off in Settings.

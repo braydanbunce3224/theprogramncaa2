@@ -60,8 +60,6 @@ const GLYPHS: Record<string, string> = {
   grain: "M12 18 V6 M9 10 L12 6 L15 10 M9 14 L12 10 L15 14",
   branch: "M6 16 Q12 8 18 12 M12 12 V18",
   scarp: "M4 16 L10 8 L14 14 L20 6",
-  gold: "M12 4 L16 12 L12 20 L8 12 Z",
-  cross: "M12 4 V20 M6 12 H18",
   hearth: "M8 18 V12 Q12 6 16 12 V18",
   chord: "M4 16 Q12 8 20 16",
 };
